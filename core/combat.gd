@@ -280,6 +280,7 @@ func compile_fight(id: String, cd: Dictionary, errors: Array[String]) -> Diction
 		"on_win": Rules.compile_effects(cd.get("on_win", []), where, errors),
 		"on_flee": Rules.compile_effects(cd.get("on_flee", []), where, errors),
 		"goals": CombatGoals.compile_goals(cd.get("goals", []), units, where, errors),
+		"captive": CombatCaptive.compile(cd.get("captive"), units, where, errors),
 		"lessons": CombatLessons.compile(cd.get("lessons"), units, where, errors),
 	}
 
@@ -501,6 +502,7 @@ func start(id: String) -> void:
 	show_from = {}
 	for n: String in cd["ours"]:
 		join(c, n)
+	CombatCaptive.begin(c)
 	begin_turn(c)
 	# Враги никого со стороны Ноя не заметили (тихий вход) — бой сразу затихает и ждёт в мире.
 	if CombatFatigue.maybe_quiet(c):
@@ -599,7 +601,8 @@ func join(c: Dictionary, code: String) -> void:
 		var at := CombatGrid.free_near(CombatGrid.from_world(pos(c, code), c), occupied(c, code), c)
 		place_unit(c, code, at)
 	_prepared(c, code)
-	tell("%s вступает в бой" % nd.get("name", code) if fighter else "%s в бою — бежит" % nd.get("name", code))
+	if not CombatCaptive.is_captive(c, code):
+		tell("%s вступает в бой" % nd.get("name", code) if fighter else "%s в бою — бежит" % nd.get("name", code))
 
 
 ## Кто из людей лагеря видит бой или слышит его — подтягивается (раздел 15, «Стык с миром»).

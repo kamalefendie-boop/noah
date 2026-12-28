@@ -112,6 +112,8 @@ static func breaks(c: Dictionary, uid: String) -> bool:
 static func choose_plan(c: Dictionary, uid: String) -> Dictionary:
 	var u: Dictionary = c["units"][uid]
 	var known: Array[String] = Combat.known(c, uid)
+	if CombatCaptive.is_captive(c, uid):
+		return CombatCaptive.plan(c, uid)
 	if Combat.civilian(c, uid):
 		return {"way": "flee" if not known.is_empty() else "wait", "target": "", "cell": [0, 0]}
 	# С женщиной на руках — тащит её прочь, что бы ни было.
@@ -119,6 +121,8 @@ static func choose_plan(c: Dictionary, uid: String) -> Dictionary:
 		return {"way": "abduct", "target": str(u["carry"]), "cell": [0, 0]}
 	if int(u["loot"]) > 0:
 		return {"way": "flee", "target": "", "cell": [0, 0]}
+	if CombatCaptive.fetches(c, uid):
+		return CombatCaptive.fetch_plan(c, uid)
 	if breaks(c, uid):
 		# Вор подбирает нож, только когда его сторона бежит, и только если нож на пути прочь.
 		return _steal_plan(c, uid, {"way": "flee", "target": "", "cell": [0, 0]})
@@ -134,7 +138,7 @@ static func choose_plan(c: Dictionary, uid: String) -> Dictionary:
 	if Combat.has_trait(c, uid, "abductor"):
 		var women: Array[String] = []
 		for o: String in known:
-			if CombatHolds.is_woman(c, o):
+			if CombatHolds.is_woman(c, o) and not CombatCaptive.is_captive(c, o):
 				women.append(o)
 		if not women.is_empty():
 			return {"way": "abduct", "target": nearest(c, uid, women), "cell": [0, 0]}
@@ -437,7 +441,7 @@ static func _act(c: Dictionary, uid: String, hurt: bool) -> void:
 	if str(u["carry"]) != "":
 		CombatHolds.drag(c, uid)
 		return
-	if way == "abduct" and not hurt and not breaks(c, uid):
+	if way == "abduct" and not hurt and (not breaks(c, uid) or CombatCaptive.fetches(c, uid)):
 		CombatHolds.abduct(c, uid, str(plan["target"]))
 		return
 	# Срыв: сторона дрогнула или бежит (вор при бегстве сначала хватает нож — план steal).

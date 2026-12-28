@@ -470,7 +470,7 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "36c0a995aea31c7ba22d94bf0a53c1fc29d2d0f7244beb39a27acf4df937540b",
+	"fingerprint": "884865bbc43597e2f0bb8262a5e475f2168beaef8eab7e50e78c5be09cf84062",
 	"fired_once": [
 		"pro_watch_comes",
 		"smudge_order"
@@ -1346,6 +1346,7 @@
 		"lair_buckets": "full",
 		"lair_cask": "full",
 		"lair_hearth": "lit",
+		"lair_ropes": "none",
 		"smudge_pots": "ok",
 		"supper_pot": "ok",
 		"watch_wine": "gone",

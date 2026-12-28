@@ -30,7 +30,8 @@ static func _noticed(c: Dictionary) -> bool:
 			continue
 		for k: Variant in c["units"][uid]["seen"]:
 			var o: String = str(k)
-			if o == Combat.NOAH or ((c["units"] as Dictionary).has(o) and Combat.unit_side(c, o) == Combat.OURS):
+			if o == Combat.NOAH or ((c["units"] as Dictionary).has(o) and Combat.unit_side(c, o) == Combat.OURS \
+					and not CombatCaptive.is_captive(c, o)):
 				return true
 	return false
 
@@ -68,6 +69,7 @@ static func _go_quiet(c: Dictionary) -> void:
 		u.erase("open")
 		u["lost"] = 0
 		u["plan"] = {}
+	c.erase("captive")  # проснётся бой — войдёт снова, если ещё связана (CombatCaptive.begin)
 	c["noah_down"] = 0
 	c.erase("noah_open")
 	for k: Variant in c["knives"]:
@@ -163,6 +165,7 @@ static func resume(c: Dictionary, attacker: String, spotted: String) -> void:
 		Combat.join(c, spotted)
 	for n: String in Combat.combats.get(str(c["id"]), {}).get("ours", []):
 		Combat.join(c, n)
+	CombatCaptive.begin(c)
 	Combat.begin_turn(c)
 	Combat.enter_noah()
 	Combat.tell(("Ной нападает: %s" if attacker == Combat.NOAH else "Бой снова: %s")

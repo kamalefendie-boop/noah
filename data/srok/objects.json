@@ -229,6 +229,33 @@
 			],
 			"state": "ok",
 			"visual": "smudge"
+		},
+		{
+			"id": "lair_ropes",
+			"label": "верёвки пленницы",
+			"cell": [
+				17,
+				33
+			],
+			"states": [
+				"none",
+				"tied",
+				"cut"
+			],
+			"state": "none",
+			"combat_actions": [
+				{
+					"id": "cut",
+					"label": "Перерезать верёвки",
+					"from": [
+						"tied"
+					],
+					"state": "cut",
+					"area": "",
+					"noise": 1
+				}
+			],
+			"visual": "tether"
 		}
 	]
 }

@@ -1133,7 +1133,7 @@
 		"stay": 0
 	},
 	"event_queue": [],
-	"fingerprint": "da385310254a8566332e7d270cb18165e3328252cd80ae88a1011dfc93a4137c",
+	"fingerprint": "31f5cd3baf75dad0aae003a6c14bdf2c021c20b4a15837d34a8ec3b868cc2287",
 	"fired_once": [
 		"pro_watch_comes",
 		"smudge_order",
@@ -2022,6 +2022,7 @@
 		"lair_buckets": "full",
 		"lair_cask": "full",
 		"lair_hearth": "lit",
+		"lair_ropes": "none",
 		"smudge_pots": "ok",
 		"supper_pot": "ok",
 		"watch_wine": "gone",

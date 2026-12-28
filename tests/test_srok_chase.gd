@@ -300,6 +300,80 @@ func test_at_two_everyone_goes_in() -> void:
 			or (WorldState.combat["units"] as Dictionary).has("patrol_1") or (WorldState.combat["units"] as Dictionary).has("shchuka"))
 
 
+## Налёт до первого хода Ноя (#719): высмотрел стоянку с края, потом отполз на cell.
+func _raid(cell: Vector2i) -> Dictionary:
+	_thursday(9, 10, 5)
+	World.apply("set:true_trail")
+	_to(5, 13, 50)
+	_put(Vector2i(43, 40))
+	World.advance(4)
+	_put(cell)
+	_to(5, 14, 1)
+	for i: int in 60:
+		if not WorldState.combat.is_empty():
+			break
+		World.advance(8)
+	assert_eq(str(WorldState.combat.get("id", "")), "lair", "налёт начался")
+	assert_eq(CombatCaptive.who(WorldState.combat), "veronika", "она на поле")
+	return WorldState.combat
+
+
+func _raid_turn() -> void:
+	var was: int = int(WorldState.combat["turn"])
+	for i: int in 300:
+		if not Combat.is_active() or int(WorldState.combat["turn"]) != was or not Head.deaths.is_empty():
+			return
+		if str(WorldState.combat["phase"]) == "blow":
+			World.submit("cdodge:no")
+		elif Combat.is_noah_turn():
+			World.submit("cend")
+		World.step()
+
+
+## Весь ход Ноя — к клетке goal: шаги, рывок и снова шаги.
+func _run_to(c: Dictionary, goal: Vector2i) -> void:
+	for i: int in 3:
+		var best: Vector2i = CombatGrid.noah(c)
+		for cell: Vector2i in CombatNoah.noah_reach():
+			if Rules.dist(cell, goal) < Rules.dist(best, goal):
+				best = cell
+		if best != CombatGrid.noah(c):
+			World.submit("cmove:%d,%d" % [best.x, best.y])
+			World.step()
+		if not Combat.is_noah_turn() or CombatGrid.noah(c) == goal or CombatForce.dashes(c) == 0:
+			return
+		World.submit("cdash")
+		World.step()
+
+
+## Пока свои держат гоблинов, Ной срезает верёвки: она на воле, хотя бой ещё идёт.
+func test_noah_cuts_her_loose_while_the_others_fight() -> void:
+	var c: Dictionary = _raid(Vector2i(21, 40))
+	for i: int in 3:
+		_run_to(c, CombatGrid.from_world(Vector2i(18, 34), c))
+		if Combat.is_noah_turn():
+			World.submit("cuse:lair_ropes,cut")
+			World.step()
+		if not CombatCaptive.bound(c, "veronika"):
+			break
+		_raid_turn()
+	assert_false(CombatCaptive.bound(c, "veronika"), "верёвки срезаны")
+	_raid_turn()
+	assert_true(_flag("captive_free") and not _flag("captive_lost"))
+	assert_true(Combat.is_active(), "а бой ещё идёт")
+
+
+## Ной лежит на краю и ждёт: стоянку возьмут, но её за это время уволокут.
+func test_waiting_out_the_raid_loses_her() -> void:
+	var c: Dictionary = _raid(Vector2i(43, 40))
+	for i: int in 14:
+		if not Combat.is_active():
+			break
+		_raid_turn()
+	assert_eq(str(c["units"]["veronika"]["out"]), "abducted")
+	assert_true(_flag("captive_lost") and not _flag("captive_free"))
+
+
 ## Ной остался в лагере, а след настоящий: без Ульриха стоянку не взять, пленницу уводят.
 func test_party_without_noah_loses_her() -> void:
 	_thursday(9, 10, 5)

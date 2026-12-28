@@ -504,6 +504,7 @@
 - `CombatFatigue` (`combat_fatigue.gd`) — усталость, бой затихает, «Напасть».
 - `CombatMemory` (`combat_memory.gd`) — память боя, планы и значки, «увидел — знаю».
 - `CombatGoals` (`combat_goals.gd`) — цели боя.
+- `CombatCaptive` (`combat_captive.gd`) — пленница на поле: верёвка, кто за ней идёт, цель `free` (#719; тесты `test_srok_goals`, налёт — `test_srok_chase`).
 
 Снаружи (интерфейс, другие модули) всё по-прежнему через `Combat` — для них в конце `combat.gd` обёртки (`Combat.tier`, `Combat.throw_zone`, `Combat.icon`…). Внутренние функции частей зовутся по классу: `CombatAI._act`, `CombatStrikes._strike`; так же в тестах. Константы, нужные только одной части, лежат в ней (`CombatStrikes.ZONE_WIDE`, `CombatHolds.GRAB_ZONE`); общие — в `Combat`. В разделах выше «`Combat._x`» у перенесённых функций исправлено на класс части; без префикса — ищи `grep -rn "func _x" core/`.
 
