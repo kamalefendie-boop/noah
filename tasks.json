@@ -307,7 +307,7 @@
       "issue": 715,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-a69b70d604d43196",
       "areas": [
         "assets/props/food_kit.glb",
@@ -324,9 +324,10 @@
         "scenes/levels/paint_probe/mill_ink.gd",
         "tests/test_prop_kit.gd"
       ],
-      "note": "",
-      "updated": "2026-12-28T03:30:52+00:00",
-      "slot": true
+      "note": "Еда у котла и нарезка на столе; полный GUT 2494/2494 до переноса на свежий main, ждёт CI",
+      "updated": "2026-12-28T03:31:12+00:00",
+      "slot": true,
+      "pr": 718
     }
   }
 }
