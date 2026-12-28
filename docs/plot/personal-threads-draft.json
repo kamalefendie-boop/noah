@@ -1,0 +1,1249 @@
+{
+  "_note": "ЧЕРНОВИК, не утверждён; игра этот файл не читает. Данные, на которых проверялись нити из personal-threads.md (#724, 28.12.2026): замыслы, новые события, две строки распорядка и правки трёх готовых событий. aloud — слово, которого в игре ещё нет.",
+  "designs": {
+    "sivy": {
+      "want": {
+        "label": "Чтобы Хорст спустил его с поводка",
+        "doors": [
+          "said:s_sivy_wants_ulrich_1"
+        ]
+      },
+      "fear": {
+        "label": "Сдохнуть как крыса",
+        "doors": [
+          "said:d_sivy_rat_1"
+        ]
+      },
+      "contradiction": "Ничего не боится, а живёт одним словом Хорста.",
+      "leans_on": [
+        "horst"
+      ],
+      "stages": [
+        {
+          "id": "belt",
+          "if": []
+        },
+        {
+          "id": "tries",
+          "if": [
+            "any:knows_of:horst.sivy.assault|knows_of:horst.sivy.cruel"
+          ]
+        },
+        {
+          "id": "asks",
+          "if": [
+            "flag:ulrich_bound"
+          ]
+        },
+        {
+          "id": "thursday",
+          "if": [
+            "flag:feast_on"
+          ]
+        },
+        {
+          "id": "court",
+          "if": [
+            "flag:court_called"
+          ]
+        },
+        {
+          "id": "fire",
+          "if": [
+            "flag:village_burns"
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "id": "ownerless",
+          "if": []
+        },
+        {
+          "id": "hunted",
+          "if": [
+            "any:trust:shchuka.sivy<=-3|unrest:command"
+          ]
+        }
+      ],
+      "results": [
+        {
+          "id": "rat",
+          "label": "сдох в камышах",
+          "if": [
+            "out:sivy==dead"
+          ]
+        },
+        {
+          "id": "gallows",
+          "label": "висит рядом с Косым",
+          "if": [
+            "trust:horst.sivy<=0"
+          ]
+        },
+        {
+          "id": "feast",
+          "label": "спит до обеда",
+          "if": []
+        }
+      ]
+    },
+    "veronika": {
+      "want": {
+        "label": "Место Ласки",
+        "doors": [
+          "said:d_vero_dress_1"
+        ]
+      },
+      "fear": {
+        "label": "Кончить как Матильда",
+        "doors": [
+          "said:d_vero_bucket_1"
+        ]
+      },
+      "contradiction": "Продаёт всё, а копить ей нечего.",
+      "leans_on": [
+        "yon",
+        "horst"
+      ],
+      "stages": [
+        {
+          "id": "sells",
+          "if": []
+        },
+        {
+          "id": "two_fathers",
+          "if": [
+            "flag:yon_told"
+          ]
+        },
+        {
+          "id": "thief",
+          "if": [
+            "any:flag:veronika_blamed|time:d4 06:00-d7 23:59"
+          ]
+        },
+        {
+          "id": "empty",
+          "if": [
+            "flag:rags_seen"
+          ]
+        },
+        {
+          "id": "word",
+          "if": [
+            "any:flag:living_word|flag:court_called"
+          ]
+        },
+        {
+          "id": "leaves",
+          "if": [
+            "flag:battle_on"
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "id": "any_boss",
+          "if": []
+        },
+        {
+          "id": "gone",
+          "if": [
+            "flag:battle_on"
+          ]
+        }
+      ],
+      "results": [
+        {
+          "id": "taken",
+          "label": "не вернулась",
+          "if": [
+            "out:veronika==captive"
+          ]
+        },
+        {
+          "id": "laska_dress",
+          "label": "ходит в чужом платье",
+          "if": [
+            "flag:laska_gone"
+          ]
+        },
+        {
+          "id": "teeth",
+          "label": "ушла с его зубами",
+          "if": []
+        }
+      ]
+    },
+    "yon": {
+      "want": {
+        "label": "Корчму и Веронику в ней",
+        "doors": [
+          "said:d_yon_told_2"
+        ]
+      },
+      "fear": {
+        "label": "Что над ним смеются",
+        "doors": [
+          "said:d_yon_shouts_3"
+        ]
+      },
+      "contradiction": "Сам бьёт слабых, а просит жалости.",
+      "leans_on": [
+        "veronika"
+      ],
+      "stages": [
+        {
+          "id": "saves",
+          "if": []
+        },
+        {
+          "id": "father",
+          "if": [
+            "flag:yon_told"
+          ]
+        },
+        {
+          "id": "fool",
+          "if": [
+            "any:flag:yon_laughed|knows_of:yon.veronika.lie_exposed"
+          ]
+        },
+        {
+          "id": "door",
+          "if": [
+            "any:flag:yon_refused|flag:yon_took_in"
+          ]
+        },
+        {
+          "id": "robbed",
+          "if": [
+            "flag:battle_on"
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "id": "salt",
+          "if": []
+        },
+        {
+          "id": "pours",
+          "if": [
+            "state:yon.drunk>=1"
+          ]
+        },
+        {
+          "id": "bowl",
+          "if": [
+            "any:out:pia|out:lia"
+          ]
+        }
+      ],
+      "results": [
+        {
+          "id": "killed",
+          "label": "убил её",
+          "if": [
+            "out:veronika==dead"
+          ]
+        },
+        {
+          "id": "happy",
+          "label": "умер, не узнав",
+          "if": [
+            "out:yon==dead",
+            "!knows_of:yon.veronika.lie_exposed"
+          ]
+        },
+        {
+          "id": "empty",
+          "label": "сидит с пустым шнурком",
+          "if": []
+        }
+      ]
+    },
+    "matilda": {
+      "want": {
+        "label": "Быть нужной",
+        "doors": [
+          "said:d_matilda_linen_1"
+        ]
+      },
+      "fear": {
+        "label": "Что её бросят на дороге",
+        "doors": [
+          "said:d_matilda_linen_2"
+        ]
+      },
+      "contradiction": "Гонит от себя тех, кого боится потерять.",
+      "leans_on": [
+        "horst"
+      ],
+      "stages": [
+        {
+          "id": "drinks",
+          "if": []
+        },
+        {
+          "id": "sober",
+          "if": [
+            "time:d3 06:00-d7 23:59"
+          ]
+        },
+        {
+          "id": "casts_out",
+          "if": [
+            "any:flag:veronika_alone|time:d4 21:00-d7 23:59"
+          ]
+        },
+        {
+          "id": "guilt",
+          "if": [
+            "any:out:veronika|out:pia|out:diter"
+          ]
+        },
+        {
+          "id": "says",
+          "if": [
+            "flag:matilda_said"
+          ]
+        },
+        {
+          "id": "cup",
+          "if": [
+            "flag:horst_jug"
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "id": "freed",
+          "if": []
+        },
+        {
+          "id": "tells",
+          "if": [
+            "any:unrest:command|flag:battle_on"
+          ]
+        }
+      ],
+      "results": [
+        {
+          "id": "water",
+          "label": "нашли у брода лицом в воде",
+          "if": [
+            "out:matilda==dead"
+          ]
+        },
+        {
+          "id": "took_them",
+          "label": "увела девок до света",
+          "if": [
+            "flag:matilda_sober"
+          ]
+        },
+        {
+          "id": "sits",
+          "label": "сидит, где сидела",
+          "if": []
+        }
+      ]
+    },
+    "agnes": {
+      "want": {
+        "label": "Чтобы жених узнал, где она",
+        "doors": [
+          "said:d_agnes_bundle_1"
+        ]
+      },
+      "fear": {
+        "label": "Сивого",
+        "doors": [
+          "said:d_yon_agnes_feet_1"
+        ]
+      },
+      "contradiction": "Ждёт спасения и не выйдет в открытую дверь.",
+      "leans_on": [
+        "sivy",
+        "shchuka"
+      ],
+      "stages": [
+        {
+          "id": "sits",
+          "if": []
+        },
+        {
+          "id": "asks",
+          "if": [
+            "any:flag:agnes_asked|trust:agnes>=0|flag:bundle_shchuka"
+          ]
+        },
+        {
+          "id": "ties",
+          "if": [
+            "any:flag:bundle_noah|flag:bundle_shchuka"
+          ]
+        },
+        {
+          "id": "waits",
+          "if": [
+            "any:flag:bundle_sent|time:d5 06:00-d7 23:59"
+          ]
+        },
+        {
+          "id": "answer",
+          "if": [
+            "flag:bundle_back"
+          ]
+        },
+        {
+          "id": "road",
+          "if": [
+            "flag:battle_on"
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "id": "dice",
+          "if": []
+        },
+        {
+          "id": "new_owner",
+          "if": [
+            "time:d3 06:00-d7 23:59"
+          ]
+        }
+      ],
+      "results": [
+        {
+          "id": "dead",
+          "label": "погибла",
+          "if": [
+            "out:agnes==dead"
+          ]
+        },
+        {
+          "id": "left",
+          "label": "ушла сама, в чужих сапогах",
+          "if": [
+            "flag:bundle_back",
+            "!flag:village_burns"
+          ]
+        },
+        {
+          "id": "stayed",
+          "label": "осталась у открытой двери",
+          "if": []
+        }
+      ]
+    },
+    "shchuka": {
+      "want": {
+        "label": "Чтобы сестра жила спокойно",
+        "doors": [
+          "talk:shchuka.kept"
+        ]
+      },
+      "fear": {
+        "label": "Что она узнает, чем он живёт",
+        "doors": [
+          "talk:shchuka.sister"
+        ]
+      },
+      "contradiction": "Не предаёт никого и врёт тем, кого любит.",
+      "leans_on": [
+        "agnes"
+      ],
+      "stages": [
+        {
+          "id": "feeds",
+          "if": []
+        },
+        {
+          "id": "hides",
+          "if": [
+            "flag:deadline_set"
+          ]
+        },
+        {
+          "id": "heard",
+          "if": [
+            "any:knows_of:village_woman.shchuka.cruel|flag:sister_knows"
+          ]
+        },
+        {
+          "id": "bundle",
+          "if": [
+            "any:flag:bundle_shchuka|flag:bundle_noah"
+          ]
+        },
+        {
+          "id": "scouts",
+          "if": [
+            "flag:court_called"
+          ]
+        },
+        {
+          "id": "goes",
+          "if": [
+            "flag:village_burns"
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "id": "silent",
+          "if": []
+        },
+        {
+          "id": "leaves",
+          "if": [
+            "flag:sister_left"
+          ]
+        }
+      ],
+      "results": [
+        {
+          "id": "known",
+          "label": "сестра его узнала",
+          "if": [
+            "flag:sister_knows"
+          ]
+        },
+        {
+          "id": "deserter",
+          "label": "увёл сестру",
+          "if": [
+            "flag:sister_left"
+          ]
+        },
+        {
+          "id": "forester",
+          "label": "остался лесником",
+          "if": []
+        }
+      ]
+    },
+    "hilda": {
+      "want": {
+        "label": "Понять, что с Ноем",
+        "doors": [
+          "said:s_hilda_hears_names_1",
+          "talk:hilda.dream"
+        ]
+      },
+      "fear": {
+        "label": "Костра",
+        "doors": [
+          "talk:hilda.dream"
+        ]
+      },
+      "contradiction": "Верит любому слуху, кроме того, что говорят о ней.",
+      "leans_on": [
+        "horst"
+      ],
+      "stages": [
+        {
+          "id": "counts",
+          "if": []
+        },
+        {
+          "id": "listens",
+          "if": [
+            "trust:hilda>=2"
+          ]
+        },
+        {
+          "id": "unties",
+          "if": [
+            "any:out:veronika|out:pia|out:diter|out:gans"
+          ]
+        },
+        {
+          "id": "pointed",
+          "if": [
+            "flag:court_called"
+          ]
+        },
+        {
+          "id": "lies",
+          "if": [
+            "flag:hilda_lied"
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "id": "quiet",
+          "if": []
+        },
+        {
+          "id": "packs",
+          "if": [
+            "flag:battle_on"
+          ]
+        }
+      ],
+      "results": [
+        {
+          "id": "hanged",
+          "label": "осудили её",
+          "if": [
+            "out:hilda==dead"
+          ]
+        },
+        {
+          "id": "named",
+          "label": "назвала Ноя",
+          "if": [
+            "trust:hilda<=-1"
+          ]
+        },
+        {
+          "id": "covered",
+          "label": "прикрыла его",
+          "if": []
+        }
+      ]
+    },
+    "laska": {
+      "want": {
+        "label": "Стать госпожой",
+        "doors": [
+          "said:d_laska_voice_1"
+        ]
+      },
+      "fear": {
+        "label": "Что Хорст выйдет из-под руки",
+        "doors": [
+          "said:s_laska_offer_1"
+        ]
+      },
+      "contradiction": "Считает всё, кроме того, что считают её.",
+      "leans_on": [
+        "horst"
+      ],
+      "stages": [
+        {
+          "id": "counts",
+          "if": [
+            "flag:treasury_counted"
+          ]
+        },
+        {
+          "id": "ignored",
+          "if": [
+            "time:d3 16:45-d7 23:59"
+          ]
+        },
+        {
+          "id": "packs",
+          "if": [
+            "time:d4 16:00-d7 23:59"
+          ]
+        },
+        {
+          "id": "alone",
+          "if": [
+            "any:flag:court_called|knows_of:laska.horst.murder"
+          ]
+        },
+        {
+          "id": "road",
+          "if": [
+            "flag:laska_gone"
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "id": "tonight",
+          "if": []
+        },
+        {
+          "id": "gone",
+          "if": [
+            "daypart:night"
+          ]
+        }
+      ],
+      "results": [
+        {
+          "id": "killed",
+          "label": "раскрыта",
+          "if": [
+            "out:laska==dead"
+          ]
+        },
+        {
+          "id": "lady",
+          "label": "имени Ласка больше никто не слышал",
+          "if": [
+            "flag:laska_gone"
+          ]
+        },
+        {
+          "id": "keeps",
+          "label": "держит то, что ещё держится",
+          "if": []
+        }
+      ]
+    },
+    "horst": {
+      "want": {
+        "label": "Чтобы его слушались, как отца",
+        "doors": [
+          "said:d_horst_chair_1"
+        ]
+      },
+      "fear": {
+        "label": "Умереть, как прежний капитан",
+        "doors": [
+          "said:d_yon_horst_eats_1",
+          "said:d_matilda_says_1"
+        ]
+      },
+      "contradiction": "Не верит словам и держится на одном молчании.",
+      "leans_on": [
+        "sivy",
+        "laska"
+      ],
+      "stages": [
+        {
+          "id": "short",
+          "if": [
+            "flag:treasury_counted"
+          ]
+        },
+        {
+          "id": "hostage",
+          "if": [
+            "flag:deadline_set"
+          ]
+        },
+        {
+          "id": "barrel",
+          "if": [
+            "flag:feast_on"
+          ]
+        },
+        {
+          "id": "court",
+          "if": [
+            "flag:court_called"
+          ]
+        },
+        {
+          "id": "jug",
+          "if": [
+            "flag:horst_jug"
+          ]
+        },
+        {
+          "id": "pays",
+          "if": [
+            "any:flag:court_on|flag:village_burns"
+          ]
+        }
+      ],
+      "fallback": [
+        {
+          "id": "eats_last",
+          "if": []
+        },
+        {
+          "id": "hangs",
+          "if": [
+            "flag:court_called"
+          ]
+        }
+      ],
+      "results": [
+        {
+          "id": "unrest",
+          "label": "смута",
+          "if": [
+            "any:out:horst==dead|unrest:command"
+          ]
+        },
+        {
+          "id": "alone",
+          "label": "жив и один",
+          "if": [
+            "any:out:sivy|flag:laska_gone"
+          ]
+        },
+        {
+          "id": "paid",
+          "label": "расплатился",
+          "if": []
+        }
+      ]
+    }
+  },
+  "events_new": [
+    {
+      "id": "d_yon_told",
+      "label": "d_yon_told",
+      "at": "d2 19:40",
+      "if": [
+        "at:veronika,campfire",
+        "at:yon,campfire"
+      ],
+      "place": "campfire",
+      "then": [
+        "set:yon_told",
+        "trust:yon.veronika+1",
+        "trust:yon+1"
+      ],
+      "lines": [
+        {
+          "id": "d_yon_told_1",
+          "who": "veronika",
+          "text": "Твой. Чей же ещё."
+        },
+        {
+          "id": "d_yon_told_2",
+          "who": "yon",
+          "text": "Сын, значит.|С гусем вывеску закажу."
+        }
+      ]
+    },
+    {
+      "id": "d_sivy_nose",
+      "label": "d_sivy_nose",
+      "at": "d2 08:40",
+      "if": [
+        "at:sivy,yard"
+      ],
+      "place": "yard",
+      "then": [
+        "did:sivy.assault"
+      ],
+      "lines": [
+        {
+          "id": "d_sivy_nose_1",
+          "who": "sivy",
+          "text": "Это наш щенок. Бить буду я."
+        }
+      ]
+    },
+    {
+      "id": "d_yon_shouts",
+      "label": "d_yon_shouts",
+      "at": "d3 17:32",
+      "if": [
+        "at:yon,campfire",
+        "flag:yon_told",
+        "flag:veronika_blamed"
+      ],
+      "place": "campfire",
+      "then": [
+        "set:yon_laughed",
+        "trust:horst.veronika+1",
+        "trust:yon-2"
+      ],
+      "lines": [
+        {
+          "id": "d_yon_shouts_1",
+          "who": "yon",
+          "text": "Не трожь её! Она сына моего носит!"
+        },
+        {
+          "id": "d_yon_shouts_2",
+          "who": "sivy",
+          "text": "И моего!"
+        },
+        {
+          "id": "d_yon_shouts_3",
+          "who": "yon",
+          "text": "Ржите. В корчме я вам не налью."
+        }
+      ]
+    },
+    {
+      "id": "d_shchuka_job",
+      "label": "d_shchuka_job",
+      "at": "d3 19:30",
+      "if": [
+        "flag:ulrich_bound",
+        "at:shchuka,campfire"
+      ],
+      "place": "campfire",
+      "then": [
+        "aloud:shchuka.shchuka.cruel"
+      ],
+      "lines": [
+        {
+          "id": "d_shchuka_job_1",
+          "who": "shchuka",
+          "text": "Двоих назвал. Палец один сломал ему.|Больше не понадобилось."
+        }
+      ]
+    },
+    {
+      "id": "d_agnes_bundle",
+      "label": "d_agnes_bundle",
+      "at": "d3 21:00",
+      "if": [
+        "at:agnes,campfire",
+        "trust:agnes>=1"
+      ],
+      "place": "campfire",
+      "then": [
+        "set:bundle_noah"
+      ],
+      "lines": [
+        {
+          "id": "d_agnes_bundle_1",
+          "who": "agnes",
+          "text": "Он узнает. Вышивку он узнает."
+        }
+      ]
+    },
+    {
+      "id": "d_agnes_bundle2",
+      "label": "d_agnes_bundle2",
+      "at": "d4 21:00",
+      "if": [
+        "at:agnes,campfire",
+        "!flag:bundle_noah",
+        "trust:agnes.shchuka>=1"
+      ],
+      "place": "campfire",
+      "then": [
+        "set:bundle_shchuka"
+      ],
+      "lines": []
+    },
+    {
+      "id": "d_rags",
+      "label": "d_rags",
+      "at": "d4 09:20",
+      "if": [
+        "at:lia,ford"
+      ],
+      "place": "ford",
+      "then": [
+        "set:rags_seen",
+        "aloud:lia.veronika.lie_exposed"
+      ],
+      "lines": [
+        {
+          "id": "d_rags_1",
+          "who": "lia",
+          "text": "Тряпки-то Вероникины.|Дождалась, а Йон вывеску выбирает."
+        }
+      ]
+    },
+    {
+      "id": "d_yon_door",
+      "label": "d_yon_door",
+      "at": "d4 20:40",
+      "if": [
+        "flag:veronika_alone",
+        "trust:yon.veronika>=1",
+        "!knows_of:yon.veronika.lie_exposed"
+      ],
+      "place": "campfire",
+      "then": [
+        "set:yon_took_in",
+        "set:veronika_safe"
+      ],
+      "lines": [
+        {
+          "id": "d_yon_door_1",
+          "who": "yon",
+          "text": "Иди в палатку. Иди, говорю."
+        }
+      ],
+      "else": [
+        "event:d_yon_shut"
+      ]
+    },
+    {
+      "id": "d_yon_shut",
+      "label": "d_yon_shut",
+      "if": [
+        "flag:veronika_alone"
+      ],
+      "then": [
+        "set:yon_refused",
+        "trust:yon.veronika-2"
+      ],
+      "lines": [
+        {
+          "id": "d_yon_shut_1",
+          "who": "yon",
+          "text": "Пусть тебя Сивый греет."
+        }
+      ]
+    },
+    {
+      "id": "d_sivy_sulks",
+      "label": "d_sivy_sulks",
+      "at": "d4 22:00",
+      "if": [
+        "flag:ulrich_bound",
+        "trust:horst.sivy<=2"
+      ],
+      "place": "campfire",
+      "then": [
+        "set:sivy_sulks"
+      ],
+      "lines": [
+        {
+          "id": "d_sivy_sulks_1",
+          "who": "horst",
+          "text": "Сядь."
+        }
+      ]
+    },
+    {
+      "id": "d_matilda_says",
+      "label": "d_matilda_says",
+      "at": "d5 20:30",
+      "if": [
+        "at:matilda,campfire",
+        "at:horst,campfire"
+      ],
+      "place": "campfire",
+      "then": [
+        "aloud:matilda.horst.murder",
+        "set:matilda_said"
+      ],
+      "lines": [
+        {
+          "id": "d_matilda_says_1",
+          "who": "matilda",
+          "text": "За девку судите. А капитана кто судил?"
+        }
+      ]
+    },
+    {
+      "id": "d_sivy_rat",
+      "label": "d_sivy_rat",
+      "at": "d2 21:30",
+      "if": [
+        "at:sivy,campfire"
+      ],
+      "place": "campfire",
+      "then": [],
+      "lines": [
+        {
+          "id": "d_sivy_rat_1",
+          "who": "sivy",
+          "text": "Кривой мордой в луже сдох. Как крыса.|Я так не сдохну, понял?"
+        }
+      ]
+    },
+    {
+      "id": "d_vero_dress",
+      "label": "d_vero_dress",
+      "at": "d2 16:30",
+      "if": [
+        "at:veronika,whores_tent",
+        "at:pia,whores_tent"
+      ],
+      "place": "whores_tent",
+      "then": [],
+      "lines": [
+        {
+          "id": "d_vero_dress_1",
+          "who": "veronika",
+          "text": "Платье-то на мне бы лучше сидело.|Глянь, мальчик. Лучше ведь?"
+        }
+      ]
+    },
+    {
+      "id": "d_vero_bucket",
+      "label": "d_vero_bucket",
+      "at": "d3 15:30",
+      "if": [
+        "at:veronika,whores_tent"
+      ],
+      "place": "whores_tent",
+      "then": [],
+      "lines": [
+        {
+          "id": "d_vero_bucket_1",
+          "who": "veronika",
+          "text": "С ведром я ходить не буду. Не дождётесь."
+        }
+      ]
+    },
+    {
+      "id": "d_matilda_linen",
+      "label": "d_matilda_linen",
+      "at": "d3 10:30",
+      "if": [
+        "at:matilda,whores_tent"
+      ],
+      "place": "whores_tent",
+      "then": [],
+      "lines": [
+        {
+          "id": "d_matilda_linen_1",
+          "who": "matilda",
+          "text": "Отстирала. Как снег.|Глянет кто, нет?"
+        },
+        {
+          "id": "d_matilda_linen_2",
+          "who": "matilda",
+          "text": "Телега-то одна. И не меня на неё посадят."
+        }
+      ]
+    },
+    {
+      "id": "d_yon_agnes_feet",
+      "label": "d_yon_agnes_feet",
+      "at": "d2 19:20",
+      "if": [
+        "at:yon,campfire"
+      ],
+      "place": "campfire",
+      "then": [],
+      "lines": [
+        {
+          "id": "d_yon_agnes_feet_1",
+          "who": "yon",
+          "text": "Босая, чтоб далеко не ушла.|Он её раз от моста за волосы привёл."
+        }
+      ]
+    },
+    {
+      "id": "d_yon_horst_eats",
+      "label": "d_yon_horst_eats",
+      "at": "d1 19:20",
+      "if": [
+        "at:yon,campfire",
+        "at:horst,campfire"
+      ],
+      "place": "campfire",
+      "then": [],
+      "lines": [
+        {
+          "id": "d_yon_horst_eats_1",
+          "who": "yon",
+          "text": "Пока Сивый не проглотит, он ложку не возьмёт.|Мерсер-то с чего помер? То-то."
+        }
+      ]
+    },
+    {
+      "id": "d_horst_chair",
+      "label": "d_horst_chair",
+      "at": "d5 21:00",
+      "if": [
+        "at:horst,campfire"
+      ],
+      "place": "campfire",
+      "then": [],
+      "lines": [
+        {
+          "id": "d_horst_chair_1",
+          "who": "horst",
+          "text": "При отце никто не садился, пока он стоит.|Кресло завтра сюда."
+        }
+      ]
+    },
+    {
+      "id": "d_laska_voice",
+      "label": "d_laska_voice",
+      "at": "d2 14:30",
+      "if": [
+        "at:laska,laska_tent"
+      ],
+      "place": "laska_tent",
+      "then": [],
+      "lines": [
+        {
+          "id": "d_laska_voice_1",
+          "who": "laska",
+          "text": "Благодарю. Мы не задержимся.|Благодарю. Мы…"
+        }
+      ]
+    },
+    {
+      "id": "d_horst_jug",
+      "label": "d_horst_jug",
+      "at": "d5 23:10",
+      "if": [
+        "flag:matilda_said",
+        "atleast:2:knows_of:agnes.horst.murder|knows_of:diter.horst.murder|knows_of:hilda.horst.murder|knows_of:laska.horst.murder|knows_of:lia.horst.murder|knows_of:pia.horst.murder|knows_of:shchuka.horst.murder|knows_of:sivy.horst.murder|knows_of:veronika.horst.murder|knows_of:yon.horst.murder",
+        "!atleast:7:knows_of:agnes.horst.murder|knows_of:diter.horst.murder|knows_of:hilda.horst.murder|knows_of:laska.horst.murder|knows_of:lia.horst.murder|knows_of:pia.horst.murder|knows_of:shchuka.horst.murder|knows_of:sivy.horst.murder|knows_of:veronika.horst.murder|knows_of:yon.horst.murder"
+      ],
+      "place": "whores_tent",
+      "then": [
+        "set:horst_jug"
+      ],
+      "lines": []
+    }
+  ],
+  "events_changed": {
+    "bags_found": {
+      "if": [
+        "!flag:ribbon_moved"
+      ],
+      "then": [
+        "set:veronika_blamed",
+        "did:veronika.theft"
+      ]
+    },
+    "veronika_out": {
+      "if": [
+        "trust:matilda.veronika<=-1",
+        "!out:veronika"
+      ],
+      "then": [
+        "set:veronika_alone",
+        "trust:matilda.veronika-1"
+      ]
+    },
+    "sivy_goes": {
+      "if": [
+        "flag:ulrich_bound",
+        "!flag:ulrich_guarded",
+        "state:sivy.awake==1",
+        "!out:sivy",
+        "trust:horst.sivy>=3"
+      ],
+      "then": [
+        "set:sivy_at_cart"
+      ]
+    }
+  },
+  "schedules_new": {
+    "yon": {
+      "from": "d3 17:05",
+      "to": "d3 18:50",
+      "at": "campfire",
+      "do": "cook",
+      "priority": 2
+    }
+  },
+  "flags_new": [
+    "yon_told",
+    "yon_laughed",
+    "rags_seen",
+    "yon_refused",
+    "yon_took_in",
+    "bundle_noah",
+    "bundle_shchuka",
+    "bundle_sent",
+    "bundle_back",
+    "matilda_sober",
+    "matilda_said",
+    "horst_jug",
+    "laska_gone",
+    "court_on",
+    "village_burns",
+    "battle_on",
+    "sister_left",
+    "hilda_lied",
+    "sivy_sulks",
+    "word_bought"
+  ]
+}
