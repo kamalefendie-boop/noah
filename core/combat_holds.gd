@@ -32,7 +32,7 @@ static func wants_grab(c: Dictionary, uid: String) -> bool:
 		return false
 	if Rules.dist(Combat.pos(c, uid), CombatGrid.noah(c)) != 1:
 		return false
-	return _about_to_die(c, uid)
+	return not CombatCaptive.bound(c, uid) and _about_to_die(c, uid)
 
 
 ## Думает, что сейчас умрёт: удары тех, кто в него метит и дотянется в этот ход, его добьют.
@@ -122,6 +122,8 @@ static func abduct(c: Dictionary, uid: String, target: String) -> void:
 	if Combat.active(c, uid) and not Combat.down(c, uid) and Combat.active(c, target) and Rules.dist(Combat.pos(c, uid), Combat.pos(c, target)) <= 1:
 		var w: Dictionary = c["units"][target]
 		w["out"] = "carried"
+		if CombatCaptive.is_captive(c, target):
+			CombatCaptive.untie(c)
 		u["carry"] = target
 		Combat.show({"k": "hit", "who": uid, "target": target})
 		Combat.tell("%s хватает %s и тащит прочь" % [u["name"], w["name"]])

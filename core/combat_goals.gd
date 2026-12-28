@@ -4,12 +4,12 @@ class_name CombatGoals
 ## Снаружи зовите через Combat; здесь только статические функции.
 
 ## Цели боя (раздел 15, «Цели боя»): код знает только виды, сами цели — данные боя.
-const GOAL_KINDS: Array[String] = ["hold", "reach", "protect", "kill", "leave"]
+const GOAL_KINDS: Array[String] = ["hold", "reach", "protect", "kill", "leave", "free"]
 
 ## Цели боя из данных: [{id, kind, turns, until, object, state, who, known_if, thought, on_success,
 ## on_fail}]. kind — GOAL_KINDS: hold (turns ходов или до until), reach (предмет на поле в состоянии
 ## state — сделано действием с ним), protect (who жив и не утащен), kill (who убит), leave (Ной ушёл
-## за край поля). known_if — Ной знает цель (мысль в начале боя); без условий — знает всегда.
+## за край поля), free (пленница на воле, CombatCaptive). known_if — Ной знает цель (мысль в начале боя); без условий — знает всегда.
 static func compile_goals(raw: Array, units: Array, where: String, errors: Array[String]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var ids: Dictionary = {}
@@ -95,7 +95,7 @@ static func count_engaged(c: Dictionary) -> void:
 		if not Combat.active(c, uid) or Combat.unit_side(c, uid) == Combat.OURS or Combat.civilian(c, uid) or CombatAI.breaks(c, uid):
 			continue
 		for o: String in Combat.all(c):
-			if Combat.active(c, o) and Combat.unit_side(c, o) == Combat.OURS and (Combat.sees(c, uid, o) or (c["units"][uid]["seen"] as Dictionary).has(o)):
+			if Combat.active(c, o) and Combat.unit_side(c, o) == Combat.OURS and not CombatCaptive.is_captive(c, o) and (Combat.sees(c, uid, o) or (c["units"][uid]["seen"] as Dictionary).has(o)):
 				c["engaged_turns"] = int(c["engaged_turns"]) + 1
 				return
 
@@ -123,6 +123,8 @@ static func _goal_now(c: Dictionary, g: Dictionary) -> String:
 		"protect":
 			if ["dead", "abducted"].has(_goal_out(c, str(g["who"]))):
 				return "failed"
+		"free":
+			return CombatCaptive.goal(c)
 		"kill":
 			var out: String = _goal_out(c, str(g["who"]))
 			if out == "dead":
@@ -140,6 +142,8 @@ static func close_goals(c: Dictionary, outcome: String) -> Array[Array]:
 		if str((c["goals"] as Dictionary).get(g["id"], "")) != "":
 			continue
 		var st: String = _goal_now(c, g)
+		if st == "" and str(g["kind"]) == "free":
+			continue  # она ещё связана: что с ней, решает исход боя (on_win, on_flee)
 		if st == "":
 			match str(g["kind"]):
 				"hold":

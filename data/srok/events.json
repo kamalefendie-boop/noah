@@ -2153,7 +2153,8 @@
 			],
 			"then": [
 				"event:bring_veronika",
-				"event:bring_pia"
+				"event:bring_pia",
+				"object:lair_ropes=tied"
 			]
 		},
 		{
@@ -2630,11 +2631,15 @@
 		{
 			"id": "captive_cut",
 			"label": "Пленница на воле",
+			"if": [
+				"flag:captive_held"
+			],
 			"place": "lair_cage",
 			"chain_text": "Ной развязал пленницу",
 			"then": [
 				"set:captive_free",
 				"clear:captive_held",
+				"object:lair_ropes=cut",
 				"set:lair_done",
 				"event_in:10,captive_walks",
 				"event:cut_veronika",
@@ -2693,7 +2698,7 @@
 			"if": [
 				"flag:lair_known",
 				"!flag:lair_done",
-				"any:near:shchuka,noah|at:noah,lair_rim|at:noah,lair|at:noah,lair_cage|at:noah,lair_heap|at:noah,lair_south"
+				"any:near:shchuka,noah|at:noah,lair_field|at:noah,lair_south"
 			],
 			"else_if": [
 				{
@@ -2777,7 +2782,8 @@
 				"set:captive_free",
 				"clear:captive_held",
 				"set:captive_home",
-				"learn:girls_alive"
+				"learn:girls_alive",
+				"object:lair_ropes=cut"
 			]
 		},
 		{
@@ -2803,14 +2809,16 @@
 				"clear:captive_held",
 				"set:captive_lost",
 				"event:gone_veronika",
-				"event:gone_pia"
+				"event:gone_pia",
+				"object:lair_ropes=cut"
 			]
 		},
 		{
 			"id": "gone_veronika",
 			"label": "Веронику увели",
 			"if": [
-				"flag:taken_veronika"
+				"flag:taken_veronika",
+				"out:veronika!=dead"
 			],
 			"then": [
 				"out:veronika=captive"
@@ -2820,7 +2828,8 @@
 			"id": "gone_pia",
 			"label": "Пию увели",
 			"if": [
-				"flag:taken_pia"
+				"flag:taken_pia",
+				"out:pia!=dead"
 			],
 			"then": [
 				"out:pia=captive"
@@ -2858,7 +2867,9 @@
 			"at": "d5 17:10",
 			"if": [
 				"flag:party_on",
-				"flag:captive_free"
+				"flag:captive_free",
+				"any:!flag:taken_veronika|out:veronika!=dead",
+				"any:!flag:taken_pia|out:pia!=dead"
 			],
 			"else_if": [
 				{

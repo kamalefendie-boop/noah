@@ -1,12 +1,15 @@
 class_name FieldProp
 extends Node3D
 ## Предметы, с которыми Ной что-то делает в бою (#609): жаровня, растяжка палатки, верёвка через брод,
-## котёл. Модели — из набора field_kit (#619). Состояние — из мира, вид меняется сам; только показ.
-const VISUALS: Array[String] = ["brazier", "guy_rope", "ford_rope", "stew"]
+## котёл, колышек пленницы (#719). Модели — из набора field_kit (#619). Состояние — из мира, вид меняется сам;
+## только показ.
+const VISUALS: Array[String] = ["brazier", "guy_rope", "ford_rope", "stew", "tether"]
 const Kit = preload("res://scenes/levels/prop_kit.gd")
 const Painted = preload("res://scenes/levels/camp_objects.gd")
 ## Размер полотнища в модели и высота, на которой к столбу привязана верёвка.
 const CANVAS: Vector2 = Vector2(4.0, 5.0)
+## Столб от брода у пленницы — колышек по пояс.
+const TETHER_POST: float = 0.7
 
 var _id: String = ""
 var _visual: String = ""
@@ -45,6 +48,7 @@ func _sync() -> void:
 		"guy_rope": _guy(state == "tight")
 		"ford_rope": _ford(state == "tight")
 		"stew": _stew(state == "full")
+		"tether": _tether(state == "tied")
 
 
 func _put(id: String, at: Vector3 = Vector3.ZERO) -> MeshInstance3D:
@@ -99,6 +103,12 @@ func _ford(tight: bool) -> void:
 	var rope: MeshInstance3D = _put("ford_rope")
 	rope.rotation.y = -atan2(far.z, far.x)
 	rope.scale.x = far.length()
+
+
+## Колышек и верёвка к той, кто лежит в соседней клетке; срезана — конец на земле.
+func _tether(tied: bool) -> void:
+	_put("ford_post").scale = Vector3.ONE * TETHER_POST
+	_put("ford_rope" if tied else "ford_cut").scale = Vector3.ONE * TETHER_POST
 
 
 func _stew(whole: bool) -> void:

@@ -121,7 +121,7 @@ func test_ground_items_and_hands_in_the_camp() -> void:
 func test_field_and_signs_have_no_plain_shapes() -> void:
 	TestKit.reset(12345, true)
 	var states: Dictionary[String, Array] = {"brazier": ["lit", "tipped"], "guy_rope": ["tight", "cut"],
-			"ford_rope": ["tight", "cut"], "stew": ["full", "spilled"]}
+			"ford_rope": ["tight", "cut"], "stew": ["full", "spilled"], "tether": ["tied", "cut"]}
 	for visual: String in FieldProp.VISUALS:
 		for state: String in states[visual]:
 			WorldState.objects["probe"] = state

@@ -94,6 +94,8 @@ static func combat(c: Variant) -> Dictionary:
 		result["noah_force"] = int(src["noah_force"])
 	if src.has("second"):
 		result["second"] = int(src["second"])
+	if str(src.get("captive", "")) != "":  # кто связан на поле (CombatCaptive, #719)
+		result["captive"] = str(src["captive"])
 	if src.has("shoved"):
 		result["shoved"] = int(src["shoved"])
 	if bool(src.get("act_lost", false)):
