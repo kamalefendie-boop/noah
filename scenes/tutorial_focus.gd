@@ -286,12 +286,25 @@ func _choice() -> void:
 	_words = ""
 
 
-## Что при этом надо прочесть: разговор целиком, строка урока в бою.
+## Что при этом надо прочесть: разговор целиком, строка урока в бою, мысль Ноя, чужая реплика.
 func _reading() -> Rect2:
 	if Dialogues.is_open():
 		return _control_rect((_main.get("_hud") as Hud).dialogue.body)
 	var thought: Label = (_main.get("_combat_hud") as Node).get("_lesson")
-	return _control_rect(thought).grow(6.0) if is_instance_valid(thought) and thought.is_visible_in_tree() else Rect2()
+	if is_instance_valid(thought) and thought.is_visible_in_tree():
+		return _control_rect(thought).grow(6.0)
+	for line: Label in [_main.get("_thought"), _main.get("_subtitle")]:
+		if line.is_visible_in_tree() and line.text != "":
+			return _text_rect(line).grow(10.0)
+	return Rect2()
+
+
+## Место самих слов: строка по центру шире своего текста.
+static func _text_rect(line: Label) -> Rect2:
+	var box: Rect2 = line.get_global_rect()
+	var words: Vector2 = line.get_theme_font("font").get_multiline_string_size(line.text, HORIZONTAL_ALIGNMENT_CENTER,
+			box.size.x, line.get_theme_font_size("font_size"))
+	return box.grow_individual((words.x - box.size.x) * 0.5, 0.0, (words.x - box.size.x) * 0.5, 0.0)
 
 
 static func _halves(box: Rect2) -> Vector4:

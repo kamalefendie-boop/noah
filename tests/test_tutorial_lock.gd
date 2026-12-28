@@ -118,3 +118,16 @@ func test_nothing_to_show_frees_the_player() -> void:
 	assert_true(focus.locked(), "миг — ещё не потеря")
 	focus._process(TutorialFocus.LOST)
 	assert_false(focus.locked(), "кнопки нет — ввод свободен")
+
+
+func test_noahs_thought_stays_lit() -> void:
+	await _open({"button": "b:stone"})
+	assert_eq(focus._reading(), Rect2())
+	Thoughts.push("sleep_warning", "Сейчас упаду.")
+	_look()
+	await wait_process_frames(2)
+	var line: Label = camp._thought
+	assert_true(line.is_visible_in_tree())
+	var lit: Rect2 = focus._reading()
+	assert_true(lit.has_area())
+	assert_lt(lit.size.x, line.get_global_rect().size.x, "светлы слова, а не вся полоса")
