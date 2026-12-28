@@ -307,7 +307,7 @@
       "issue": 719,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
@@ -339,9 +339,10 @@
         "scenes/field_prop.gd",
         "tests/test_prop_kit.gd"
       ],
-      "note": "",
-      "updated": "2026-12-28T13:09:21+00:00",
-      "slot": true
+      "note": "Цели в засаде и на стоянке. GUT 2509/2509, снимки пересобраны. Жду CI.",
+      "updated": "2026-12-28T13:09:39+00:00",
+      "slot": true,
+      "pr": 727
     },
     "NO-720": {
       "title": "Бой: после удара вне взгляда Ноя портится поворот фигуры",
