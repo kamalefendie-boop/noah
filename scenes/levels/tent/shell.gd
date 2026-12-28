@@ -238,8 +238,8 @@ func _end(s: float, near_end: bool) -> void:
 		for i: int in 5:
 			var y: float = [0.,LOW,1.03,minf(1.68,peak-.44),peak][i]
 			var span: float = half_width*minf(1.,(peak-y)/(peak-LOW))
-			# Полог у входа подобран и перевязан по краям проёма.
-			var gap: float = [ .51,.79,.64,.22,0. ][i] if s==door else 0.
+			# Полог у входа подобран и перевязан по краям проёма: рядом с шестом проходит человек (#722).
+			var gap: float = minf([ .54,.82,.74,.52,0. ][i],span-.07) if s==door and i<4 else 0.
 			for j: int in 2:
 				var z: float = side*(gap if j==0 else span)
 				var lift: float = .09 if j==0 and s==door and i<4 else 0.

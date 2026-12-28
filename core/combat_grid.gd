@@ -77,7 +77,8 @@ static func area(at: Vector2i, c: Dictionary = WorldState.combat) -> Array[Vecto
 
 
 static func center(at: Vector2i, c: Dictionary = WorldState.combat) -> Vector3:
-	return Vector3(at.x + 0.5, 0, at.y + 0.5) * size(c)
+	var middle: Vector3 = Vector3(at.x + 0.5, 0, at.y + 0.5) * size(c)
+	return Footing.fight(at, middle) if kind(c) == 4 else middle
 
 
 static func pick(p: Vector3, c: Dictionary = WorldState.combat) -> Vector2i:
@@ -101,7 +102,15 @@ static func from_subcell(cell: Vector2i, sub: int, c: Dictionary = WorldState.co
 
 static func noah(c: Dictionary = WorldState.combat) -> Vector2i:
 	var at: Vector2i = WorldState.noah_cell()
-	return at if same(c) else from_subcell(at, int(c.get("subcell", 0)), c)
+	if same(c):
+		return at
+	var spot: Vector2i = from_subcell(at, int(c.get("subcell", 0)), c)
+	if not walkable(spot, c):
+		# Бой застал его у предмета: первая четверть клетки занята — встаёт на свободную (#722).
+		for other: Vector2i in spots(at, c):
+			if walkable(other, c):
+				return other
+	return spot
 
 
 static func move_noah(c: Dictionary, at: Vector2i) -> void:
@@ -135,6 +144,10 @@ static func graph(c: Dictionary) -> AStarGrid2D:
 			if _source.is_point_solid(cell):
 				for at: Vector2i in spots(cell, c):
 					_fine.set_point_solid(at, true)
+	if Grid.painted_camp and _kind == 4:
+		for at: Vector2i in Footing.fight_closed():
+			if _fine.is_in_boundsv(at):
+				_fine.set_point_solid(at, true)
 	return _fine
 
 
