@@ -100,10 +100,10 @@ static func turn_risks(cell: Vector2i) -> Array[Vector2i]:
 
 
 ## Действует только против выстрела из нынешнего положения стрелка. Он может перебежать.
+## Прячет укрытие или тот, кто стоит на пути стрелы (#707).
 static func protected_from(cell: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	if Perception.zone_flag(CombatGrid.world(cell), "cover") == "":
-		return out
+	var cover: bool = Perception.zone_flag(CombatGrid.world(cell), "cover") != ""
 	var c: Dictionary = WorldState.combat
 	for uid: String in Combat.unit_ids(c):
 		if not Combat.active(c, uid) or not Combat.noah_sees(uid) or not Combat.opponents(c, uid, Combat.NOAH):
@@ -111,10 +111,18 @@ static func protected_from(cell: Vector2i) -> Array[Vector2i]:
 		var u: Dictionary = c["units"][uid]
 		var from: Vector2i = Combat.pos(c, uid)
 		var d: int = Rules.dist(from, cell)
-		if str(u["ai"]) == "ranged" and d > CombatGrid.cells(Combat.COVER_CLOSE, c) and d <= CombatGrid.cells(int(u["range"]), c) \
+		if str(u["ai"]) == "ranged" and d <= CombatGrid.cells(int(u["range"]), c) \
+				and (cover and d > CombatGrid.cells(Combat.COVER_CLOSE, c) or shot_taker(uid, cell) != "") \
 				and CombatGrid.clear(c, from, cell) and not Combat.smoke_between(c, from, cell):
 			out.append(from)
 	return out
+
+
+## Кто из тех, кого Ной видит, примет на себя стрелу uid, если Ной встанет на cell. Пусто — никто.
+static func shot_taker(uid: String, cell: Vector2i) -> String:
+	var c: Dictionary = WorldState.combat
+	var first: String = CombatStrikes.in_the_way(c, uid, Combat.NOAH, Combat.pos(c, uid), cell)
+	return first if first != "" and Combat.noah_sees(first) else ""
 
 
 static func movement(path: Array[Vector2i]) -> Dictionary:

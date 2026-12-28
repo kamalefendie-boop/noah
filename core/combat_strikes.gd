@@ -389,6 +389,7 @@ static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_
 	if u["out"] == "dead":
 		return
 	u["wounds"] = int(u["wounds"]) + n
+	u["worked"] = true  # раны утомляют, как и удары (#707)
 	if by == Combat.NOAH or noah_hand:
 		_mark_avengers(c, target)
 		if Combat.unit_side(c, target) != Combat.OURS:
@@ -640,11 +641,43 @@ static func _intercept(c: Dictionary, attacker: String) -> bool:
 	return true
 
 
+## В кого попадёт стрела из from по цели, если та будет на клетке to: первый стоящий на пути, свой или чужой
+## (решение автора 27.12.2026, #707). Через лежачего летит. Пусто — путь чист.
+static func in_the_way(c: Dictionary, uid: String, target: String, from: Vector2i, to: Vector2i) -> String:
+	var line: Array[Vector2i] = CombatGrid.between(c, from, to)
+	if line.is_empty():
+		return ""
+	var at: Dictionary = {}
+	for id: String in Combat.all(c):
+		if id != uid and id != target and Combat.active(c, id) and not Combat.down(c, id):
+			at[Combat.pos(c, id)] = id
+	for cell: Vector2i in line:
+		if at.has(cell):
+			return at[cell]
+	return ""
+
+
+static func shoots(c: Dictionary, uid: String) -> bool:
+	return str(c["units"][uid]["ai"]) == "ranged"
+
+
+static func _first_hit(c: Dictionary, uid: String, target: String) -> String:
+	if not shoots(c, uid):
+		return target
+	var first: String = in_the_way(c, uid, target, Combat.pos(c, uid), Combat.pos(c, target))
+	if first == "":
+		return target
+	Combat.tell("Стрела на пути к цели попадает: %s" % Combat.unit_name(c, first))
+	return first
+
+
 ## Удар бойца. По Ною, который видит удар и может уйти, — сперва вопрос (CombatDodge): удар встаёт до ответа.
 ## Заденет Ноя краем замаха по соседу — тоже (#679), но только в свой ход: чужой ход на вопросе не встаёт.
 static func strike(c: Dictionary, uid: String, target: String, in_back: bool = false) -> void:
 	if Combat.down(c, uid):
 		return
+	(c["units"][uid] as Dictionary).erase("away")
+	target = _first_hit(c, uid, target)
 	# Щит из мяса: удар по тому, кто держит Ноя, приходится в Ноя — и смерть от него своя («прикрылись мной»).
 	var cause: String = ""
 	if target != Combat.NOAH and target == CombatHolds.holder_in(c) and Combat.active(c, Combat.NOAH):
@@ -659,6 +692,9 @@ static func strike(c: Dictionary, uid: String, target: String, in_back: bool = f
 			return
 	elif Combat.actor == uid and not _breaks_now(c, uid) and CombatBlows.grazes_noah(c, uid, target) and CombatDodge.asks(c, uid, target):
 		CombatDodge.ask(c, uid, target)
+		return
+	if target != Combat.NOAH and not Combat.opponents(c, uid, target):
+		CombatBlows.graze(c, uid, target, false)  # стрела — в своего: за это не мстят
 		return
 	land(c, uid, target, cause)
 	CombatBlows.sweep(c, uid, target)

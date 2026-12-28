@@ -6,6 +6,7 @@ extends RefCounted
 ## Новая манера: запись в STYLES и функция хода с именем из turn. needs — команды, без которых манеры
 ## нет: чего Combat не знает (Combat.handles), то в таблице — «нет в этой версии».
 
+const EachArc = preload("res://tools/each_arc.gd")
 const STYLES: Array[Dictionary] = [
 	{"id": "still", "title": "стоит на месте", "needs": [], "turn": "_turn_still"},
 	{"id": "throw", "title": "бросает издалека", "needs": [], "turn": "_turn_throw"},
@@ -15,6 +16,7 @@ const STYLES: Array[Dictionary] = [
 	{"id": "rest", "title": "бегает и отдыхает", "needs": [REST], "turn": "_turn_rest"},
 	{"id": "flee", "title": "убегает", "needs": [], "turn": "_turn_flee"},
 	{"id": "slip", "title": "убегает и крадётся", "needs": [], "turn": "_turn_slip", "dodges": true},
+	{"id": "wait", "title": "ждёт, пока выдохнутся", "needs": [], "turn": "_turn_wait", "dodges": true},
 	{"id": "late", "title": "раненый убегает", "needs": [], "turn": "_turn_late", "dodges": true},
 	{"id": "smart", "title": "по обстановке", "needs": [], "turn": "_turn_smart", "dodges": true},
 ]
@@ -54,6 +56,7 @@ const DUEL_ID: String = "fight_sim_duel"
 const KIT_WORDS: Dictionary = {"none": "без брони", "light": "лёгкая", "plate": "латы"}
 
 static var _old_cache: String = ""
+static var _old_arc: Array = []  # что вернуть после боёв пробы: подмена арок, код арки
 
 var c: Dictionary
 var life: int
@@ -71,14 +74,89 @@ var endings: Array[String] = []
 
 # --- прогон и таблица ----------------------------------------------------------
 
-static func enter(profile: String) -> void:
+## arc — код пробы (arcs.json → drafts): тогда бои — её, а не пробные. first — кто начинает: noah, enemy или как в данных.
+static func enter(profile: String, arc: String = "", first: String = "") -> void:
 	_old_cache = Snapshots.cache_dir
 	Snapshots.cache_dir = profile + "snapshots/"
+	_old_arc = []
+	if arc != "":
+		_old_arc = [ArcData.arcs_override, ArcData.arc_id()]
+		_use_arc([_draft(arc)], arc)
 	ArenaSession.enter(profile)
+	if arc != "":
+		ArenaSession.extra = _arc_fights(first)
+
+
+static func _use_arc(override: Array, id: String) -> void:
+	ArcData.arcs_override = override
+	ArcData.clear_cache()
+	ArcData.use_arc(id)
+	World.load_arc()
+
+
+static func _draft(id: String) -> Dictionary:
+	for d: Dictionary in EachArc.drafts():
+		if str(d["id"]) == id:
+			return d.duplicate()
+	return {}
+
+
+static func _arc_ids(arc: String) -> Array:
+	var dir: String = str(_draft(arc).get("dir", "")) + "combats"
+	return Array(DirAccess.get_files_at(dir)).filter(func(f: String) -> bool: return f.ends_with(".json")).map(
+			func(f: String) -> String: return f.get_basename())
+
+
+## Бои арки в том же виде, что пробные. Ной — в четырёх метрах от ближнего врага, свои — рядом с ним, день; что
+## бой меняет в мире, не считаем.
+static func _arc_fights(first: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: String in _arc_ids(ArcData.arc_id()):
+		var fight: Dictionary = (ArcData.load_json("combats/%s.json" % id) as Dictionary).duplicate(true)
+		fight["on_win"] = []
+		fight["on_flee"] = []
+		if first != "":
+			fight["attacker"] = first
+		var foes: Array[Vector2i] = []
+		var taken: Array[Vector2i] = []
+		for u: Dictionary in fight["units"]:
+			var at: Vector2i = Vector2i(int(u["cell"][0]), int(u["cell"][1]))
+			taken.append(at)
+			if str(u.get("side", "enemy")) == "enemy":
+				foes.append(at)
+		var rect: Rect2i = Rules.ctx()["zone_rects"][str(fight["zone"])]
+		var best: Vector2i = rect.get_center()
+		var least: int = 1 << 20
+		for y: int in range(rect.position.y, rect.end.y):
+			for x: int in range(rect.position.x, rect.end.x):
+				var cell: Vector2i = Vector2i(x, y)
+				var off: int = absi(foes.map(func(f: Vector2i) -> int: return Rules.dist(cell, f)).min() - THROW_FROM)
+				if off < least and Grid.is_walkable(cell) and not taken.has(cell):
+					least = off
+					best = cell
+		var near: Vector2i = foes[0]
+		for f: Vector2i in foes:
+			if Rules.dist(best, f) < Rules.dist(best, near):
+				near = f
+		var dir: int = Rules.dir_towards(best, near)
+		taken.append(best)
+		var people: Dictionary = {}
+		for code: String in fight.get("ours", []):
+			for d: Vector2i in WorldState.DIRS:
+				if Grid.is_walkable(best + d) and not taken.has(best + d):
+					taken.append(best + d)
+					people[code] = [best.x + d.x, best.y + d.y, dir]
+					break
+		out.append({"id": id, "title": str(fight.get("label", id)), "note": "", "time": "d2 12:00", "noah": [best.x, best.y, dir],
+				"knives": 4, "people": people, "fight": fight})
+	return out
 
 
 ## Свой профиль за собой убираем; чужую папку не трогаем.
 static func leave(profile: String) -> void:
+	ArenaSession.extra = []
+	if not _old_arc.is_empty():
+		_use_arc(_old_arc[0], _old_arc[1])
 	ArenaSession.leave()
 	Snapshots.cache_dir = _old_cache
 	if not profile.begins_with("user://") or not profile.ends_with("fight_sim/"):
@@ -91,7 +169,12 @@ static func leave(profile: String) -> void:
 
 ## Что не так с параметрами: пусто — всё верно.
 static func check(opts: Dictionary) -> String:
-	var known: Array = ArenaSession.fights().map(func(f: Dictionary) -> String: return str(f["id"]))
+	var arc: String = str(opts["arc"])
+	if arc != "" and _draft(arc).is_empty():
+		return "Нет такой пробы: %s. Есть: %s" % [arc, ", ".join(PackedStringArray(EachArc.drafts().map(func(d: Dictionary) -> String: return str(d["id"]))))]
+	if not str(opts["first"]) in ["", "noah", "enemy"]:
+		return "--first — кто начинает. Есть: noah, enemy"
+	var known: Array = ArenaSession.fights().map(func(f: Dictionary) -> String: return str(f["id"])) if arc == "" else _arc_ids(arc)
 	for id: String in _split(opts["fight"]):
 		if id != "all" and not known.has(id):
 			return "Нет такого боя: %s. Есть: all, %s" % [id, ", ".join(PackedStringArray(known))]
@@ -115,7 +198,7 @@ static func _split(v: Variant) -> PackedStringArray:
 
 static func fights(which: String) -> Array[String]:
 	var out: Array[String] = []
-	for f: Dictionary in ArenaSession.fights():
+	for f: Dictionary in (ArenaSession.fights() if ArenaSession.extra.is_empty() else ArenaSession.extra):
 		if _split(which).has("all") or _split(which).has(str(f["id"])):
 			out.append(str(f["id"]))
 	return out
@@ -401,13 +484,27 @@ func _nearest(cell: Vector2i) -> int:
 ## сперва перебежит.
 func _reaches(uid: String, cell: Vector2i) -> bool:
 	var u: Dictionary = c["units"][uid]
-	var far: int = CombatGrid.cells(int(u["range"]), c) if str(u["ai"]) == "ranged" else CombatStrikes.reach(c, uid)
+	if CombatStrikes.shoots(c, uid):
+		var at: Vector2i = Combat.pos(c, uid)
+		var d: int = Rules.dist(at, cell)
+		return int(u["lost"]) <= 0 and not Combat.down(c, uid) and d <= CombatGrid.cells(int(u["range"]), c) \
+				and CombatGrid.clear(c, at, cell) and not Combat.smoke_between(c, at, cell) \
+				and (d <= CombatGrid.cells(Combat.COVER_CLOSE, c) or Perception.zone_flag(CombatGrid.world(cell, c), "cover") == "")
+	var far: int = CombatStrikes.reach(c, uid)
 	return not Combat.down(c, uid) and int(u["lost"]) <= 0 \
 			and Rules.dist(cell, Combat.pos(c, uid)) <= far + CombatFatigue.moves(c, uid)
 
 
 func _danger(cell: Vector2i) -> int:
-	return _foes().filter(func(uid: String) -> bool: return _reaches(uid, cell)).size()
+	return _foes().filter(func(uid: String) -> bool: return _reaches(uid, cell) and not _shielded(uid, cell)).size()
+
+
+## Стрелок уже держит Ноя на мушке, а клетка — за спиной другого бойца: стрела достанется тому (#707).
+func _shielded(uid: String, cell: Vector2i) -> bool:
+	if not CombatStrikes.shoots(c, uid) or not CombatAI.clean_shot(c, uid, Combat.pos(c, uid), Combat.NOAH):
+		return false
+	var first: String = CombatStrikes.in_the_way(c, uid, Combat.NOAH, Combat.pos(c, uid), cell)
+	return first != "" and CombatGrid.clear(c, Combat.pos(c, uid), cell)
 
 
 func _outside(cell: Vector2i) -> bool:
@@ -689,6 +786,40 @@ func _turn_late() -> void:
 		_turn_smart()
 
 
+## Убегает, пока враги не выдохнутся; бьёт и бросает только в открытых.
+func _turn_wait() -> void:
+	if _held():
+		return
+	for i: int in 2:
+		var best: Array = []
+		var top: int = 0
+		var ways: Dictionary = _ways()
+		for cell: Vector2i in ways:
+			for uid: String in _foes():
+				if CombatOpen.state(c, uid) == "" and CombatOpen.why(c, uid, Combat.NOAH, cell) == "":
+					continue
+				var s: int = maxi(_throw_worth(uid, cell), _stab_worth(uid, cell)) * 10 - _danger(cell) * 30 - int(ways[cell])
+				if s > top:
+					top = s
+					best = [cell, uid]
+		if best.is_empty() or not Combat.action_ready(c) or bool(c["acted"]) and _power() <= CombatForce.N["second"]:
+			break
+		if best[0] != _me():
+			_do("cmove:%d,%d" % [best[0].x, best[0].y])
+		if not _mine() or _me() != best[0]:
+			return
+		if _throw_worth(best[1], _me()) >= _stab_worth(best[1], _me()):
+			_throw(best[1], Combat.KNIFE_ITEM)
+		else:
+			_act("cstab:" + best[1], "удар")
+		if not _mine():
+			return
+	_collect()
+	_go(func(cell: Vector2i) -> int: return mini(_nearest(cell), 9) - _danger(cell) * 20)
+	if not bool(c["acted"]) and _power() < CombatForce.FULL:
+		_rest()
+
+
 ## Уже за краем: прочь от врагов, куда угодно.
 func _go_out() -> void:
 	var best: Vector2i = _me()
@@ -738,10 +869,37 @@ func _turn_smart() -> void:
 		if not _mine() or _me() != cell or not _carry_out(plan):
 			break
 		acted = true
-	idle = 0 if acted else idle + 1
-	_back_off()
+	if not acted and _bait():
+		idle = 0
+	else:
+		idle = 0 if acted else idle + 1
+		_back_off()
 	if not acted and _power() < CombatForce.FULL:
 		_rest()
+
+
+## Бить нечего, а силы есть: встать так, чтобы достал один и вблизи, и увернуться — промахи утомляют и
+## открывают. true — такое место есть.
+func _bait() -> bool:
+	if not dodges or _power() < 2 * CombatForce.N["dodge_new"] - (CombatForce.N["rest"] if not bool(c["acted"]) else 0):
+		return false
+	var score: Callable = func(cell: Vector2i) -> int:
+		var near: int = 0
+		var far: int = 0
+		for uid: String in _foes():
+			if _reaches(uid, cell) and not _shielded(uid, cell):
+				if CombatStrikes.shoots(c, uid):
+					far += 1
+				else:
+					near += 1
+		return (10 if near == 1 else -5 * near) - 20 * far
+	if int(_ways().keys().map(score).max()) <= 0:
+		return false
+	_go(score)
+	var close: String = _best(func(uid: String) -> int: return 100 - Rules.dist(_me(), Combat.pos(c, uid)))
+	if close != "":
+		_face(Combat.pos(c, close))
+	return true
 
 
 func _carry_out(plan: Dictionary) -> bool:

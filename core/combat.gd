@@ -962,6 +962,8 @@ func begin_turn(c: Dictionary) -> void:
 	for uid: String in order:
 		var u: Dictionary = c["units"][uid]
 		u["plan"] = {} if str(u["out"]) != "" else CombatAI.choose_plan(c, uid)
+		if not (u["plan"] as Dictionary).is_empty() and CombatAI.aims(c, uid, u["plan"]):
+			u["plan"]["aimed"] = true
 		CombatAI.face_plan(c, uid)
 	# Хватка — тоже план, если Ной рядом уже в начале хода (значок «схватит Ноя»). Решается после
 	# всех планов: страх смерти считается по тому, кто в кого метит.
@@ -1784,7 +1786,8 @@ func walk(c: Dictionary, uid: String, path: Array[Vector2i], limit: int) -> void
 			if Perception.heard_from(WorldState.noah_cell(), step_at, rustle):
 				Perception.footstep.emit(step_at, rustle - Senses.ambient_at(step_at))
 		n += 1
-		CombatFatigue.work(c, uid)
+		if CombatChase.run_bonus(c, uid) > 0:
+			CombatFatigue.work(c, uid)  # в погоне бегут — и устают; шаг в бою не в счёт (#707)
 		show({"k": "step", "who": uid, "cell": cell, "dir": int(u["dir"])})
 		if has_trait(c, uid, "thief") and ["flee", "steal"].has(str((u["plan"] as Dictionary).get("way", ""))):
 			CombatNoah.pick_knife(c, uid, cell)

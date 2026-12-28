@@ -146,6 +146,7 @@ func test_cover_never_promises_protection_from_close_archer() -> void:
 	var archer: Dictionary = WorldState.combat["units"]["far"]
 	archer["x"] = 5
 	archer["y"] = 49
+	WorldState.combat["units"]["near"]["x"] = 3  # не на пути стрелы: тело — тоже укрытие (#707)
 	assert_true(Combat.noah_sees("far"))
 	assert_true(Forecast.protected_from(cover).is_empty())
 	assert_true(Forecast.protected_from(CombatGrid.noah()).is_empty())

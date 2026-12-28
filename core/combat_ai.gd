@@ -9,6 +9,8 @@ static var THREAT_WEIGHT: float
 static var OIL_WEIGHT: float
 static var PIERCE_MISS: int  # data/combat.json (аудит В5)
 
+## Сколько своих ходов подряд гоняться за Ноем впустую, прежде чем взяться за других.
+const GIVE_UP: int = 2
 const MORALE_LABELS: Array[String] = ["держится", "дрогнула", "бежит"]
 
 ## Свободный противник: может ударить меня, ничем другим не занят — его план на меня
@@ -126,7 +128,7 @@ static func choose_plan(c: Dictionary, uid: String) -> Dictionary:
 	# Аура смерти на «грани»: Ной рядом — суеверный пятится.
 	if _aura(c, uid) >= 2 and known.has(Combat.NOAH) and Rules.dist(Combat.pos(c, uid), Combat.pos(c, Combat.NOAH)) <= 2:
 		return {"way": "flee", "target": "", "cell": [0, 0]}
-	known = _aura_filter(c, uid, known)
+	known = _without_noah(c, uid, _aura_filter(c, uid, known))
 	# 0. Похитители (черта abductor, у гоблинов — kinds.json) мужчин убивают, а женщин утаскивают
 	# живыми (концепт, «Гоблины»).
 	if Combat.has_trait(c, uid, "abductor"):
@@ -177,6 +179,15 @@ static func choose_plan(c: Dictionary, uid: String) -> Dictionary:
 	if target == "":
 		return {"way": "wait", "target": "", "cell": [0, 0]}
 	return {"way": way, "target": target, "cell": [0, 0]}
+
+
+## Гонялся за Ноем GIVE_UP своих ходов подряд и не ударил — берётся за других, если их знает и может
+## ранить; кроме Ноя никого — гонится дальше (решение автора 27.12.2026, #707).
+static func _without_noah(c: Dictionary, uid: String, known: Array[String]) -> Array[String]:
+	if int(c["units"][uid].get("away", 0)) < GIVE_UP or not known.has(Combat.NOAH):
+		return known
+	var others: Array[String] = known.filter(func(o: String) -> bool: return o != Combat.NOAH)
+	return others if others.any(func(o: String) -> bool: return _can_hurt(c, uid, o)) else known
 
 
 ## Вор (черта thief): когда его сторона бежит, подбирает брошенный нож, если тот лежит на пути
@@ -395,6 +406,9 @@ static func act(c: Dictionary, uid: String) -> void:
 	CombatSmoke.look_round(c, uid)
 	if hurt:
 		Combat.tell("%s в этот ход не бьёт" % u["name"])
+	# Бьёт — счёт обнулит сам удар (CombatStrikes.strike).
+	if not hurt and str((u["plan"] as Dictionary).get("target", "")) == Combat.NOAH:
+		u["away"] = int(u.get("away", 0)) + 1
 	_act(c, uid, hurt)
 	if int(u["lost"]) > 0:  # и рана из засады посреди этого хода: свой удар он уже потерял (#678)
 		u["lost"] = int(u["lost"]) - 1
@@ -590,13 +604,16 @@ static func _engage(c: Dictionary, uid: String, target: String) -> void:
 
 static func _engage_ranged(c: Dictionary, uid: String, target: String) -> void:
 	var u: Dictionary = c["units"][uid]
+	var stood: Vector2i = Combat.pos(c, uid)
 	# Перебежчик: к нему подошли — отходит, если отход не стоит удара вне очереди.
 	if str(u["style"]) == "skirmisher":
 		_skirmish_back(c, uid, target)
 		if not Combat.active(c, uid) or not Combat.active(c, target):
 			return
-	if not _can_shoot_from(c, uid, Combat.pos(c, uid), target):
-		# Цель далеко или за укрытием (оно держит издалека) — перебегает туда, откуда достанет.
+	var aimed: bool = bool((u["plan"] as Dictionary).get("aimed", false)) and str(u["plan"]["target"]) == target \
+			and _can_shoot_from(c, uid, Combat.pos(c, uid), target)
+	if not aimed and not clean_shot(c, uid, Combat.pos(c, uid), target):
+		# Цель далеко, за укрытием (оно держит издалека) или за спиной своего — перебегает туда, откуда достанет.
 		var spot: Vector2i = _shot_spot(c, uid, target)
 		if spot != Vector2i(-1, -1):
 			Combat.tell("%s перебегает" % u["name"])
@@ -606,8 +623,25 @@ static func _engage_ranged(c: Dictionary, uid: String, target: String) -> void:
 	if not Combat.active(c, uid) or not Combat.active(c, target):
 		return
 	Combat.turn(c, uid, Rules.dir_towards(Combat.pos(c, uid), Combat.pos(c, target)))
-	if int(u["lost"]) <= 0 and Combat.active(c, uid) and Combat.active(c, target) and _can_shoot_from(c, uid, Combat.pos(c, uid), target):
+	if Combat.pos(c, uid) != stood:
+		Combat.tell("%s целится" % u["name"], uid, "целится")
+		return  # перебежал — выстрелит в следующий ход
+	if int(u["lost"]) <= 0 and Combat.active(c, uid) and Combat.active(c, target) \
+			and (aimed or clean_shot(c, uid, Combat.pos(c, uid), target)):
 		CombatStrikes.strike(c, uid, target)
+
+
+## Прицелился: в начале хода цель у него на мушке, своих на пути нет. Кто встанет на пути потом, хоть свой, —
+## в того и попадёт; ищет чистую линию только тот, у кого её не было с самого начала (#707).
+static func aims(c: Dictionary, uid: String, plan: Dictionary) -> bool:
+	return str(plan["way"]) == "shoot" and clean_shot(c, uid, Combat.pos(c, uid), str(plan["target"]))
+
+
+static func clean_shot(c: Dictionary, uid: String, from: Vector2i, target: String) -> bool:
+	if not _can_shoot_from(c, uid, from, target):
+		return false
+	var first: String = CombatStrikes.in_the_way(c, uid, target, from, Combat.pos(c, target))
+	return first == "" or Combat.opponents(c, uid, first)
 
 
 ## Выстрел из клетки: в дальности, линия чиста, дыма нет; по цели в укрытии — только вблизи.
@@ -632,7 +666,7 @@ static func _shot_spot(c: Dictionary, uid: String, target: String) -> Vector2i:
 	var best_score: int = 1 << 20
 	for cv: Variant in cells:
 		var cell: Vector2i = cv
-		if not _can_shoot_from(c, uid, cell, target):
+		if not clean_shot(c, uid, cell, target):
 			continue
 		var route: Array[Vector2i] = _route(c, uid, cell, tc, occ)
 		if cell != Combat.pos(c, uid) and (route.is_empty() or route.size() > CombatFatigue.moves(c, uid)):

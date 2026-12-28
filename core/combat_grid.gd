@@ -190,6 +190,30 @@ static func _line(c: Dictionary, a: Vector2i, b: Vector2i) -> bool:
 	return true
 
 
+## Клетки между a и b по той линии, что чиста; без концов.
+static func between(c: Dictionary, a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var back: bool = not _line(c, a, b)
+	var at: Vector2i = b if back else a
+	var to: Vector2i = a if back else b
+	var span: Vector2i = (to - at).abs()
+	var direction: Vector2i = (to - at).sign()
+	var err: int = span.x - span.y
+	while at != to:
+		var twice: int = 2 * err
+		if twice >= -span.y:
+			err -= span.y
+			at.x += direction.x
+		if twice <= span.x:
+			err += span.x
+			at.y += direction.y
+		if at != to:
+			out.append(at)
+	if back:
+		out.reverse()
+	return out
+
+
 ## Видна ли клетка, если повернуться к ней: свет и стены, без направления взгляда.
 static func in_sight(c: Dictionary, a: Vector2i, b: Vector2i) -> bool:
 	return a == b or Rules.dist(a, b) <= cells(Perception.view_range(world(b, c)), c) and clear(c, a, b)
