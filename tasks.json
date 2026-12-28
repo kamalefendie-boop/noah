@@ -369,7 +369,15 @@
       "issue": 714,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-ada03fdd764a1012",
+      "areas": [
+        "docs/plot",
+        "docs/reviews/personal-threads-fable-2026-12-28.md",
+        "docs/reviews/readme.md"
+      ],
+      "note": "",
+      "updated": "2026-12-28T02:23:42+00:00"
     }
   }
 }
