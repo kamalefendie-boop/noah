@@ -359,7 +359,14 @@
       "issue": 721,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-a69b70d604d43196",
+      "areas": [
+        "assets/props/food_kit.png",
+        "tools/art/props/food"
+      ],
+      "note": "",
+      "updated": "2026-12-28T11:25:09+00:00"
     },
     "NO-722": {
       "title": "Никто не проходит сквозь предметы лагеря",
