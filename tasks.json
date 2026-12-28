@@ -384,7 +384,25 @@
       "issue": 715,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-a69b70d604d43196",
+      "areas": [
+        "assets/props/food_kit.glb",
+        "assets/props/food_kit.glb.import",
+        "assets/props/food_kit.png",
+        "assets/props/food_kit.png.import",
+        "assets/props/camp_kit.glb",
+        "assets/props/camp_kit.png",
+        "tools/art/props",
+        "scenes/levels/prop_kit.gd",
+        "scenes/levels/camp_utensils.gd",
+        "scenes/levels/larder.gd",
+        "scenes/levels/larder.gd.uid",
+        "scenes/levels/paint_probe/mill_ink.gd",
+        "tests/test_prop_kit.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-28T02:35:01+00:00"
     }
   }
 }
