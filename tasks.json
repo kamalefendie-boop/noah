@@ -344,16 +344,17 @@
       "issue": 720,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/world_view.gd",
         "tests/test_unseen_hit.gd",
         "tests/test_unseen_hit.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-28T11:53:06+00:00",
-      "slot": true
+      "note": "Показ не двигает фигуру событием нулевой длины. Тест падал до правки. Обучение с графикой: ошибок 0. Проверки зелёные.",
+      "updated": "2026-12-28T11:53:10+00:00",
+      "slot": true,
+      "pr": 723
     },
     "NO-721": {
       "title": "Еда в лагере: приглушить цвета",
