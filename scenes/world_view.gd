@@ -1069,8 +1069,14 @@ func _clear_aside() -> void:
 
 
 func _place_lanes() -> void:
-	motion.place()
+	_place(motion)
 	for lane: Motion in _lanes:
+		_place(lane)
+
+
+## Событие вне взгляда Ноя длится ноль: доли у него нет, 0 / 0 портило поворот фигуры (#720).
+func _place(lane: Motion) -> void:
+	if lane.duration > 0.0:
 		lane.place()
 
 
@@ -1220,7 +1226,7 @@ func _play_on(lane: Motion, delta: float) -> float:
 		var dt: float = minf(left, (lane.duration - lane.elapsed) / lane.rush)
 		left -= dt
 		lane.elapsed += dt * lane.rush
-		lane.place()
+		_place(lane)
 		if lane.cue >= 0.0 and lane.elapsed >= lane.cue:
 			lane.cue = -1.0
 			if is_instance_valid(lane.attacker) and lane.attacker.is_visible_in_tree():
