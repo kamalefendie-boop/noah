@@ -334,10 +334,12 @@
         "tools/fight_sim.gd",
         "tools/fight_sim_styles.gd",
         "tools/readme.md",
-        "docs/world-system.md"
+        "docs/world-system.md",
+        "scenes/field_prop.gd",
+        "tests/test_prop_kit.gd"
       ],
       "note": "",
-      "updated": "2026-12-28T11:20:02+00:00"
+      "updated": "2026-12-28T12:11:49+00:00"
     },
     "NO-720": {
       "title": "Бой: после удара вне взгляда Ноя портится поворот фигуры",
