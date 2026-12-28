@@ -397,23 +397,6 @@
       ],
       "note": "",
       "updated": "2026-12-28T11:58:24+00:00"
-    },
-    "NO-724": {
-      "title": "Личные нити: переписать на системах (Драматург, Отклик, Молва, люди)",
-      "issue": 724,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-ada03fdd764a1012",
-      "areas": [
-        "docs/plot",
-        "docs/reviews/personal-threads-fable-2026-12-28.md"
-      ],
-      "note": "Только документы: нити на системах, черновик данных",
-      "updated": "2026-12-28T12:08:22+00:00",
-      "slot": true,
-      "pr": 725,
-      "merging": true
     }
   }
 }
