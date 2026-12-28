@@ -344,7 +344,15 @@
       "issue": 720,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/world_view.gd",
+        "tests/test_unseen_hit.gd",
+        "tests/test_unseen_hit.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-28T11:24:33+00:00"
     }
   }
 }
