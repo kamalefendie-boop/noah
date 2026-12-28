@@ -7,6 +7,7 @@ const HandLoad = preload("res://scenes/levels/hand_load.gd")
 const HealerRoom = preload("res://scenes/levels/healer_room.gd")
 const Signs = preload("res://scenes/environment_signs.gd")
 const CampGrid = preload("res://scenes/levels/camp_grid.gd")
+const Larder = preload("res://scenes/levels/larder.gd")
 
 
 class MainCamp extends "res://scenes/exploration/exploration.gd":
@@ -46,6 +47,48 @@ func test_healer_room_leaves_the_floor_free() -> void:
 		assert_false(Vector2i(floori(at.x), floori(at.z)) in floor_cells, str(part.position))
 
 
+func test_food_is_whole_and_cut() -> void:
+	for food: String in ["turnip", "cabbage", "onion", "garlic", "carrot", "apple", "pear"]:
+		for part: String in ["", "_half", "_cut"]:
+			assert_true(Kit.has(food + part), food + part)
+	for food: String in ["cheese", "cheese_piece", "cheese_cut", "lard", "lard_cut", "sausage", "sausage_cut",
+			"eggs", "egg_half", "bread"]:
+		assert_true(Kit.has(food), food)
+
+
+## Припасы у котла стоят на клетках, которые навес занимал и раньше: проходы те же (#715).
+func test_larder_leaves_the_paths_free() -> void:
+	var taken: Dictionary[Vector2i, bool] = {}
+	for prop: Dictionary in CampGrid.new().terrain.props:
+		if prop.kind == "tent":
+			taken[Vector2i(int(prop.x), int(prop.y))] = true
+	var origin := Vector3.ZERO
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CampGrid.LAYOUT))
+	for row: Dictionary in layout.items:
+		if row.id == "kitchen":
+			origin = Vector3(float(row.world[0]), 0., float(row.world[1]))
+	var larder := Larder.new()
+	add_child_autofree(larder)
+	larder.position = origin
+	larder.furnish()
+	assert_eq(larder.get_child_count(), Larder.PLACES.size())
+	for part: MeshInstance3D in larder.get_children():
+		var box := part.global_transform * part.mesh.get_aabb()
+		if part.position.y > 1.:
+			assert_gt(box.position.y, 1.2, "связка висит выше корзин")
+			continue
+		assert_almost_eq(box.position.y, part.position.y, .01, "стоит на опоре")
+		# По вершинам: у повёрнутого предмета рамка шире его самого.
+		var outside: Dictionary[Vector2i, bool] = {}
+		for surface: int in part.mesh.get_surface_count():
+			for point: Vector3 in part.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+				var at := part.global_transform * point
+				var cell := Vector2i(floori(at.x), floori(at.z))
+				if not taken.has(cell):
+					outside[cell] = true
+		assert_eq(outside.size(), 0, "%s %s" % [part.position, outside.keys()])
+
+
 func test_ground_items_and_hands_in_the_camp() -> void:
 	TestKit.reset(12345, true)
 	var screen := SubViewport.new()
@@ -60,6 +103,7 @@ func test_ground_items_and_hands_in_the_camp() -> void:
 	Clock.running = false
 	var view: WorldView = game.view()
 	assert_true(view.find_child("HealerRoom", true, false) != null)
+	assert_true(view.find_child("Larder", true, false) != null)
 	var piece := view._add_loose(Vector2i(60, 90), WorldView.COLOR_ITEM, "bucket")
 	assert_true(piece.mesh is ArrayMesh)
 	assert_eq(Vector2i(floori(piece.position.x), floori(piece.position.z)), Vector2i(60, 90))
