@@ -314,6 +314,7 @@
         "core/combat_goals.gd",
         "core/combat_ai.gd",
         "core/combat_holds.gd",
+        "core/combat_fatigue.gd",
         "core/combat_schema.gd",
         "core/combat_captive.gd",
         "core/combat_captive.gd.uid",
@@ -336,7 +337,7 @@
         "docs/world-system.md"
       ],
       "note": "",
-      "updated": "2026-12-28T11:17:31+00:00"
+      "updated": "2026-12-28T11:20:02+00:00"
     }
   }
 }
