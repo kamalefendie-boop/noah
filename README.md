@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 2/5: NO-713, NO-715 · Слияние и проверка main — NO-715
+Места PR · Codex 0/3 · Claude 1/5: NO-713 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -35,4 +35,3 @@
 | [NO-696](https://github.com/kamalefendie-boop/noah/issues/696) | Срыв не стирает узнанное в трёх жизнях | Свободно · ждёт NO-687 | — |  |
 | [NO-712](https://github.com/kamalefendie-boop/noah/issues/712) | Индивидуальные лица и имена рядовых | Пауза | codex-bf67085b3ca62275 | Пауза по просьбе владельца. Локальный da281031, 32/32, контроль 1080. Осталось просмотреть последние листы после правок. Код не опубликован. · art/portraits/parts, scenes/portraits.gd, scenes/portrait_parts, data/portrait_parts.json, tests/test_portrait_parts.gd, tests/test_portrait_parts.gd.uid, docs/art/no-712.md, core/arc_data.gd, core/portrait_identity.gd, core/portrait_identity.gd.uid, scenes/turn_portraits.gd |
 | [NO-713](https://github.com/kamalefendie-boop/noah/issues/713) | Голоса: своя манера речи у каждого именного персонажа | На ревью | agent-94490bd96fd0673a | [PR #717](https://github.com/kamalefendie-boop/noah/pull/717) · ce0f61616f, только docs; ждёт решения автора, до него не сливать · docs/voices.md, docs/reviews/voices-fable-2026-12-28.md |
-| [NO-715](https://github.com/kamalefendie-boop/noah/issues/715) | Еда в лагере: корзины, связки и нарезка на кухне | На ревью | agent-a69b70d604d43196 | [PR #718](https://github.com/kamalefendie-boop/noah/pull/718) · Еда у котла и нарезка на столе; полный GUT 2494/2494 до переноса на свежий main, ждёт CI · assets/props/food_kit.glb, assets/props/food_kit.glb.import, assets/props/food_kit.png, assets/props/food_kit.png.import, assets/props/camp_kit.glb, assets/props/camp_kit.png, tools/art/props, scenes/levels/prop_kit.gd, scenes/levels/camp_utensils.gd, scenes/levels/larder.gd, scenes/levels/larder.gd.uid, scenes/levels/paint_probe/mill_ink.gd, tests/test_prop_kit.gd |
