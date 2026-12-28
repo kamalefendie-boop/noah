@@ -324,7 +324,7 @@
       "issue": 722,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "agent-a69b70d604d43196",
       "areas": [
         "scenes/levels/tent/shell.gd",
@@ -342,8 +342,8 @@
         "docs/index.md",
         "tools/bake_camp_terrain.gd"
       ],
-      "note": "",
-      "updated": "2026-12-28T13:00:07+00:00"
+      "note": "Готово, полный GUT 2504/2504 вместе с #723. Ждёт слияния PR #723 (NO-720): нужен scenes/world_view.gd. Ветка claude/722-footing",
+      "updated": "2026-12-28T14:01:51+00:00"
     }
   }
 }
