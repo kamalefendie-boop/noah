@@ -307,7 +307,36 @@
       "issue": 719,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/combat.gd",
+        "core/combat_goals.gd",
+        "core/combat_ai.gd",
+        "core/combat_holds.gd",
+        "core/combat_schema.gd",
+        "core/combat_captive.gd",
+        "core/combat_captive.gd.uid",
+        "data/srok/combats",
+        "data/srok/zones.json",
+        "data/srok/objects.json",
+        "data/srok/events.json",
+        "data/srok/actions.json",
+        "data/srok/snapshots",
+        "data/srok/paths",
+        "tests/test_combat_goals.gd",
+        "tests/test_srok_goals.gd",
+        "tests/test_srok_goals.gd.uid",
+        "tests/test_srok_chase.gd",
+        "tests/test_srok_troubles.gd",
+        "tests/test_fight_sim.gd",
+        "tools/fight_sim.gd",
+        "tools/fight_sim_styles.gd",
+        "tools/readme.md",
+        "docs/world-system.md"
+      ],
+      "note": "",
+      "updated": "2026-12-28T11:17:31+00:00"
     }
   }
 }
