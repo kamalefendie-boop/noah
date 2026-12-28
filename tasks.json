@@ -323,24 +323,6 @@
       "slot": true,
       "pr": 717
     },
-    "NO-714": {
-      "title": "Сюжет: личные арки людей лагеря и аудит Fable",
-      "issue": 714,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-ada03fdd764a1012",
-      "areas": [
-        "docs/plot",
-        "docs/reviews/personal-threads-fable-2026-12-28.md",
-        "docs/reviews/readme.md"
-      ],
-      "note": "Черновик личных арок и разбор Fable, только документы",
-      "updated": "2026-12-28T02:56:53+00:00",
-      "slot": true,
-      "pr": 716,
-      "merging": true
-    },
     "NO-715": {
       "title": "Еда в лагере: корзины, связки и нарезка на кухне",
       "issue": 715,
