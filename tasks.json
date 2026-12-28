@@ -403,15 +403,16 @@
       "issue": 724,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-ada03fdd764a1012",
       "areas": [
         "docs/plot",
         "docs/reviews/personal-threads-fable-2026-12-28.md"
       ],
-      "note": "",
-      "updated": "2026-12-28T12:08:16+00:00",
-      "slot": true
+      "note": "Только документы: нити на системах, черновик данных",
+      "updated": "2026-12-28T12:08:19+00:00",
+      "slot": true,
+      "pr": 725
     }
   }
 }
