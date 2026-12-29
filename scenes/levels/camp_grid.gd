@@ -59,6 +59,10 @@ func _init() -> void:
 		# Через пни и лежащие брёвна видно стоящего человека, но шаг занят.
 		if tree.type in ["stump", "log"]:
 			terrain.low_cells.append(Vector2i(tree.cell[0], tree.cell[1]))
+	# Бревно длиннее клетки, коновязь тоньше: где предмет не обойти, шаг закрыт (#722).
+	for cell: Vector2i in Footing.world_closed():
+		props.append({"kind": "tent", "x": cell.x, "y": cell.y})
+		terrain.low_cells.append(cell)
 	var ford := _polygon(land.ford.polygon)
 	for water: Dictionary in land.water:
 		var river := _polygon(water.polygon)

@@ -19,10 +19,11 @@ func _bake() -> void:
 			cells.append([cell.x, cell.y])
 		rooms[id] = cells
 	terrain.rooms = rooms
-	var file := FileAccess.open("res://data/grey/painted_terrain.json", FileAccess.WRITE)
-	if file == null:
-		quit(1)
-		return
-	file.store_line(JSON.stringify(terrain))
-	file.close()
+	for arc: String in ["grey", "srok"]:
+		var file := FileAccess.open("res://data/%s/painted_terrain.json" % arc, FileAccess.WRITE)
+		if file == null:
+			quit(1)
+			return
+		file.store_line(JSON.stringify(terrain))
+		file.close()
 	quit()
