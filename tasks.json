@@ -336,24 +336,6 @@
       "slot": true,
       "pr": 717
     },
-    "NO-720": {
-      "title": "Бой: после удара вне взгляда Ноя портится поворот фигуры",
-      "issue": 720,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-b8aeec422a390123",
-      "areas": [
-        "scenes/world_view.gd",
-        "tests/test_unseen_hit.gd",
-        "tests/test_unseen_hit.gd.uid"
-      ],
-      "note": "Изменение и тест #723 (4a402a54) вошли через #729, main b045c674. Дублирующий PR закрыт без повторного слияния.",
-      "updated": "2026-12-29T23:08:45+00:00",
-      "slot": true,
-      "pr": 723,
-      "merging": true
-    },
     "NO-722": {
       "title": "Никто не проходит сквозь предметы лагеря",
       "issue": 722,
