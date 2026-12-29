@@ -125,6 +125,9 @@ func test_arena_waits_for_last_contact_and_does_not_stage_the_eye_camera() -> vo
 	add_child_autofree(view)
 	var stage := preload("res://scenes/arena/arena.gd").new()
 	autofree(stage)
+	# Стенд обходит _prepare_scene(). До создания слоя меню не держит бесхозный узел.
+	assert_null(stage._intent)
+	stage._intent = CombatIntent.new()
 	stage.add_child(stage._intent)
 	stage._view = view
 	var events: Array[String] = []
