@@ -271,10 +271,11 @@
         "wash/spill.gdshader",
         "wash/spill.gdshader.uid",
         "tests/test_camp_objects.gd",
-        "tests/test_wash.gd"
+        "tests/test_wash.gd",
+        "scenes/levels/story_view.gd"
       ],
       "note": "",
-      "updated": "2026-12-29T20:44:59+00:00"
+      "updated": "2026-12-29T20:49:48+00:00"
     },
     "NO-695": {
       "title": "Карты навыков и на пробуждении, которое закрепляет точку",
