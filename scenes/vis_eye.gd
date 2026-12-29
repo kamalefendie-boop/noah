@@ -2,11 +2,11 @@ class_name VisEye
 extends Control
 ## Свет и укрытие у портрета (скрытность; вынесено из main.gd, #198): 2 — светло, 1 — полумрак,
 ## 0 — темно, -1 — замер или спрятался (видно только вплотную). Ной крадётся — два следа рядом.
-## При заполненном ряде действий закрытый глаз даёт выйти из укрытия без шага.
+## При заполненном ряде действий глаз даёт спрятаться и выйти из укрытия без шага.
 
-signal leave_cover
+signal cover_pressed(id: String)
 
-var _can_leave: bool = false
+var _action: String = ""
 
 var level: int = 2
 var sneaking: bool = false
@@ -45,26 +45,27 @@ func show_standing(who: String) -> void:
 	_refresh_hint()
 
 
-func set_level(l: int, sneak: bool, can_leave: bool = false) -> void:
-	if l == level and sneak == sneaking and _can_leave == can_leave:
+func set_level(l: int, sneak: bool, action: String = "") -> void:
+	if l == level and sneak == sneaking and _action == action:
 		return
 	level = l
 	sneaking = sneak
-	_can_leave = can_leave
-	mouse_default_cursor_shape = CURSOR_POINTING_HAND if _can_leave else CURSOR_ARROW
+	_action = action
+	mouse_default_cursor_shape = CURSOR_ARROW if _action.is_empty() else CURSOR_POINTING_HAND
 	_refresh_hint()
 
 
 func _gui_input(event: InputEvent) -> void:
-	if _can_leave and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+	if not _action.is_empty() and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		accept_event()
-		leave_cover.emit()
+		cover_pressed.emit(_action)
 
 
 func _refresh_hint() -> void:
 	tooltip_text = "Освещение · " + (["темно", "полумрак", "светло"][level] if level >= 0 else "замер — только вплотную")
-	if _can_leave:
-		tooltip_text = "Выйти из укрытия · щелчок по глазу"
+	if not _action.is_empty():
+		var label := "Выйти из укрытия" if _action == "b:unhide" else "Спрятаться"
+		tooltip_text = label + " · щелчок по глазу\n" + tooltip_text
 	if sneaking:
 		tooltip_text += "\nНой крадётся"
 	if not _status.is_empty():
@@ -103,9 +104,9 @@ func _draw() -> void:
 			var foot: Vector2 = tracks.position + offset
 			draw_line(foot, foot + Vector2(0, 5), ink, 4.0, true)
 			draw_circle(foot + Vector2(0, 8), 1.7, ink)
+	if not _action.is_empty():
+		draw_arc(c, h + 2., PI, TAU, 20, ink, 1.5, true)
 	if level < 0:
-		if _can_leave:
-			draw_arc(c, h, PI, TAU, 20, ink, 1.5, true)
 		draw_line(c - Vector2(w, 0), c + Vector2(w, 0), ink, 2.0)  # закрытый глаз
 		for i: int in range(-2, 3):
 			draw_line(c + Vector2(w * 0.4 * float(i), 0), c + Vector2(w * 0.45 * float(i), h * 0.6), ink, 1.5)

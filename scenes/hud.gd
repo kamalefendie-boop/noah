@@ -85,7 +85,7 @@ var arc_end_panel: ArcEndPanel
 const PersonMenu = preload("res://scenes/exploration/person_menu.gd")
 var person_menu: bool = false
 var _buttons: Array[Dictionary] = []
-var unhide_on_eye: bool = false
+var cover_on_eye: String = ""
 var _focus_button: String = ""
 var _focus_target: String = ""
 ## Идёт показ хода остальных (камера и ввод ждут).
@@ -546,17 +546,16 @@ func _refresh_buttons() -> void:
 			list.append(entry)
 	else:
 		list = _fight_buttons()
-	# Если все пять мест заняты, выйти без шага можно через закрытый глаз у портрета.
-	unhide_on_eye = false
-	for i: int in range(Actions.MAX_BUTTONS, list.size()):
-		if list[i]["id"] == "b:unhide":
-			unhide_on_eye = true
-			list.remove_at(i)
-			break
-	# До пяти кнопок в ряд, без листания (решено автором 13 декабря 2026). Больше — ошибка
-	# наполнения: лишние не показываются, лог сессии пишет buttons_over.
+	# До пяти кнопок без листания. В журнал идёт общее число доступных действий,
+	# даже когда управление укрытием удаётся вынести на глаз у портрета.
+	cover_on_eye = ""
 	if list.size() > Actions.MAX_BUTTONS:
 		SessionLog.buttons_over(list.size())
+		for i: int in list.size():
+			if list[i]["id"] in ["b:hide", "b:unhide"]:
+				cover_on_eye = list[i]["id"]
+				list.remove_at(i)
+				break
 		list = list.slice(0, Actions.MAX_BUTTONS)
 	ActionKeys.assign(list)
 	var same: bool = list.size() == _buttons.size()

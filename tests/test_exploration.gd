@@ -76,12 +76,15 @@ func _point(id: String) -> Vector2:
 
 
 func test_unhide_without_moving_when_all_five_buttons_are_taken() -> void:
-	var cell := WorldState.noah_cell()
+	var cell := Vector2i(8, 4)
+	WorldState.noah_x = cell.x
+	WorldState.noah_y = cell.y
+	assert_ne(Perception.zone_flag(cell, "cover"), "")
 	for item: String in ["knife", "stone", "wine_jug", "sleep_herbs", "coins", "note"]:
 		WorldState.ground.append([cell.x, cell.y, item])
 	WorldState.hidden = true
 	_position()
-	assert_true(camp._hud.unhide_on_eye)
+	assert_eq(camp._hud.cover_on_eye, "b:unhide")
 	assert_eq(camp._hud._buttons.size(), Actions.MAX_BUTTONS)
 	assert_string_contains(camp._eye.tooltip_text, "Выйти из укрытия")
 	var at := camp._eye.get_global_rect().get_center()
@@ -92,7 +95,17 @@ func test_unhide_without_moving_when_all_five_buttons_are_taken() -> void:
 	assert_false(WorldState.hidden)
 	assert_eq(WorldState.noah_cell(), cell)
 	_position()
-	assert_false(camp._hud.unhide_on_eye)
+	assert_eq(camp._hud.cover_on_eye, "b:hide")
+	assert_string_contains(camp._eye.tooltip_text, "Спрятаться")
+	_click(at)
+	assert_eq(World.queue, ["action:b:hide"])
+	World.step()
+	assert_true(WorldState.hidden)
+	assert_eq(WorldState.noah_cell(), cell)
+	WorldState.ground.clear()
+	camp._hud._refresh_buttons()
+	_position()
+	assert_eq(camp._hud.cover_on_eye, "")
 	_click(at)
 	assert_true(World.queue.is_empty())
 

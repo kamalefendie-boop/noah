@@ -1062,7 +1062,7 @@ func _setup_labels() -> Array[CanvasLayer]:
 	layer.add_child(_edge_people)
 	# Глазок: видно ли Ноя там, где он стоит (свет клетки; замер или в укрытии — глаз закрыт).
 	_eye = VisEye.new()
-	_eye.leave_cover.connect(_leave_cover)
+	_eye.cover_pressed.connect(_press_cover)
 	_eye.anchor_top = 1.0
 	_eye.anchor_bottom = 1.0
 	_eye.offset_left = 128.0
@@ -1814,18 +1814,20 @@ func _update_player_view() -> void:
 	var pain: float = _show.phantom_left()
 	_noah_face.show_state(_day, pain, _hud.noah_page.is_visible_in_tree())
 	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()),
-			WorldState.sneak, _can_leave_cover())
+			WorldState.sneak, _eye_action())
 
 
-func _can_leave_cover() -> bool:
-	return _hud.unhide_on_eye and WorldState.hidden and WorldState.combat.is_empty() and not _hud.is_modal() \
-			and not Clock.menu_open and not Replay.active and not World.skipping and not WorldState.noah_frozen() \
-			and not _pause.visible and not _show.blocking() and not _prologue.showing()
+func _eye_action() -> String:
+	if _hud.cover_on_eye.is_empty() or not WorldState.combat.is_empty() or _hud.is_modal() \
+			or Clock.menu_open or Replay.active or World.skipping or WorldState.noah_frozen() \
+			or _pause.visible or _show.blocking() or _prologue.showing():
+		return ""
+	return _hud.cover_on_eye if WorldState.hidden == (_hud.cover_on_eye == "b:unhide") else ""
 
 
-func _leave_cover() -> void:
-	if _can_leave_cover() and not World.queue.has("action:b:unhide") and Actions.can_start("b:unhide"):
-		_hud.press_button_id("b:unhide")
+func _press_cover(id: String) -> void:
+	if id == _eye_action() and not World.queue.has("action:" + id) and Actions.can_start(id):
+		_hud.press_button_id(id)
 
 
 ## «второй день, к вечеру» — время словами, без часов.
