@@ -243,7 +243,18 @@
       "issue": 689,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-1ce235fa7466f328",
+      "areas": [
+        "scenes/levels/camp_objects.gd",
+        "wash/effects.gd",
+        "wash/spill.gdshader",
+        "wash/spill.gdshader.uid",
+        "tests/test_camp_objects.gd",
+        "tests/test_wash.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-29T20:44:59+00:00"
     },
     "NO-695": {
       "title": "Карты навыков и на пробуждении, которое закрепляет точку",
