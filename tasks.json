@@ -445,10 +445,11 @@
         "scenes/arena/arena_session.gd",
         "tests/test_main_menu_info.gd",
         "core/replay.gd",
-        "core/run_state.gd"
+        "core/run_state.gd",
+        "tests/test_srok_chase.gd"
       ],
       "note": "375cf4bb. Сборка Windows, данные и тесты в одном PR. После b344c32e поменялись только упаковка Python и её инструкция. Идут полный GUT и CI.",
-      "updated": "2026-12-29T21:30:35+00:00",
+      "updated": "2026-12-29T21:38:46+00:00",
       "slot": true,
       "pr": 729
     }
