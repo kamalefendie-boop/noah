@@ -356,7 +356,7 @@
       "after": [],
       "manual": false,
       "state": "blocked",
-      "owner": "agent-a69b70d604d43196",
+      "owner": "codex-b8aeec422a390123",
       "areas": [
         "scenes/levels/tent/shell.gd",
         "scenes/levels/camp_grid.gd",
@@ -373,8 +373,8 @@
         "docs/index.md",
         "tools/bake_camp_terrain.gd"
       ],
-      "note": "Готово, полный GUT 2504/2504 вместе с #723. Ждёт слияния PR #723 (NO-720): нужен scenes/world_view.gd. Ветка claude/722-footing",
-      "updated": "2026-12-28T14:01:51+00:00"
+      "note": "Автор разрешил принять у Claude изменения технической сетки лагеря и объединить с NO-720 в демоверсии NO-728",
+      "updated": "2026-12-29T20:49:21+00:00"
     },
     "NO-728": {
       "title": "Общая сборка и проверка демоверсии Ноя для Windows",
