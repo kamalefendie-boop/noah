@@ -187,7 +187,7 @@
       "after": [],
       "manual": false,
       "state": "blocked",
-      "owner": "codex-bf67085b3ca62275",
+      "owner": "codex-b8aeec422a390123",
       "areas": [
         "scenes/afterlife",
         "core/life_memory.gd",
@@ -222,8 +222,8 @@
         "core/world_state.gd",
         "core/combat_push.gd"
       ],
-      "note": "Локально dbcc49ea. По просьбе автора пауза до сигнала. Код не публиковать.",
-      "updated": "2026-12-27T03:25:27+00:00"
+      "note": "codex/687-life-memory dbcc49ea от e5423a02. 156/156. Для общей интеграции, проверить панель навыков и полный GUT. Код локально.",
+      "updated": "2026-12-29T20:42:55+00:00"
     },
     "NO-395": {
       "title": "Производительность и размер сборки. Первый этап — повторные вычисления и загрузка ресурсов",
