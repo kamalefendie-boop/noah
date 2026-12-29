@@ -12,12 +12,12 @@ const PAINTED: Dictionary[String, String] = {
 const SMUDGES: Array[Vector3] = [Vector3(-.24, 0., .12), Vector3(.2, 0., .2), Vector3(.05, 0., -.24)]
 
 
-## Дёготь — та же бочка, но чёрная внутри (#651).
-static func _tar() -> StandardMaterial3D:
-	var black := StandardMaterial3D.new()
-	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	black.albedo_color = Color(.035, .025, .02)
-	return black
+## У вина своя роспись. Дёготь и масло в бочке того же цвета, что разлив.
+static func _liquid(color: Color) -> StandardMaterial3D:
+	var surface := StandardMaterial3D.new()
+	surface.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	surface.albedo_color = color
+	return surface
 
 
 func _build_objects() -> void:
@@ -30,9 +30,10 @@ func _build_objects() -> void:
 			thing.name = "Appearance"
 			body.add_child(thing)
 			thing.setup(PAINTED[visual])
-			if visual == "tar":
+			if PAINTED[visual] == "wine_cask" and Painted.liquid(item) != Painted.WINE:
+				var surface := _liquid(Painted.liquid(item))
 				for i: int in thing.fill.mesh.get_surface_count():
-					thing.fill.set_surface_override_material(i, _tar())
+					thing.fill.set_surface_override_material(i, surface)
 			thing.position.y = -.45
 			continue
 		if FieldProp.VISUALS.has(visual):
