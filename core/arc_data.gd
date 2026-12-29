@@ -412,7 +412,7 @@ static func npc_codes() -> Array[String]:
 
 
 static func npc_name(code: String) -> String:
-	return str(npcs().get(code, {}).get("name", code))
+	return PortraitIdentity.npc_name(code, str(npcs().get(code, {}).get("name", code)))
 
 
 static func zones() -> Dictionary:

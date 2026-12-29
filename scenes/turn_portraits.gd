@@ -21,6 +21,9 @@ class Fighter extends PanelContainer:
 	var _side: String = ""
 	var _unit: Dictionary
 	var _model: String = ""
+	var _individual: String = ""
+	var _given: String = ""
+	var _game: int = -1
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(WIDTH, 72)
@@ -56,6 +59,8 @@ class Fighter extends PanelContainer:
 			face.modulate = Color.WHITE
 		fighter_id = uid
 		var who: String
+		var individual: String = ""
+		var fighter_name: String = str(entry["name"])
 		var expression: String = "calm"
 		var halves: int
 		if uid == Combat.NOAH:
@@ -67,20 +72,33 @@ class Fighter extends PanelContainer:
 			who = str(unit.get("npc", ""))
 			if who == "":
 				# Та же пометка figure и те же правила, что у фигурки на поле.
-				if not is_same(_unit, unit):
+				if not is_same(_unit, unit) or Head.playthrough_seed != _game:
 					_unit = unit
-					var definition: Dictionary = PersonFigure.unit_definition(str(WorldState.combat.get("id", "")), uid)
-					_model = PersonFigure.unit_model(unit, definition)
+					_game = Head.playthrough_seed
+					var battle: String = str(WorldState.combat.get("id", ""))
+					_model = PersonFigure.unit_model(unit, PersonFigure.unit_definition(battle, uid))
+					_individual = ""
+					_given = ""
+					if _game != 0 and PortraitIdentity.numbered(unit) and PortraitIdentity.catalog().rigs.has(_model):
+						var group: String = ArcData.arc_id() + "/combat/" + battle + "/"
+						_individual = group + uid
+						_given = PortraitIdentity.unit_name(_individual, group, WorldState.combat, Combat.combats.get(battle, {}))
 				who = _model
+				individual = _individual
+				if _given != "":
+					fighter_name = _given
+			elif ArcData.npcs().has(who) and PortraitIdentity.eligible(ArcData.npcs()[who]):
+				fighter_name = ArcData.npc_name(who)
 			halves = (int(unit["wounds_max"]) - int(unit["wounds"])) * Combat.WOUND_HALVES
 		halves = maxi(0, int(entry.get("halves", halves)))
-		var key: String = who + "/" + expression
+		var key: String = "%s/%s/%s/%d" % [who, expression, individual, Head.playthrough_seed]
 		if key != _portrait:
 			_portrait = key
-			face.texture = Portraits.texture(who, expression) if who != "" else null
+			face.texture = PortraitParts.texture(who, individual) if individual != "" else null
+			if face.texture == null and who != "":
+				face.texture = Portraits.texture(who, expression)
 			face.visible = face.texture != null
 			title.visible = not face.visible
-		var fighter_name: String = str(entry["name"])
 		if title.text != fighter_name:
 			title.text = fighter_name
 			var font: Font = title.get_theme_font("font")

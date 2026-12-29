@@ -40,6 +40,10 @@ static func texture(who: String, expr: String) -> Texture2D:
 		face = str((ArcData.npcs()[who] as Dictionary).get("portrait", who))
 		if face == who and not ResourceLoader.exists("res://art/portraits/%s/calm.png" % face):
 			face = str(PersonFigure.table().get(who, face))
+			if Head.playthrough_seed != 0 and PortraitIdentity.eligible(ArcData.npcs()[who]):
+				var made: Texture2D = PortraitParts.texture(face, PortraitIdentity.key_for(who))
+				if made != null:
+					return made
 	var tries: Array = [expr]
 	tries.append_array(FALLBACK.get(expr, []))
 	tries.append("calm")
