@@ -163,7 +163,7 @@ func _update_view(delta: float) -> void:
 	var active: Shell = null
 	for tent: Shell in tents:
 		tent.follow_actor(actor.global_position,delta)
-		if tent.contains(actor.global_position):
+		if tent.visible and tent.get_node("CanvasLight").visible and tent.contains(actor.global_position):
 			active = tent
 	# Не меняем слой движущейся модели в зоне пересекающихся источников.
 	# У Ноя отдельная копия света только текущей палатки.

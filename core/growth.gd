@@ -154,6 +154,7 @@ static func on_kill(who: String) -> void:
 	if not counts():
 		return
 	Head.cruelty += 1
+	Head.life_pages.witnessed_kill(who)
 	Head.dirty = true
 	if who != "" and has_grudge(who, "mortal"):
 		relieve("revenge", "revenge")
@@ -173,6 +174,7 @@ static func spite(who: String) -> void:
 static func closeness(who: String) -> void:
 	if Head.avenged or has_scar("cold_hands") or Head.cruel_to.has(who):
 		return
+	Head.life_pages.episode(who, "warm")
 	relieve("closeness:" + who, "closeness", 2 if has_scar("numb") else 1)
 
 

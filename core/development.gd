@@ -397,7 +397,7 @@ func _apply_breakdown(point: String, voluntary: bool) -> void:
 		"from": from_point, "to": point, "new": false, "point": false, "arc": Head.arc,
 		"heavy": false, "fresh": false, "stale": false, "further": false, "rec": -1,
 		"dir": WorldState.noah_heading, "hit": [],  # поля тени смерти (#386); у срыва места нет — тени нет
-		"voluntary": voluntary,
+		"voluntary": voluntary, "leaf": {},  # у срыва нет отдельной прожитой жизни для гравюры
 	})
 	Head.life += 1
 	Head.total_lives += 1

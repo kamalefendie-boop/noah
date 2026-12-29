@@ -318,6 +318,8 @@ func _visible_options() -> Array[Dictionary]:
 	if is_open() and str(d["node"]) == str(dialogues[d["id"]]["start"]) \
 			and Gossip.can_open(str(dialogues[d["id"]]["who"])):
 		out.append(Gossip.open_option())
+	if is_open() and str(d["node"]) == str(dialogues[d["id"]]["start"]) and not opts.is_empty():
+		out.append_array(Head.life_pages.offers(str(dialogues[d.id].who), out))
 	return out
 
 
@@ -393,6 +395,7 @@ func _say(oid: String) -> void:
 		return
 	var d: Dictionary = WorldState.dialogue
 	var who: String = str(dialogues[d["id"]]["who"])
+	Head.life_pages.choice(str(d.id), str(d.node), oid, str(chosen.text) if str(chosen.get("uses","")) == "" else "")
 	Rescues.note_acted(who)  # разговор — Ной действовал на человека (журнал Отклика, #141)
 	if d["node"] == HOW:
 		Trace.write("how_answer", [who, oid, repeat_option()])
@@ -410,6 +413,8 @@ func _say(oid: String) -> void:
 		return
 	# Ссылка на факт, которого в этой жизни не было, — «Откуда знаешь?».
 	if _asks_how(chosen):
+		if oid.begins_with(Head.life_pages.PREFIX):
+			Head.ink.visits[who] = true
 		d["back"] = d["node"]
 		d["fact"] = chosen["uses"]
 		d["option"] = oid
@@ -477,6 +482,8 @@ func _how_node() -> Dictionary:
 	var who: String = str(dialogues[d["id"]]["who"])
 	var opts: Array = []
 	var src: Dictionary = _find_option(str(d["option"]))
+	if str(d.option).begins_with(Head.life_pages.PREFIX):
+		src = {"lie_sources": Head.life_pages.sources(who)}
 	for ls: Variant in src.get("lie_sources", []):
 		if str(ls) != who:
 			opts.append({"id": "how.lie." + str(ls), "text": "%s рассказал." % ArcData.npc_name(str(ls)),
@@ -522,6 +529,12 @@ func _answer_how(oid: String, who: String) -> void:
 	if not _same_lie(who, source, str(d["fact"])):
 		WorldState.lies.append([who, source, str(d["fact"]), WorldState.step, 0])
 	Growth.relieve("deceit:" + who, "deceit")  # ложь сошла с рук — опора трикстера (#120)
+	if str(d.option).begins_with(Head.life_pages.PREFIX):
+		said.emit(str(d.id), str(d.option))
+		_close()
+		if not RunState.simulating and not RunState.building:
+			Head.noah_thought.emit("foreknown", str(Head.life_pages.cfg.phrases.lie))
+		return
 	d["node"] = d["back"]
 	_take(original)
 

@@ -410,6 +410,7 @@ static func _slander(listener: String, t: String) -> void:
 	var trust: int = Relations.value(listener, about, "trust")
 	var fear: int = Relations.value(listener, about, "fear")
 	_learn(listener, about, act, int(_d.get("told_weaker", 0)))
+	Head.life_pages.betray(about)
 	GossipState.of().lies.append([listener, about, act, 0, Relations.value(listener, about, "trust") - trust,
 			Relations.value(listener, about, "fear") - fear])
 
@@ -457,6 +458,7 @@ static func frame(who: String) -> void:
 	if item == "" or not Perception.present(who):
 		return
 	WorldState.take_item(item)
+	Head.life_pages.betray(who)
 	var saw_noah: Array = []
 	for w: String in ArcData.npc_codes():
 		if w != who and Perception.can_see(w, Relations.NOAH):

@@ -26,6 +26,8 @@ func reset() -> void:
 
 ## Новая жизнь: мир уже восстановлен (и застывание поставлено) — запись берёт его отсюда.
 func start_life(continued_prologue: bool = false) -> void:
+	if not continued_prologue and not RunState.building and not RunState.simulating:
+		Head.life_pages.begin()
 	from_prologue = continued_prologue
 	point = Head.current_point
 	commands = []

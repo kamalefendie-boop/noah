@@ -4,6 +4,8 @@ extends Node
 ## Мысль Ноя от системы мира (только интерфейс): вид — data/thoughts.json → kinds. Сигналы мыслей
 ## и подъёма — у головы (нижний слой): их шлют системы мира, слушает интерфейс.
 signal noah_thought(kind: String, text: String)
+## Одноразовый знак для интерфейса. Чтение сохранения не испускает сигнал.
+signal sketch_added
 ## Только для показа подъёма Ноя. Причина известна в момент пробуждения, до конца шага.
 signal noah_woke(mode: String, reason: String)
 ## Облегчение сняло стресс (kind — важный факт, спасение, близость, пакость, месть; amount — сколько).
@@ -21,6 +23,15 @@ var facts_at_life_start: int = 0
 ## Запись срыва (Development._apply_breakdown): cause — BREAKDOWN, без места (x, y = -1), voluntary — добровольный;
 ## на новизну причин (has_died_of) она не влияет. У старых записей может быть real_cause.
 var deaths: Array[Dictionary] = []
+## Системы видимости и диалогов сами обращаются к Head. Загружаем их наблюдателя
+## после инициализации автозагрузок, чтобы не замыкать зависимости скриптов при выходе.
+var life_pages: GDScript:
+	get:
+		if life_pages == null:
+			life_pages = load("res://core/life_memory.gd")
+		return life_pages
+var ink: Dictionary = {}
+var previous_ink: Dictionary = {}
 ## Причина записи срыва (deaths.json → breakdown): словами Ноя в списке смертей — она.
 const BREAKDOWN: String = "breakdown"
 ## Новое, кроме фактов (раздел 5, «Смерть», п. 5): сколько раз Ной видел то, чего раньше не видел, —
@@ -192,6 +203,8 @@ func new_game(head_seed: int, first_point: String) -> void:
 	further = 0
 	further_at_life_start = 0
 	combat_turns = {}
+	ink = {}
+	previous_ink = {}
 	deaths.clear()
 	stress = 0
 	relieved.clear()
@@ -261,6 +274,8 @@ func new_game(head_seed: int, first_point: String) -> void:
 ## начинается заново, отметки «уже снимало стресс» сбрасываются, стресс немного снимается. Навыки, глаголы, очки,
 ## трещина и список смертей остаются: новизна смерти считается по всей игре.
 func archive_arc(relief: int) -> void:
+	ink = {}
+	previous_ink = {}
 	facts.clear()
 	facts_at_life_start = 0
 	news_at_life_start = news
@@ -322,6 +337,7 @@ func saw_new_this_life() -> bool:
 func add_chain(ids: Array) -> bool:
 	if DeathMark.pending():
 		return false
+	life_pages.observe_chain(ids)
 	for i: int in range(chains.size()):
 		var known: Array = chains[i]
 		if _starts_with(known, ids):
@@ -381,7 +397,10 @@ func saw_death_of(who: String, step: int) -> bool:
 
 
 func note_death_seen(who: String, step: int, by: String) -> void:
-	if saw_death_of(who, step) or DeathMark.pending():
+	if DeathMark.pending():
+		return
+	life_pages.saw_loss(who,step)
+	if saw_death_of(who,step):
 		return
 	deaths_seen.append({"who": who, "step": step, "by": by})
 	dirty = true
@@ -408,7 +427,7 @@ static func as_saved(d: Dictionary) -> Dictionary:
 
 ## Ключи памяти Ноя (#118): при срыве откатываются к точке; навыки, очки, стресс, шрамы, трещина,
 ## смерти, обиды, поступки и жестокость остаются.
-const MEMORY_KEYS: Array[String] = ["facts", "lead_order", "fragments", "fragment_lives", "corrupted",
+const MEMORY_KEYS: Array[String] = ["ink", "previous_ink", "facts", "lead_order", "fragments", "fragment_lives", "corrupted",
 		"fact_lives", "guess_marks", "chains", "how_answers", "heard", "combat_memory", "reactions_seen",
 		"combat_turns", "bush_memory", "errands_done", "faces", "routine_seen"]
 
@@ -530,6 +549,7 @@ func to_dict() -> Dictionary:
 		"further_at_life_start": further_at_life_start,
 		"combat_turns": combat_turns.duplicate(true),
 		"deaths": deaths_out,
+		"ink": ink.duplicate(true), "previous_ink": previous_ink.duplicate(true),
 		"stress": stress,
 		"relieved": _plain(relieved),
 		"errands_done": _plain(errands_done),
@@ -605,6 +625,8 @@ func from_dict(d: Dictionary) -> void:
 	var src_ct: Dictionary = d.get("combat_turns", {})
 	for key: Variant in src_ct:
 		combat_turns[str(key)] = int(src_ct[key])
+	ink = life_pages.read_page(d.get("ink", {}))
+	previous_ink = life_pages.read_page(d.get("previous_ink", {}))
 	deaths.clear()
 	for e: Variant in d.get("deaths", []):
 		var src: Dictionary = e
@@ -651,6 +673,8 @@ func from_dict(d: Dictionary) -> void:
 			for p: Variant in src["frames"]:
 				frames.append(str(p))
 			death["frames"] = frames  # стоп-кадры показа смерти: пути к кадрам (user://deaths/…)
+		if e.has("leaf"):
+			death["leaf"] = life_pages.restore_card(e.leaf)
 		deaths.append(death)
 	stress = int(d.get("stress", 0))
 	relieved.clear()

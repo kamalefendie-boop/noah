@@ -86,13 +86,24 @@ func begin(view: Node3D, noah_at: Vector3, killer: Dictionary, others: Array, wa
 		cam.set_cull_mask_value(EYE_LAYER, false)
 
 
+## Godot 4.7.2 может оставить у костра ссылку на старую геометрию при смене слоя.
+## Сначала разрываем связь со светом. Всё происходит внутри одного кадра.
+static func switch_layer(part: MeshInstance3D, mask: int) -> void:
+	if part.layers == mask:
+		return
+	var shown := part.visible
+	part.hide()
+	part.layers = mask
+	part.visible = shown
+
+
 func clear() -> void:
 	for node: Node in _added:
 		if is_instance_valid(node):
 			node.queue_free()
 	for body: Variant in _was:
 		if is_instance_valid(body):
-			(body as MeshInstance3D).layers = int(_was[body])
+			switch_layer(body as MeshInstance3D, int(_was[body]))
 	_added.clear()
 	_was.clear()
 	_mist = null
@@ -179,7 +190,7 @@ func _shade(node: Node3D, show: float) -> void:
 				or body.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			continue
 		_was[body] = body.layers
-		body.layers = 1 << (WorldView.DARK_LAYER - 1)
+		switch_layer(body, 1 << (WorldView.DARK_LAYER - 1))
 		if _see_through(body):
 			continue  # пятна, кольца и подсветка под фигурой: память их не держит
 		var copy: MeshInstance3D = MeshInstance3D.new()

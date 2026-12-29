@@ -47,7 +47,9 @@ static func after_step() -> void:
 		return
 	for who: String in WorldState.dead_at:
 		var d: Dictionary = WorldState.dead_at[who]
-		if not Head.saw_death_of(who, int(d["step"])) and Perception.can_see("noah", who):
+		if Head.saw_death_of(who,int(d["step"])) and Head.life_pages.in_this_life(who,"lost"):
+			continue
+		if Perception.can_see("noah", who):
 			Head.note_death_seen(who, int(d["step"]), str(d["by"]))
 	if WorldState.step % Clock.STEPS_PER_MINUTE == 0:
 		_check()
@@ -61,12 +63,22 @@ static func _check() -> void:
 	for seen: Dictionary in Head.deaths_seen:
 		var who: String = seen["who"]
 		var key: String = "%s:%d" % [who, int(seen["step"])]
-		if Head.rescued.has(key) or not WorldState.npcs.has(who) or str(WorldState.npcs[who]["out"]) != "":
+		var rewarded := Head.rescued.has(key)
+		var page: Dictionary = Head.life_pages.sketches()
+		var remembered: bool = page.get("losses",{}).has(key) or page.get("people",{}).get(who,{}).has("legacy_loss")
+		if rewarded and (not remembered or Head.life_pages.in_this_life(who,"saved")):
+			continue
+		if not WorldState.npcs.has(who) or str(WorldState.npcs[who]["out"]) != "":
 			continue
 		if WorldState.step < int(seen["step"]) + margin_steps():
 			continue
 		var by: String = seen["by"]
 		if not acted_on(who) and not (WorldState.npcs.has(by) and acted_on(by)):
+			continue
+		# Одно и то же спасение можно вспомнить в двух жизнях. Награда остаётся разовой.
+		if remembered:
+			Head.life_pages.episode(who,"saved")
+		if rewarded:
 			continue
 		Head.rescued.append(key)
 		Head.dirty = true

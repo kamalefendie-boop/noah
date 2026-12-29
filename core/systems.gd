@@ -106,6 +106,7 @@ static func on_minute() -> Array[Callable]:
 			func(_s: int) -> void: Designs.on_minute(),  # замыслы именных: шаг к желанию (#127)
 			func(_s: int) -> void: Faces.on_minute(),  # тайны людей из дела и разговора (#591), только голова
 			_drama_minute,  # Драматург: план цикла и куски истории (#128)
+			func(s: int) -> void: Head.life_pages.sample(s),
 			Foresight.on_minute,  # «сейчас скажет» — слышанное в прошлой жизни (#561), только показ
 			Searches.on_minute,  # обыск без поимки: кто идёт требовать карманы (#297)
 			_hunt_minute,  # донос дошёл: за Ноем послали (#620)

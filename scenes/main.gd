@@ -30,6 +30,8 @@ var _on_waking: Dictionary[String, String] = {}
 var _camera: Camera3D
 var _hud_label: Label
 var _hud: Hud
+const Echoes = preload("res://scenes/afterlife/echoes.gd")
+var _echoes: Echoes
 var _waiting_for_wound: bool = false
 var _quiet_thoughts: QuietThoughts = QuietThoughts.new()
 var _messages: VBoxContainer
@@ -180,6 +182,8 @@ func _prepare_scene() -> void:
 	_setup_environment()
 	_setup_camera()
 	var field_layers: Array[CanvasLayer] = _setup_labels()
+	_echoes = Echoes.new()
+	add_child(_echoes)
 	_hud = Hud.new()
 	add_child(_hud)
 	_combat_hud.strip = _hud.turn_strip
@@ -353,6 +357,8 @@ func _process(delta: float) -> void:
 	_count_play_time(delta)
 	_take_shots()
 	if _view != null and not _view.held:
+		_echoes.advance(_view, _hud, delta, not _view.visible or _show.blocking() or _pause.visible \
+				or _replay_menu.visible or _hud.is_modal() or _prologue.showing() or Clock.menu_open or aiming)
 		_view.memory.advance(delta, _view.visible and not _show.blocking() and not _pause.visible
 				and not _replay_menu.visible and not _hud.is_modal() and not _prologue.showing()
 				and not Clock.menu_open and not World.skipping and not aiming and _messages.visible)
@@ -1487,6 +1493,7 @@ func _on_world_restored(info: Dictionary) -> void:
 	if _combat_hud != null:
 		_combat_hud.clear()
 	_subtitle.clear()
+	_echoes.restart(str(info.get("reason","")))
 	_hud.card_changes = _quiet_thoughts.card_changes() if info.get("reason") == "death" else ""
 	_quiet_thoughts.reset()
 	_hud.return_line = _return_words() if info.get("reason") in ["death", "breakdown"] or not Head.skill_deal.is_empty() else ""
