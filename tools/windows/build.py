@@ -71,7 +71,11 @@ def import_game(project, editor, log):
     autoload = re.search(r"(?ms)^\[autoload\].*?(?=^\[|\Z)", settings)
     if not autoload:
         raise ValueError("В project.godot нет автозагрузок")
-    config.write_text(settings[:autoload.start()] + settings[autoload.end():], encoding="utf-8")
+    # На чистой машине бинаризация .tscn заново загружает скрипты без автозагрузок.
+    # Сцены и .tres оставляем текстовыми, скрипты упаковываются как раньше.
+    resources = settings[:autoload.start()] + settings[autoload.end():]
+    resources += "\n[editor]\nexport/convert_text_resources_to_binary=false\n"
+    config.write_text(resources, encoding="utf-8")
     run(editor, project, log, "--recovery-mode", "--import")
     return autoload.group()
 
