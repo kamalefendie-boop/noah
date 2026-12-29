@@ -2003,8 +2003,7 @@ const BODY_TURN: float = 8.0
 
 ## Фигурка плавно движется между клетками. На логику не влияет. delta < 0 — сразу, без поворота.
 func _update_noah(delta: float = -1.0) -> void:
-	var from: Vector3 = CombatGrid.center(CombatGrid.noah())
-	var pos: Vector3 = from
+	var pos: Vector3
 	if walking_in_combat() and _walk.back() != CombatGrid.noah():
 		_walk.clear()
 	if walking_in_combat():
@@ -2013,15 +2012,16 @@ func _update_noah(delta: float = -1.0) -> void:
 		if not walking_in_combat():
 			refresh()
 	elif not WorldState.path.is_empty():
-		var to: Vector3 = cell_center(WorldState.path[0])
-		var t := _walk_fraction(WorldState.path[0], WorldState.move_started_step, WorldState.next_cell_step)
-		pos = from.lerp(to, t)
-		var dir: Vector3 = to - from
+		var walk: Dictionary = _lerp_cell(WorldState.noah_cell(), WorldState.path,
+				WorldState.move_started_step, WorldState.next_cell_step)
+		pos = walk.pos
+		var dir: Vector3 = walk.dir
 		if dir.length_squared() > 0.0001 and not facing_locked:
 			_facing = dir.normalized()
 		_target.visible = true
-		_target.position = cell_center(WorldState.path[WorldState.path.size() - 1]) + Vector3(0, 0.02, 0)
+		_target.position = Footing.at(WorldState.path.back()) + Vector3(0, 0.02, 0)
 	else:
+		pos = Footing.at(WorldState.noah_cell()) if Grid.painted_camp and WorldState.combat.is_empty() else CombatGrid.center(CombatGrid.noah())
 		_target.visible = false
 		_turn_body(delta)
 	noah.position = _dodge_place(pos)
@@ -2291,15 +2291,11 @@ static func _walk_fraction(to: Vector2i, started: int, next_step: int) -> float:
 
 ## Позиция фигурки между клетками: from -> path[0] по доле пройденного перехода.
 static func _lerp_cell(from: Vector2i, path: Array, started: int, next_step: int) -> Dictionary:
-	var pos: Vector3 = cell_center(from)
-	var dir: Vector3 = Vector3.ZERO
-	if not path.is_empty():
-		var p0: Array = path[0]
-		var cell := Vector2i(int(p0[0]), int(p0[1]))
-		var to := cell_center(cell)
-		pos = pos.lerp(to, _walk_fraction(cell, started, next_step))
-		dir = to - cell_center(from)
-	return {"pos": pos, "dir": dir}
+	if path.is_empty():
+		return {"pos": Footing.at(from), "dir": Vector3.ZERO}
+	# У Ноя путь из Vector2i, у жителей — пары координат в сохранении.
+	var cell := Vector2i(int(path[0][0]), int(path[0][1]))
+	return Footing.between(from, cell, _walk_fraction(cell, started, next_step))
 
 
 func _build_people() -> void:

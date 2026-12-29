@@ -195,3 +195,34 @@ func test_noah_and_people_are_drawn_beside_the_post() -> void:
 	assert_almost_eq(view.noah.position, Footing.at(cell), Vector3.ONE * .001)
 	var shown: Dictionary = WorldView._lerp_cell(cell, [], 0, 0)
 	assert_almost_eq(shown.pos, Footing.at(cell), Vector3.ONE * .001)
+
+
+## Проверяем показ в середине обхода. Одни только правильные концы шага не исключают проход сквозь шест.
+func test_noah_and_people_follow_the_detour_in_motion() -> void:
+	var view := _camp()
+	Footing._load()
+	var start := WorldState.step
+	var fraction := Clock.fraction
+	WorldState.step = start + 3
+	Clock.fraction = 0.
+	var checked := 0
+	for key: Vector4i in Footing._round:
+		var from := Vector2i(key.x, key.y)
+		var to := Vector2i(key.z, key.w)
+		var half: Vector3 = Footing.between(from, to, .5).pos
+		if half.distance_to(Footing.at(from).lerp(Footing.at(to), .5)) < .04:
+			continue
+		WorldState.noah_x = from.x
+		WorldState.noah_y = from.y
+		if Occupancy.holder(to) != "":
+			continue
+		WorldState.path = [to] as Array[Vector2i]
+		WorldState.move_started_step = start
+		WorldState.next_cell_step = start + 4
+		view._update_noah()
+		var shown: Dictionary = WorldView._lerp_cell(from, [[to.x, to.y]], start, start + 4)
+		assert_almost_eq(view.noah.position, half, Vector3.ONE * .001, str(key))
+		assert_almost_eq(shown.pos, half, Vector3.ONE * .001, str(key))
+		checked += 1
+	Clock.fraction = fraction
+	assert_gt(checked, 0, "есть обходы с отклонением от прямой")
