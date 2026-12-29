@@ -117,7 +117,8 @@ func _pitch(tent: Shell) -> void:
 	porch.add_child(things)
 	var origin := Vector3(tent.door*(tent.half_length+.19),.01,tent.half_width*.69)
 	_prop(things,kit[0],origin)
-	_prop(things,kit[1],origin+Vector3(.23*tent.door,0,-.23)).rotation.y = 1.1
+	# Мелочь ставим вдоль полога: выступающую вперёд кружку задевали на обеих сетках (#722).
+	_prop(things,kit[1],origin+Vector3(0,0,-.30)).rotation.y = 1.1
 	var packed := Node3D.new()
 	porch.add_child(packed)
 	_prop(packed,"bundle",origin)
