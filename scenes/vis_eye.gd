@@ -2,7 +2,11 @@ class_name VisEye
 extends Control
 ## Свет и укрытие у портрета (скрытность; вынесено из main.gd, #198): 2 — светло, 1 — полумрак,
 ## 0 — темно, -1 — замер или спрятался (видно только вплотную). Ной крадётся — два следа рядом.
-## Только показ.
+## При заполненном ряде действий закрытый глаз даёт выйти из укрытия без шага.
+
+signal leave_cover
+
+var _can_leave: bool = false
 
 var level: int = 2
 var sneaking: bool = false
@@ -41,16 +45,26 @@ func show_standing(who: String) -> void:
 	_refresh_hint()
 
 
-func set_level(l: int, sneak: bool) -> void:
-	if l == level and sneak == sneaking:
+func set_level(l: int, sneak: bool, can_leave: bool = false) -> void:
+	if l == level and sneak == sneaking and _can_leave == can_leave:
 		return
 	level = l
 	sneaking = sneak
+	_can_leave = can_leave
+	mouse_default_cursor_shape = CURSOR_POINTING_HAND if _can_leave else CURSOR_ARROW
 	_refresh_hint()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if _can_leave and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		accept_event()
+		leave_cover.emit()
 
 
 func _refresh_hint() -> void:
 	tooltip_text = "Освещение · " + (["темно", "полумрак", "светло"][level] if level >= 0 else "замер — только вплотную")
+	if _can_leave:
+		tooltip_text = "Выйти из укрытия · щелчок по глазу"
 	if sneaking:
 		tooltip_text += "\nНой крадётся"
 	if not _status.is_empty():
@@ -90,6 +104,8 @@ func _draw() -> void:
 			draw_line(foot, foot + Vector2(0, 5), ink, 4.0, true)
 			draw_circle(foot + Vector2(0, 8), 1.7, ink)
 	if level < 0:
+		if _can_leave:
+			draw_arc(c, h, PI, TAU, 20, ink, 1.5, true)
 		draw_line(c - Vector2(w, 0), c + Vector2(w, 0), ink, 2.0)  # закрытый глаз
 		for i: int in range(-2, 3):
 			draw_line(c + Vector2(w * 0.4 * float(i), 0), c + Vector2(w * 0.45 * float(i), h * 0.6), ink, 1.5)

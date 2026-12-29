@@ -85,6 +85,7 @@ var arc_end_panel: ArcEndPanel
 const PersonMenu = preload("res://scenes/exploration/person_menu.gd")
 var person_menu: bool = false
 var _buttons: Array[Dictionary] = []
+var unhide_on_eye: bool = false
 var _focus_button: String = ""
 var _focus_target: String = ""
 ## Идёт показ хода остальных (камера и ввод ждут).
@@ -468,7 +469,7 @@ func _buttons_key_now() -> String:
 	return _fight_key() + "%d,%d|%s|%s|%s|%s|%s|%s|%s|%d|%d|%d|%d|%d" % [WorldState.noah_x, WorldState.noah_y,
 			WorldState.busy_action, str(WorldState.items), WorldState.sneak, Dialogues.is_open(),
 			Catches.offer_open(), WorldState.combat.is_empty(), Combat.is_noah_turn(),
-			WorldState.step / Clock.STEPS_PER_MINUTE, 0, Head.total_lives, Head.facts.size(),
+			WorldState.step / Clock.STEPS_PER_MINUTE, int(WorldState.hidden), Head.total_lives, Head.facts.size(),
 			WorldState.path.size()]
 
 
@@ -545,6 +546,13 @@ func _refresh_buttons() -> void:
 			list.append(entry)
 	else:
 		list = _fight_buttons()
+	# Если все пять мест заняты, выйти без шага можно через закрытый глаз у портрета.
+	unhide_on_eye = false
+	for i: int in range(Actions.MAX_BUTTONS, list.size()):
+		if list[i]["id"] == "b:unhide":
+			unhide_on_eye = true
+			list.remove_at(i)
+			break
 	# До пяти кнопок в ряд, без листания (решено автором 13 декабря 2026). Больше — ошибка
 	# наполнения: лишние не показываются, лог сессии пишет buttons_over.
 	if list.size() > Actions.MAX_BUTTONS:
