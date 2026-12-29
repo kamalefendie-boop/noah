@@ -384,7 +384,7 @@
       "issue": 728,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "tools/windows/build.py",
@@ -463,8 +463,8 @@
         "tests/test_foresight.gd",
         "tests/test_foresight.gd.uid"
       ],
-      "note": "81f1b881. Слои и обе развязки налёта. Полный GUT и Actions. Пакет Windows 41d10f78.",
-      "updated": "2026-12-29T21:52:33+00:00",
+      "note": "4849b297. Портреты, укрытие, замах и бочка. 75 из 75, полная проверка и сборка Windows запущены.",
+      "updated": "2026-12-29T21:56:38+00:00",
       "slot": true,
       "pr": 729
     }
