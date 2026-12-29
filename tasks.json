@@ -381,7 +381,7 @@
       "issue": 728,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "tools/windows/build.py",
@@ -446,7 +446,7 @@
         "tests/test_main_menu_info.gd"
       ],
       "note": "375cf4bb. Сборка Windows, данные и тесты в одном PR. После b344c32e поменялись только упаковка Python и её инструкция. Идут полный GUT и CI.",
-      "updated": "2026-12-29T21:15:43+00:00",
+      "updated": "2026-12-29T21:30:12+00:00",
       "slot": true,
       "pr": 729
     }
