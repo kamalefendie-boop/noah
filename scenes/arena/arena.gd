@@ -11,6 +11,11 @@ var _turn: int = 0
 var _knives: int = 0
 var _said: Array[String] = []
 var _ending: bool = false
+var _dying: bool = false
+var _hidden_layers: Array[CanvasLayer] = []
+var _back: bool
+var _finisher: AnimationPlayer
+var _fall_started: bool = false
 
 
 func _ready() -> void:
@@ -43,6 +48,15 @@ func _open_list() -> void:
 
 func play(id: String) -> void:
 	arena.hide()
+	_dying = false
+	_fall_started = false
+	_finisher = null
+	set_process_input(true)
+	set_process_unhandled_input(true)
+	for layer: CanvasLayer in _hidden_layers:
+		if is_instance_valid(layer):
+			layer.show()
+	_hidden_layers.clear()
 	_freeze(false)
 	fight = id
 	_turn = 0
@@ -65,6 +79,8 @@ func _leave() -> void:
 
 
 func _on_ticked() -> void:
+	if _dying:
+		return
 	super()
 	if Combat.is_active():
 		_turn = int(WorldState.combat["turn"])
@@ -75,19 +91,88 @@ func _on_fight_line(text: String) -> void:
 
 
 func _on_fight_ended(outcome: String) -> void:
-	_finish(outcome, END_SECONDS)
+	if not _dying:
+		_finish(outcome, END_SECONDS)
 
 
 ## Смерть показываем падением; кадры флешбека игрока (user://deaths) не трогаем.
 func _on_death_presenting(info: Dictionary) -> void:
-	if _view == null:
+	if _view == null or _dying:
 		return
+	_dying = true
+	Clock.running = false
+	set_process_input(false)
+	set_process_unhandled_input(false)
+	# Восстановленный мир не должен подменять бой меню лагеря.
+	for child: Node in get_children():
+		if child is CanvasLayer and child != arena and child.visible:
+			_hidden_layers.append(child)
+			child.hide()
 	var at: Array = info.get("cell", [0, 0])
 	_view.visible = true
-	_view.hold()
-	_view.play_noah_death(WorldView.death_falls_back(Vector2i(int(at[0]), int(at[1])), int(info.get("dir", 0)),
-			info.get("hit_from", [])))
-	_finish("death", FALL_SECONDS)
+	_view.hold(false)
+	_back = WorldView.death_falls_back(Vector2i(int(at[0]), int(at[1])), int(info.get("dir", 0)),
+			info.get("hit_from", []))
+	if not _begin_finisher(info):
+		_fall()
+
+
+## Последний удар на арене идёт по обычной дорожке. Вызов приходит
+## до сброса мира, пока ещё можно взять событие боя и модель нападающего.
+func _begin_finisher(info: Dictionary) -> bool:
+	if str(info.get("way", "")) not in ["blade", "beating", "arrow"]:
+		return false
+	var who: String = str(info.get("by", ""))
+	var hit: Dictionary = {}
+	for i: int in range(Combat.show_events.size() - 1, -1, -1):
+		var event: Dictionary = Combat.show_events[i]
+		if event.k == "hit" and event.target == Combat.NOAH and event.get("fx", "") in ["blood", "blunt"]:
+			var node: Node3D = WorldView.Motion.entry(_view, event.who).get("node")
+			var same_kind := who.begins_with("kind:") and Combat.executor(event.who) == who
+			if who == event.who or same_kind or (node != null and _view.gaze.is_on(node)):
+				hit = event.duplicate()
+				who = event.who
+				break
+	if hit.is_empty():
+		return false
+	var actor: Dictionary = WorldView.Motion.entry(_view, who)
+	var source := actor.get("node") as Node3D
+	if source == null or not source.is_visible_in_tree():
+		return false
+	_finisher = WorldView.Motion.player(actor)
+	if _finisher == null:
+		return false
+	hit["killed"] = true
+	_view.motion.stop()
+	_view._show_pos.erase(who)
+	_view.motion.begin(_view, hit)
+	if _view.motion.contact < 0.0:
+		_view.motion.stop()
+		_finisher = null
+		return false
+	return true
+
+
+func _process(delta: float) -> void:
+	if not _dying:
+		super(delta)
+		return
+	if _view == null or not is_instance_valid(_finisher):
+		return
+	var lane := _view.motion
+	_view.advance_contact(lane, delta)
+	if not _fall_started and lane.landed:
+		_fall()
+	if lane.elapsed >= lane.attack_time:
+		WorldView.Motion.ready(_finisher, lane.clip == WorldView.Motion.SHOT, lane.hit_weapon)
+		lane.stop()
+		_finisher = null
+
+
+func _fall() -> void:
+	_fall_started = true
+	var seconds: float = _view.play_noah_death(_back)
+	_finish("death", maxf(FALL_SECONDS, seconds + .35))
 
 
 ## Служебная строка «Новая игра → …» здесь ни к чему.

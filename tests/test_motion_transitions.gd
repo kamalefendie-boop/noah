@@ -10,6 +10,96 @@ func after_each() -> void:
 	WorldState.combat = {}
 
 
+func test_noah_guard_keeps_mixamo_knife_idle_from_hips_to_hands() -> void:
+	var view := WorldView.new()
+	add_child_autofree(view)
+	view.set_process(false)
+	WorldState.items.knives = 4
+	WorldState.combat = {"noah":true}
+	var fig := view.figure
+	var mixer := fig._noah_anim
+	fig.animate(0.)
+	var guard := mixer.get_animation(mixer.current_animation)
+	var raw := PersonFigure.Style.WEAPONS.get_animation("knife_idle")
+	assert_eq(guard.length, raw.length)
+	assert_eq(guard.get_meta(&"source", ""), "knife_idle")
+	var sk := fig._noah_skeleton
+	for bone: String in ["Hips", "Spine", "Head", "LeftHand", "RightHand"]:
+		var id := sk.find_bone(bone)
+		var error := 0.
+		for i: int in 30:
+			var t := raw.length * i / 30.
+			var a := NoahFigure.bone_pose_at(raw, sk, id, t)
+			var b := NoahFigure.bone_pose_at(guard, sk, id, t)
+			error = maxf(error, a.basis.get_rotation_quaternion().angle_to(b.basis.get_rotation_quaternion()))
+		assert_lt(rad_to_deg(error), .1, bone)
+
+
+func test_attack_recovery_keeps_arms_out_of_bind_pose() -> void:
+	var view := WorldView.new()
+	add_child_autofree(view)
+	view.set_process(false)
+	WorldState.items.knives = 4
+	WorldState.combat = {"noah":true}
+	for role: String in PersonFigure.Style.data.balance:
+		var hero := role == "noah"
+		var node := view.noah if hero else Node3D.new()
+		var fig := PersonFigure.new()
+		if not hero:
+			view.add_child(node)
+			assert_true(fig.build_model(node, role, 0, true, role), role)
+			fig.show_gear(true)
+		var sk := view.figure._noah_skeleton if hero else fig.skeleton
+		var mixer := view.figure._noah_anim if hero else fig._anim
+		var weapon := "" if hero or fig.equipment == null else fig.equipment.weapon
+		var bow := weapon in ["bow", "shortbow"]
+		var data := {"node":node, "figure":fig}
+		if hero:
+			data.figure = view.figure
+		WorldView.Motion.ready(mixer, bow, weapon)
+		mixer.advance(.55)
+		var guard := mixer.current_animation
+		var attacks := [WorldView.Motion.SLASH]
+		if hero:
+			attacks = [WorldView.Motion.STABBING, WorldView.Motion.STAB, WorldView.Motion.CUT]
+		elif bow:
+			attacks = [WorldView.Motion.SHOT]
+		elif weapon in ["hunter", "thrower"]:
+			attacks = [WorldView.Motion.STAB, WorldView.Motion.CUT]
+		elif weapon == "spear":
+			attacks = [WorldView.Motion.SPEAR]
+		elif weapon == "heavy_axe":
+			attacks = [WorldView.Motion.CHOP]
+		elif weapon == "":
+			attacks = [WorldView.Motion.PUNCH]
+		for attack: String in attacks.duplicate():
+			if mixer.has_animation("fight/alt_" + attack):
+				attacks.append("alt_" + attack)
+			if mixer.has_animation("fight/close_" + attack):
+				attacks.append("close_" + attack)
+		var closest := INF
+		for attack: String in attacks:
+			var clip := attack.trim_prefix("alt_").trim_prefix("close_")
+			WorldView.Motion.play(data, clip, 1., attack.begins_with("alt_"), attack.begins_with("close_"))
+			assert_true(WorldView.Motion.acting(mixer), role + "/" + attack)
+			for i: int in 48:
+				if not WorldView.Motion.acting(mixer):
+					WorldView.Motion.ready(mixer, bow, weapon)
+				mixer.advance(1./30.)
+				if i < 27:
+					continue
+				var angle := 0.
+				for bone: String in ["LeftUpperArm", "LeftLowerArm", "RightUpperArm", "RightLowerArm"]:
+					var id := sk.find_bone(bone)
+					var bind := sk.get_bone_rest(id).basis.get_rotation_quaternion()
+					angle = maxf(angle, bind.angle_to(sk.get_bone_pose_rotation(id)))
+				closest = minf(closest, angle)
+			assert_eq(mixer.current_animation, guard, role + "/" + attack)
+		assert_gt(rad_to_deg(closest), 5., role)
+		if not hero:
+			node.free()
+
+
 func test_throw_starts_in_the_visible_guard() -> void:
 	var view := WorldView.new()
 	add_child_autofree(view)

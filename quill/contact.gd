@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 	clock += delta
 	var rise := .52 + .48 * smoothstep(0., .021, clock)
 	var fade := 1. - smoothstep(.046, DURATION * (1. - .23 * crowd), clock)
-	write(rise * fade * (1. - .31 * crowd))
+	write(.63 * rise * fade * (1. - .31 * crowd))
 	if clock >= DURATION:
 		set_process(false)
 		meshes.clear()

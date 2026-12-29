@@ -47,6 +47,7 @@
   },
   "tipsy": ["sivy"],
   "recordings": {
+    "goblin_chief": {"idle":"pro_melee_axe_pack_standing_idle","strike":"sweep","second":"down","frames":[28,25]},
     "sivy": {"idle":"great_idle","boss_swing":"great_chop","alt_boss_swing":"great_heave","boss_front":"great_hit_b","boss_back":"great_hit_a","boss_left":"great_hit_a","boss_right":"great_hit_b"},
     "noah": {"idle":"knife_idle","stabbing":"rear_forward","knife_cut":"lead_forward","knife_thrust":"rear_reverse"},
     "yon": {"idle":"knife_idle","knife_thrust":"rear_reverse","knife_cut":"rear_forward"},
@@ -111,7 +112,7 @@
     "goblin_scavenger": {"walk":"mutant","other":"march","ratio":0.28,"idle":"feral","guard":"fists","guard_mix":0.56,"strike":"uppercut_left","hit":"hit_react_face","hit_mix":0.65,"seconds":0.88},
     "beggar": {"walk":"march","other":"injured","ratio":0.28,"idle":"look2","guard":"axe2","guard_mix":0.69,"strike":"down","strike_mix":0.79,"hit":"guard","hit_mix":0.38,"seconds":1.1},
     "goblin": {"walk":"mutant","other":"stride","ratio":0.3,"idle":"breath","guard":"low","guard_mix":0.48,"hit":"hit_react_face","hit_mix":0.68,"seconds":0.92},
-    "goblin_chief": {"walk":"march","other":"mutant","ratio":0.46,"idle":"feral","guard":"axe1","guard_mix":0.64,"strike":"reverse","strike_mix":0.58,"hit":"guard","hit_mix":0.52,"seconds":1.12},
+    "goblin_chief": {"walk":"mutant","other":"mutant","ratio":0.0,"idle":"breath","guard":"block","strike":"sweep","hit":"native","seconds":1.12},
     "yon": {"walk":"stride","other":"march","ratio":0.28,"idle":"look","guard":"brace","guard_mix":0.45,"strike":"lunge","strike_mix":0.48,"hit":"hit_react_body","hit_mix":0.3,"seconds":0.98},
     "shchuka": {"walk":"stride","other":"female","ratio":0.27,"idle":"watch","guard":"axe2","guard_mix":0.59,"strike":"sweep","strike_mix":0.53,"hit":"hit_react_chest","hit_mix":0.62,"seconds":0.9},
     "horst": {"walk":"march","other":"stride","ratio":0.21,"idle":"watch","guard":"axe1","guard_mix":0.43,"strike":"sword","strike_mix":0.43,"hit":"small","hit_mix":0.49,"seconds":0.97},

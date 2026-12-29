@@ -298,7 +298,7 @@ static func fall(data: Dictionary, uid: String) -> float:
 	return 0.77
 
 
-static func play(data: Dictionary, name: String, seconds: float, alternate_take: bool = false) -> void:
+static func play(data: Dictionary, name: String, seconds: float, alternate_take: bool = false, compact: bool = false) -> void:
 	var mixer: AnimationPlayer = player(data)
 	if mixer == null:
 		return
@@ -308,7 +308,9 @@ static func play(data: Dictionary, name: String, seconds: float, alternate_take:
 		if not mixer.has_animation_library(&"arms"):
 			mixer.add_animation_library(&"arms", _set_back(mixer, Style.unarmed(mixer,Stance.library(),PUNCH)))
 		key = "arms/" + name
-	if alternate_take:
+	if compact:
+		key = "fight/close_" + name
+	elif alternate_take:
 		key = key.get_base_dir() + "/alt_" + name
 	if not mixer.has_animation(key):
 		return
@@ -563,12 +565,12 @@ func begin(view: WorldView, e: Dictionary) -> void:
 	contact = duration * float(CONTACT.get(clip, 0.5))
 	if victim != null and e.get("fx", "") == "armor" and victim.basis.z.dot(victim.position.direction_to(start)) > .7:
 		guarded = preload("res://impact/shield.gd").shield_of(victim) != null
-	# Руку на цель не наводим: удар играет как записан (решение автора 23.12, #540).
-	# Точка на щите нужна только метке попадания.
+	# Та же точка для отпечатка и подведения к щиту.
 	if guarded and hand != null and clip != SHOT:
 		hand.aiming = true
 		hand.aim_world = preload("res://impact/shield.gd").shield_of(victim).to_global(Vector3(.092,-.218,.148))
 	var mixer := player(data)
+	var compact := false
 	if e.k == "hit" and mixer != null:
 		var last: String = mixer.get_meta(&"last_attack", "")
 		if who == Combat.NOAH or clip == STAB:
@@ -578,10 +580,16 @@ func begin(view: WorldView, e: Dictionary) -> void:
 				clip = CUT
 		else:
 			alternate = last == clip and Style.data.alternates.has(mixer.get_meta(&"cast_style", ""))
+			if weapon == "falchion" and mixer.get_meta(&"cast_style", "") == "goblin_chief":
+				# Первым идёт компактный удар сверху. Перед широким замахом проверяем
+				# свободное место у вооружённой руки на карте мира (метры, не боевые клетки).
+				alternate = last.is_empty() or alternate
+				compact = not alternate and not _sweep_room(start, goal)
 		mixer.set_meta(&"last_attack", ("alt_" if alternate else "") + clip)
 	if clip in [STAB, CUT, SLASH] and mixer != null and Style.data.recordings.has(mixer.get_meta(&"cast_style", "")):
 		_install(mixer)
-		var action := mixer.get_animation("fight/" + ("alt_" if alternate else "") + clip)
+		var prefix := "close_" if compact else ("alt_" if alternate else "")
+		var action := mixer.get_animation("fight/" + prefix + clip)
 		duration = action.length
 		contact = action.get_marker_time(&"contact") * duration / action.length
 		cue = contact - .10
@@ -629,11 +637,41 @@ func begin(view: WorldView, e: Dictionary) -> void:
 	elif e.k == "hit" and weapon != "heavy_axe" and e.get("fx", "") != "blunt":
 		cue = contact - 0.10
 	attack_time = duration
-	play(data, clip, duration / rush, alternate)
+	play(data, clip, duration / rush, alternate, compact)
+	if hand != null:
+		hand.assist = null
+		var role: String = "noah" if who == Combat.NOAH else (fig._key if fig != null else "")
+		if victim != null and mixer != null and e.k == "hit" and Gear.Assist.accepts(role, hit_weapon, e.get("fx", "")):
+			var target := hand.aim_world if guarded else anchor(view, e.target)
+			var edge: Vector3 = preload("res://trace/trail.gd").EDGE[hand.weapon]
+			hand.assist = Gear.Assist.new(mixer.assigned_animation, contact, attack_time, target,
+					attacker.global_position.direction_to(victim.global_position), edge, guarded, hit_weapon == "spear")
+			if role == "knight" and clip == SLASH and not alternate:
+				hand.assist.arm_take = Style.SINGLE.get_animation("one_hand")
+			hand.assist.sweep = role == "goblin_chief" and clip == SLASH and not alternate and not compact
+			if guarded:
+				hand.assist.plate = preload("res://impact/shield.gd").shield_of(victim)
+				if role == "noah" and clip == STABBING and distance < .9:
+					hand.assist.short_block = true
+					hand.assist.arm_take = mixer.get_animation(mixer.assigned_animation)
 	if e.k == "hit" and view.motion == self:
 		view.trace_attack()
 	if attacker != null:
 		feet = attacker.find_child("Footwork", true, false) as Footwork
+
+
+static func _sweep_room(at: Vector3, heading: float) -> bool:
+	var side := Vector3.LEFT.rotated(Vector3.UP, heading)
+	var ahead := Vector3.BACK.rotated(Vector3.UP, heading)
+	# Клинок начинает дугу за плечом. На границе двух сеток одной
+	# проверки сбоку мало, особенно рядом с углом палатки.
+	for arc: Vector2 in [Vector2(.32, -1.08), Vector2(.76, -.86), Vector2(1., -.48),
+			Vector2(1.10, 0.), Vector2(1., .4)]:
+		for scale: float in [.5, 1.]:
+			var p := at + (side * arc.x + ahead * arc.y) * scale
+			if not Grid.is_walkable(Vector2i(floori(p.x), floori(p.z))):
+				return false
+	return true
 
 
 func place() -> void:
@@ -666,6 +704,7 @@ func stop() -> void:
 	hit_weapon = ""
 	if is_instance_valid(hand):
 		hand.aiming = false
+		hand.assist = null
 	hand = null
 	if is_instance_valid(bow):
 		bow.clear_shot()

@@ -175,6 +175,8 @@ func _process_modification() -> void:
 		_low_guard(sk)
 	else:
 		Pose.support(sk, "Left", "free")
+	if assist != null:
+		assist.prepare_arm(sk, player)
 	var held := _palm(sk, "Right", grip)
 	var weight := 0.
 	if clip in [WorldView.Motion.STABBING, WorldView.Motion.STAB, WorldView.Motion.CUT]:
@@ -183,6 +185,7 @@ func _process_modification() -> void:
 		held = Handling.clear_face(sk,Handling.reverse_grip(player,held),_tip)
 	_steel.set_shader_parameter("strike", weight)
 	main.transform = _fit_grip(sk,held).scaled_local(Vector3.ONE * item_scale)
+	_guide(sk)
 	if player.current_animation.begins_with("fight/"):
 		if _guard_pose.is_empty():
 			for bone: String in ["Spine","Chest","UpperChest","Neck","Head","LeftShoulder","RightShoulder",

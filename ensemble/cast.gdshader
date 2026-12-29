@@ -7,6 +7,7 @@ uniform float head_gain;
 uniform bool wrist_band = false;
 uniform float gain = 1.;
 uniform float detail = .68;
+uniform vec2 palm_print = vec2(1.,0.);
 uniform vec3 head;
 uniform float radius;
 varying float portrait;
@@ -34,6 +35,12 @@ void fragment(){
 	paint *= 1.+head_gain*portrait;
 	float edge = 1.-smoothstep(.09,.33,dot(NORMAL,VIEW));
 	ALBEDO = paint*(1.-.52*edge);
+	if(palm_print.y>0.){
+		float wide=dot(texture(pigment,UV,2.7).rgb,w);
+		float crease=1.-smoothstep(.60,1.02,(d+.012)/(wide+.012));
+		float shade=clamp(.62*crease+.48*edge,0.,.84);
+		ALBEDO*=palm_print.x*(1.-palm_print.y*shade);
+	}
 	ROUGHNESS = 1.;
 	EMISSION+=accent(ALBEDO,NORMAL,VIEW);
 }

@@ -32,6 +32,26 @@ void vertex(){
 rest_p=CUSTOM1.xyz;pos=CUSTOM0.xyz;}
 #include "res://pigment81/swatch.gdshaderinc"
 #include "res://pigment81/head_light.gdshaderinc"
+// Крупные пряди и короткая косая штриховка закреплены на исходной сетке.
+// incise усредняет линии, когда они становятся мельче пикселя.
+vec3 chief_print(vec3 dye, vec3 p, vec3 tone, vec3 wide, float pen, float edge, float fur, float metal, float face){
+	float ratio=(paper_value(tone)+.014)/(paper_value(wide)+.014);
+	float trough=1.-smoothstep(.67,1.04,ratio);
+	float ridge=smoothstep(1.04,1.39,ratio);
+	float bend=.34*sin(14.*p.x+8.*p.y)+.21*sin(25.*p.z+18.*p.y);
+	float tuft=30.*p.x+6.*p.z+3.5*p.y+bend+.51*sin(9.*p.y+12.*p.x);
+	float slash=21.*p.x+22.*p.y+12.*p.z+bend;
+	float grain=mix(incise(slash,.095),incise(tuft,.134),fur);
+	float crosscut=incise(14.*p.x-26.*p.y+18.*p.z-bend,.082);
+	float shade=clamp(.84*trough+.65*pen+.52*edge,0.,1.);
+	float marks=grain*(.37+.35*shade+.20*fur)+.53*crosscut*shade;
+	float fine=(1.-.82*metal)*(1.-.68*face);
+	float cut=clamp(.56*trough+.42*pen+.46*edge+marks*fine,0.,.94);
+	float value=mix(complexion,1.,max(.86*metal,.49*face));
+	float locks=sin(17.*p.x+4.*p.z+1.3*bend)*sin(9.*p.y+13.*p.z);
+	vec3 wool=mix(vec3(1.),vec3(1.04,1.,.93)*(.99+.115*locks),fur);
+	return dye*wool*value*(1.-ink*cut)*(1.+.43*ridge);
+}
 void fragment(){
 	vec3 raw,mid,broad;
 	colour_scales(UV,raw,mid,broad);
@@ -71,8 +91,14 @@ void fragment(){
 		iron=cap*(1.-ramp(.116,.147,x));
 		hide=span(h,.752,1.099,.058)*(1.-ramp(.135,.195,x));
 	}else if(profile==12){
-		nap=span(h,1.086,1.414,.074)*(1.-ramp(.318,.462,x));
-		iron=span(h,.648,1.137,.061)*(1.-ramp(.232,.313,x))*(1.-nap)*.71;
+		// Длинный плащ и воротник. Обе стороны ворса остаются матовыми.
+		float cloak=span(h,.166,1.39,.04)*(1.-ramp(-.019,.049,pos.z));
+		float collar=span(h,1.161,1.44,.062)*(1.-ramp(.039,.165,pos.z));
+		nap=max(cloak,collar)*(1.-ramp(.439,.486,x));
+		// Золотой обод окружает открытую макушку. Блик только на металле.
+		float rim=ramp(.062,.091,length(vec2(pos.x,pos.z-skull.z-.072)));
+		iron=span(h,1.528,1.676,.018)*ramp(.032,.105,pos.z)*(1.-ramp(.14,.17,x))*rim;
+		hide=span(h,.763,1.236,.058)*(1.-ramp(.25,.326,x))*(1.-nap);
 	}
 	stock=vec3(iron,hide,nap)*(1.-portrait);
 	float textile=(1.-stock.x)*(1.-.65*stock.y);
@@ -118,6 +144,14 @@ void fragment(){
 	if(compact_colour){
 		ALBEDO=head_tone(ALBEDO,rest_p,fit.y,mid,broad,hair_area,stock.x,(profile==11 || profile==12 ? 1. : 0.),head_light);
 	}
+	if(profile==12){
+		float fur=stock.z;
+		float pale=smoothstep(.04,.23,paper_value(ALBEDO));
+		ALBEDO*=mix(vec3(1.),vec3(.96,.85,.73)/(1.+.71*pale),fur);
+		ALBEDO=chief_print(ALBEDO,rest_p,mid,broad,pen,edge,fur,stock.x,portrait);
+		head_light*=1.-.91*fur;
+		head_light.y*=.46+.32*stock.x;
+	}
 	ROUGHNESS = 1.;
 	EMISSION+=accent(ALBEDO,NORMAL,VIEW);
 }
@@ -128,7 +162,7 @@ void light(){
 		SPECULAR_LIGHT+=head_light.y*surface_light(NORMAL,VIEW,LIGHT,ALBEDO,LIGHT_COLOR,ATTENUATION,LIGHT_IS_DIRECTIONAL,before_gloss,fibre_weights,finish_data);
 		SPECULAR_LIGHT+=head_light.x*grazing(NORMAL,VIEW,LIGHT,LIGHT_COLOR,ATTENUATION,ALBEDO)*(print_mode==1 ? .54 : 1.15);
 	}else{
-		SPECULAR_LIGHT+=(1.-.68*polish_filter)*material_gloss(relief_spec(NORMAL,VIEW,LIGHT,ALBEDO,stock,LIGHT_COLOR,ATTENUATION,LIGHT_IS_DIRECTIONAL,portrait,ring_zone),NORMAL,VIEW,LIGHT,ALBEDO,LIGHT_COLOR,ATTENUATION);
+		SPECULAR_LIGHT+=(profile==12 ? head_light.y : 1.)*(1.-.68*polish_filter)*material_gloss(relief_spec(NORMAL,VIEW,LIGHT,ALBEDO,stock,LIGHT_COLOR,ATTENUATION,LIGHT_IS_DIRECTIONAL,portrait,ring_zone),NORMAL,VIEW,LIGHT,ALBEDO,LIGHT_COLOR,ATTENUATION);
 		SPECULAR_LIGHT+=head_light.x*(1.-.60*polish_filter)*grazing(NORMAL,VIEW,LIGHT,LIGHT_COLOR,ATTENUATION,ALBEDO);
 		float n=dot(NORMAL,LIGHT);
 		float sun=smoothstep(.35,.61,n);

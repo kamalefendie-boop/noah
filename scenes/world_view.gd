@@ -800,10 +800,11 @@ func _add_patch(cell: Vector2i, color: Color, height: float, side: float) -> Mes
 		var plane: PlaneMesh = PlaneMesh.new()
 		plane.size = Vector2.ONE * side
 		var stain: ShaderMaterial = ShaderMaterial.new()
-		stain.shader = preload("res://shaders/ground_stain.gdshader")
+		stain.shader = preload("res://scenes/blood_trace.gdshader") if color == COLOR_BLOOD else preload("res://shaders/ground_stain.gdshader")
 		stain.set_shader_parameter("tint", color)
 		stain.set_shader_parameter("seed", cell.x * 0.71 + cell.y * 1.37)
-		stain.set_shader_parameter("ring", color == COLOR_FIELD)
+		if color != COLOR_BLOOD:
+			stain.set_shader_parameter("ring", color == COLOR_FIELD)
 		mi.mesh = plane
 		mi.material_override = stain
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1213,23 +1214,30 @@ func _take_turn(lane: Motion, uid: String) -> Dictionary:
 	return {}
 
 
+## Одни и те же метки звука и касания в бою и при последнем ударе на арене.
+func advance_contact(lane: Motion, delta: float) -> void:
+	lane.elapsed += delta * lane.rush
+	lane.place()
+	if lane.cue >= 0.0 and lane.elapsed >= lane.cue:
+		lane.cue = -1.0
+		if is_instance_valid(lane.attacker) and lane.attacker.is_visible_in_tree():
+			Sfx.play_at("arrow_release" if lane.clip == Motion.SHOT else "blade_swing", lane.attacker.global_position)
+	if lane.event.has("from") and not lane.landed and lane.elapsed >= lane.contact - Motion.EVADE_LEAD:
+		Motion.react(self, Combat.NOAH, lane.attacker, "miss", lane.rush)
+	if lane.contact >= 0.0 and not lane.landed and lane.elapsed >= lane.contact:
+		lane.landed = true
+		_ink_hit(lane)
+
+
 ## Играет начатое на дорожке. Возвращает остаток времени, когда оно кончилось, и −1, пока идёт.
 func _play_on(lane: Motion, delta: float) -> float:
 	var left: float = delta
 	while not lane.event.is_empty():
 		var dt: float = minf(left, (lane.duration - lane.elapsed) / lane.rush)
 		left -= dt
-		lane.elapsed += dt * lane.rush
-		lane.place()
-		if lane.cue >= 0.0 and lane.elapsed >= lane.cue:
-			lane.cue = -1.0
-			if is_instance_valid(lane.attacker) and lane.attacker.is_visible_in_tree():
-				Sfx.play_at("arrow_release" if lane.clip == Motion.SHOT else "blade_swing", lane.attacker.global_position)
-		if lane.event.has("from") and not lane.landed and lane.elapsed >= lane.contact - Motion.EVADE_LEAD:
-			Motion.react(self, Combat.NOAH, lane.attacker, "miss", lane.rush)  # второй раз сам себя не перебивает
-		if lane.contact >= 0.0 and not lane.landed and lane.elapsed >= lane.contact:
-			lane.landed = true
-			_ink_hit(lane)
+		var was_landed: bool = lane.landed
+		advance_contact(lane, dt)
+		if not was_landed and lane.landed:
 			_start_at_hit()
 			_say(lane)
 		# Контрудар может быть направлен вбок без смены тактического
@@ -2151,7 +2159,7 @@ var last_sight: LastSight = LastSight.new()
 
 
 ## Застыть на последнем миге: дальше вид не читает мир (его пересоберут после показа).
-func hold() -> void:
+func hold(first_person: bool = true) -> void:
 	if held:
 		return
 	_stealth.let_go(CONE_OUT)
@@ -2160,7 +2168,15 @@ func hold() -> void:
 	var eye: Node3D = figure.noah_eye_anchor() if figure != null else null
 	if eye != null and eye.is_inside_tree():
 		gaze.pick(Head.last_death(), _people, _units, eye.global_position, -eye.global_basis.z)
-		_stage_last_sight()
+		if first_person:
+			_stage_last_sight()
+	if not first_person:
+		figure_labels().hide_for_fall()
+		for group: Dictionary in [_units, _people]:
+			for actor: Dictionary in group.values():
+				for key: String in ["intent", "label"]:
+					if is_instance_valid(actor.get(key)):
+						actor[key].hide()
 
 
 ## Куда удар отбросил Ноя: от того, кто ударил, или от клетки удара. Издалека и без удара — ноль.

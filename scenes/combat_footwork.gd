@@ -106,6 +106,7 @@ var _lead := 0.
 var _tail := 0.
 var _rate := 1.
 var _knife_return := false
+var _knife_tail := 0.
 
 
 func attack_blend(sk: Skeleton3D, rate: float, impact: float, seconds: float, shot: bool) -> bool:
@@ -135,9 +136,17 @@ func attack_blend(sk: Skeleton3D, rate: float, impact: float, seconds: float, sh
 	_to = NoahFigure.bone_pose_at(idle, sk, hips, 0.).origin
 	_rate = rate
 	_lead = minf(impact * .72, .52 if shot else .40)
-	_knife_return = action.get_file() in ["knife_cut", "knife_thrust"]
+	_knife_return = action.get_file() in ["knife_cut", "knife_thrust", "stabbing"]
+	_knife_tail = seconds - impact if _knife_return else 0.
 	_tail = minf((seconds - impact)*.68, .40 if _knife_return else .32)
 	return _lead > 0.
+
+
+## Сначала клинок выходит из цели. Затем сводим руки со стойкой раньше,
+## чем запись успеет вынести локоть за спину. Корпус завершает движение сам.
+static func knife_recovery(tail: float, left: float) -> float:
+	var free := minf(.065, tail * .2)
+	return smoothstep(free, minf(tail, free + .36), tail - left)
 
 
 func _blend_pose(sk: Skeleton3D, key: String) -> void:
@@ -150,21 +159,29 @@ func _blend_pose(sk: Skeleton3D, key: String) -> void:
 	var recovery := .96 if _knife_return else .86
 	var finish := .0 if _knife_return else -.05
 	var amount: float
+	var arms := 0.
 	if entering:
 		amount = 1. - smoothstep(0., _lead, t/_rate)
 	elif key == action or key.is_empty():
 		var left := (player.current_animation_length - t)/_rate if key == action else 0.
 		amount = recovery * (1.-smoothstep(finish, _tail, left))
+		if _knife_tail > 0.:
+			arms = knife_recovery(_knife_tail, left)
 	else:
 		# Остаток перехода уже смешивает AnimationPlayer.
 		amount = recovery * (1.-smoothstep(finish, _tail, 0.)) * (1.-smoothstep(.0,.32 if _knife_return else .24,t))
-	if amount <= .0001:
+	if maxf(amount, arms) <= .0001:
 		return
 	var angles := _entry if entering else _rest
 	for i: int in _bones.size():
 		var bone := _bones[i]
 		var current := sk.get_bone_pose_rotation(bone)
-		sk.set_bone_pose_rotation(bone, current.slerp(angles[i],amount))
+		var weight := amount
+		if arms > amount:
+			var joint := String(sk.get_bone_name(bone))
+			if joint.ends_with("Shoulder") or joint.ends_with("Arm") or joint.ends_with("Hand"):
+				weight = arms
+		sk.set_bone_pose_rotation(bone, current.slerp(angles[i],weight))
 	sk.set_bone_pose_position(hips,sk.get_bone_pose_position(hips).lerp(_from if entering else _to, amount))
 
 
@@ -200,7 +217,7 @@ func plant(sk: Skeleton3D, mixer: AnimationPlayer, key: String, origin: Vector3)
 	from_walk = false
 	phase = 0.0
 	first = 0
-	recorded = key.begins_with("fight/") and key.get_file().trim_prefix("alt_") in STRIKES
+	recorded = key.begins_with("fight/") and key.get_file().trim_prefix("alt_").trim_prefix("close_") in STRIKES
 	ordered = false
 	active = true
 
