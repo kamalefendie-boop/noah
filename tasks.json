@@ -438,10 +438,11 @@
         "data/grey/snapshots",
         "data/srok/snapshots",
         "wash/effects.gd",
-        "play_srok.bat"
+        "play_srok.bat",
+        "scenes/people_page.gd"
       ],
       "note": "",
-      "updated": "2026-12-29T20:58:37+00:00"
+      "updated": "2026-12-29T20:59:52+00:00"
     }
   }
 }
