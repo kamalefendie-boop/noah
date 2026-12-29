@@ -264,7 +264,7 @@
       "after": [],
       "manual": false,
       "state": "active",
-      "owner": "codex-1ce235fa7466f328",
+      "owner": "codex-b8aeec422a390123",
       "areas": [
         "scenes/levels/camp_objects.gd",
         "wash/spill.gdshader",
@@ -273,8 +273,8 @@
         "tests/test_wash.gd",
         "scenes/levels/story_view.gd"
       ],
-      "note": "",
-      "updated": "2026-12-29T20:54:03+00:00"
+      "note": "codex/689-barrel 3cec75de..8a401a5d, 88/88, кадры 7 и 13, 1x. Полный GUT идёт. Сохранить oil в wash/effects.gd при слиянии с NO-728.",
+      "updated": "2026-12-29T21:01:16+00:00"
     },
     "NO-695": {
       "title": "Карты навыков и на пробуждении, которое закрепляет точку",
