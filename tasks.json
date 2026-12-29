@@ -341,15 +341,15 @@
       "issue": 720,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "scenes/world_view.gd",
         "tests/test_unseen_hit.gd",
         "tests/test_unseen_hit.gd.uid"
       ],
-      "note": "Автор передал от Claude для общего PR демоверсии NO-728 с исправлением из PR 723",
-      "updated": "2026-12-29T20:50:08+00:00",
+      "note": "Изменение и тест #723 (4a402a54) вошли через #729, main b045c674. Дублирующий PR закрыт без повторного слияния.",
+      "updated": "2026-12-29T23:08:33+00:00",
       "slot": true,
       "pr": 723
     },
