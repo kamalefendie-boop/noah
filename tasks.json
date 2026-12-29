@@ -384,7 +384,7 @@
       "issue": 728,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "tools/windows/build.py",
@@ -463,8 +463,8 @@
         "tests/test_foresight.gd",
         "tests/test_foresight.gd.uid"
       ],
-      "note": "4849b297. Портреты, укрытие, замах и бочка. 75 из 75, полная проверка и сборка Windows запущены.",
-      "updated": "2026-12-29T22:07:33+00:00",
+      "note": "20972843. Подготовка портретов 5/5 холодных запусков. Бочка отдельно в №689. Финальные GUT, экспорт и CI в работе.",
+      "updated": "2026-12-29T22:23:33+00:00",
       "slot": true,
       "pr": 729
     }
