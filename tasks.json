@@ -279,7 +279,7 @@
       "issue": 712,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "art/portraits/parts",
@@ -295,7 +295,7 @@
         "scenes/turn_portraits.gd"
       ],
       "note": "codex/712-portraits da281031 от 3c34cc15. 32/32. Листы 1080 просмотрены. Для общей интеграции, перепроверить выход Godot и полный GUT. Код локально.",
-      "updated": "2026-12-29T20:43:13+00:00"
+      "updated": "2026-12-29T20:46:55+00:00"
     },
     "NO-713": {
       "title": "Голоса: своя манера речи у каждого именного персонажа",
