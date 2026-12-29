@@ -646,6 +646,10 @@ func begin(view: WorldView, e: Dictionary) -> void:
 			var edge: Vector3 = preload("res://trace/trail.gd").EDGE[hand.weapon]
 			hand.assist = Gear.Assist.new(mixer.assigned_animation, contact, attack_time, target,
 					attacker.global_position.direction_to(victim.global_position), edge, guarded, hit_weapon == "spear")
+			if role == "noah" and clip == CUT and not guarded and distance > .94:
+				var foe := entry(view, e.target).get("figure") as PersonFigure
+				if foe != null and foe._key == "goblin_chief" and victim.global_basis.z.dot(-hand.assist.forward) > .7:
+					hand.assist.long_cut = smoothstep(.94, 1.06, distance)
 			if role == "knight" and clip == SLASH and not alternate:
 				hand.assist.arm_take = Style.SINGLE.get_animation("one_hand")
 			hand.assist.sweep = role == "goblin_chief" and clip == SLASH and not alternate and not compact

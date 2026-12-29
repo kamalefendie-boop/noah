@@ -19,6 +19,7 @@ var spear: bool
 var arm_take: Animation
 var short_block := false
 var sweep := false
+var long_cut := 0.
 var _previous := -INF
 var _offset := Vector3.ZERO
 
@@ -49,6 +50,8 @@ func weight(t: float) -> float:
 func prepare_arm(sk: Skeleton3D, mixer: AnimationPlayer) -> void:
 	if mixer.current_animation != clip or mixer.current_animation_length <= 0.:
 		return
+	if long_cut > 0.:
+		_reach_cut(sk, duration * mixer.current_animation_position / mixer.current_animation_length)
 	if sweep:
 		_follow_through(sk, mixer)
 	if arm_take == null:
@@ -88,6 +91,23 @@ func prepare_arm(sk: Skeleton3D, mixer: AnimationPlayer) -> void:
 						var tuck := .34*smoothstep(.05,.21,t)*(1.-smoothstep(.26,.46,t))
 						q = q.slerp(guard.rotation_track_interpolate(src,0.).normalized(),tuck)
 			sk.set_bone_pose_rotation(joint, sk.get_bone_pose_rotation(joint).slerp(q,mix))
+
+
+## На диагонали поперечный порез проходит перед вынесенной рукой вожака.
+## Подаём плечо вместе с корпусом, оставляя таз и обе стопы в записи.
+func _reach_cut(sk: Skeleton3D, t: float) -> void:
+	var w := long_cut * smoothstep(contact-.36, contact-.035, t) * (1.-smoothstep(contact+.03, contact+.38, t))
+	if w <= 0.:
+		return
+	var inv := sk.global_basis.inverse()
+	var side := (inv * Vector3.UP.cross(forward)).normalized()
+	var up := (inv * Vector3.UP).normalized()
+	Pose.turn(sk, sk.find_bone("Spine"), Quaternion(side, .26*w))
+	Pose.turn(sk, sk.find_bone("Chest"), Quaternion(side, .16*w))
+	Pose.turn(sk, sk.find_bone("Neck"), Quaternion(side, -.29*w))
+	Pose.turn(sk, sk.find_bone("RightShoulder"), Quaternion(up, .34*w))
+	Pose.turn(sk, sk.find_bone("RightUpperArm"), Quaternion(up, -.74*w)*Quaternion(side, -.77*w))
+	Pose.turn(sk, sk.find_bone("RightHand"), Quaternion(up, -.80*w))
 
 
 static func _cut_time(t: float) -> float:
