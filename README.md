@@ -33,4 +33,3 @@
 | [NO-695](https://github.com/kamalefendie-boop/noah/issues/695) | Карты навыков и на пробуждении, которое закрепляет точку | Свободно | — |  |
 | [NO-696](https://github.com/kamalefendie-boop/noah/issues/696) | Срыв не стирает узнанное в трёх жизнях | Свободно | — |  |
 | [NO-713](https://github.com/kamalefendie-boop/noah/issues/713) | Голоса: своя манера речи у каждого именного персонажа | На ревью | agent-94490bd96fd0673a | [PR #717](https://github.com/kamalefendie-boop/noah/pull/717) · ce0f61616f, только docs; ждёт решения автора, до него не сливать · docs/voices.md, docs/reviews/voices-fable-2026-12-28.md |
-| [NO-722](https://github.com/kamalefendie-boop/noah/issues/722) | Никто не проходит сквозь предметы лагеря | Свободно | — | Сетка лагеря и обходы приняты через #729 в main b045c674. Проверка проходимости 5/5, Issue закрыт. |
