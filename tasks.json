@@ -443,10 +443,12 @@
         "tests/test_death_show.gd",
         "scenes/death_moment.gd",
         "scenes/arena/arena_session.gd",
-        "tests/test_main_menu_info.gd"
+        "tests/test_main_menu_info.gd",
+        "core/replay.gd",
+        "core/run_state.gd"
       ],
       "note": "375cf4bb. Сборка Windows, данные и тесты в одном PR. После b344c32e поменялись только упаковка Python и её инструкция. Идут полный GUT и CI.",
-      "updated": "2026-12-29T21:30:12+00:00",
+      "updated": "2026-12-29T21:30:35+00:00",
       "slot": true,
       "pr": 729
     }
