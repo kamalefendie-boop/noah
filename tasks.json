@@ -437,10 +437,11 @@
         "data/grey/paths",
         "data/grey/snapshots",
         "data/srok/snapshots",
-        "wash/effects.gd"
+        "wash/effects.gd",
+        "play_srok.bat"
       ],
       "note": "",
-      "updated": "2026-12-29T20:54:31+00:00"
+      "updated": "2026-12-29T20:58:37+00:00"
     }
   }
 }
