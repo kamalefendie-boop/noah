@@ -381,7 +381,7 @@
       "issue": 728,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "tools/windows/build.py",
@@ -442,7 +442,7 @@
         "scenes/people_page.gd"
       ],
       "note": "Общая демоверсия a9a5a9ea. Обходы 5 из 5, запускаем общую проверку параллельно с GitHub по просьбе автора. До успеха не сливать.",
-      "updated": "2026-12-29T21:06:31+00:00",
+      "updated": "2026-12-29T21:07:33+00:00",
       "slot": true,
       "pr": 729
     }
