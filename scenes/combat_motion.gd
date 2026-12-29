@@ -531,6 +531,12 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		duration = 0.35
 		attack_time = duration
 		return
+	start_strike(view, e, who, data)
+
+
+## Для воспоминания сюда передаётся отдельная модель и отдельная дорожка.
+## Выбор оружия, варианта замаха и времени касания общий с настоящим ударом.
+func start_strike(view: WorldView, e: Dictionary, who: String, data: Dictionary) -> void:
 	var fig: PersonFigure = data.get("figure") as PersonFigure
 	if fig != null and fig.civilian and e.k in ["hit", "grab"]:
 		event = {}

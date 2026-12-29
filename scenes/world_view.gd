@@ -14,6 +14,8 @@ const Wash = preload("res://wash/effects.gd")
 var wash: Wash
 const Hold = preload("res://impact/hold.gd")
 var _impact_hold := Hold.new()
+const ForeseenStrike = preload("res://scenes/foresight.gd")
+var _foresight: ForeseenStrike
 const COLOR_GRID: Color = Color(0.28, 0.28, 0.27)
 const COLOR_TENT: Color = Color(0.55, 0.55, 0.53)
 const COLOR_TREE: Color = Color(0.42, 0.44, 0.40)
@@ -212,6 +214,8 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	if not visible:
+		if _foresight != null:
+			_foresight.clear()
 		return  # сон под чёрным экраном
 	cells.visible = not held
 	if held and _ghost != null:
@@ -251,6 +255,11 @@ func _process(delta: float) -> void:
 			var at_rest: bool = down and fighter._anim != null and not fighter._anim.is_playing()
 			fighter.animate(delta, at_rest, fighting)
 	_animate_people(delta)
+	if _foresight == null and InkFx.can_show() and (CombatDodge.is_asking() or motion.event.get("k") == "hit"):
+		_foresight = ForeseenStrike.new()
+		add_child(_foresight)
+	if _foresight != null:
+		_foresight.advance(self, delta)
 	_update_unit_labels()
 	_figure_labels.wordy = _wordy()
 	_figure_labels.layout(get_viewport().get_camera_3d(), noah, _people, _units, _pointed)
@@ -1365,10 +1374,14 @@ func _ink_hit(lane: Motion) -> void:
 		if seen:
 			Patina.strike(lane.hand, victim, lane.hit_weapon, hit, key)
 		Strike.show(self, hit, key, lane.hit_weapon)
+		if seen and lane == motion and _foresight != null and not held:
+			_foresight.impact(lane, hit.point, material == "armor")
 		if fx != "armor":
 			b = hit.point + dir.normalized() * .14
 	elif material == "blunt":
 		InkFx.fly(self, "blunt_hit", b, dir, key)
+		if seen and lane == motion and _foresight != null and not held:
+			_foresight.impact(lane, b, false)
 	if fx in ["blood", "blunt"]:
 		wound_at(target, b, dir, lane.hit_weapon if not lane.hit_weapon.is_empty() else fx)
 	if killed:
@@ -2169,6 +2182,8 @@ func hold(first_person: bool = true) -> void:
 	if held:
 		return
 	_stealth.let_go(CONE_OUT)
+	if _foresight != null:
+		_foresight.clear()
 	held = true
 	_target.visible = false
 	var eye: Node3D = figure.noah_eye_anchor() if figure != null else null
