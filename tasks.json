@@ -234,26 +234,9 @@
       "issue": 722,
       "after": [],
       "manual": false,
-      "state": "active",
-      "owner": "codex-b8aeec422a390123",
-      "areas": [
-        "scenes/levels/tent/shell.gd",
-        "scenes/levels/camp_grid.gd",
-        "scenes/levels/camp_motion.gd",
-        "core/footing.gd",
-        "core/footing.gd.uid",
-        "data/camp_footing.json",
-        "core/combat_grid.gd",
-        "tools/footing",
-        "tests/test_footing.gd",
-        "tests/test_footing.gd.uid",
-        "data/grey/painted_terrain.json",
-        "data/srok/painted_terrain.json",
-        "docs/index.md",
-        "tools/bake_camp_terrain.gd"
-      ],
-      "note": "Автор разрешил принять у Claude изменения технической сетки лагеря и объединить с NO-720 в демоверсии NO-728",
-      "updated": "2026-12-29T20:50:21+00:00"
+      "state": "free",
+      "note": "Сетка лагеря и обходы приняты через #729 в main b045c674. Проверка проходимости 5/5, Issue закрыт.",
+      "updated": "2026-12-29T23:10:30+00:00"
     }
   }
 }
