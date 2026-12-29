@@ -1,4 +1,6 @@
 shader_type canvas_item;
+#include "res://shaders/ink_edge.gdshaderinc"
+uniform bool passage = false;
 // Флешбек при возврате (DeathShow): вид глазами Ноя через чернила — сильнее игрового
 // paper_post. 2–3 тона с размытыми гранями, тёмное сливается в силуэты, чернила растекаются
 // по краям (bleed растёт со стадией стресса). Только интерфейс.
@@ -154,5 +156,6 @@ void fragment() {
 		float lids = smoothstep(0.0, 0.065, abs(UV.y - 0.5) + 0.13 * pow(abs(UV.x - 0.5), 2.0) + blink * 0.65 - 0.58);
 		painted = mix(painted, ink * 0.32, max(lids, stain * 0.92));
 	}
-	COLOR = vec4(painted, fade * COLOR.a);
+	float reveal = passage ? 1.-ink_edge(UV,1.-fade) : fade;
+	COLOR = vec4(painted, reveal * COLOR.a);
 }

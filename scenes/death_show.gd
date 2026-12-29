@@ -468,6 +468,7 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 	_pool = null
 	_silent = 0.0
 	_calm = Settings.calm_flashback_on()
+	_ink_mat.set_shader_parameter("passage", not _calm)
 	_repeat = not bool(info.get("new", false))
 	_stress = Growth.stage_index()
 	_was_recording = false
@@ -904,6 +905,7 @@ func play_flashback(n: int = -1) -> bool:
 	_under_lids = can_capture()
 	_shut = 0.0
 	_open_at = _memory.finish if _edited else duration
+	_flash_mat.set_shader_parameter("passage", not _calm)
 	_flash_mat.set_shader_parameter("cinema", _edited)
 	_flash_mat.set_shader_parameter("echo_mix", 0.0)
 	phase = Phase.FLASHBACK
@@ -1249,6 +1251,7 @@ func _start_wake() -> void:
 			pose.cfg = _cfg
 			pose.way = _recall_way
 			pose.stress = float(_stress) / 3.0
+		_ink_mat.set_shader_parameter("passage", not _calm)
 		_ink.visible = not _hard
 		_advance_wake(0.0)
 		if _hard:

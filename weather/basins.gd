@@ -3,6 +3,7 @@ extends RefCounted
 ## Рисунок неподвижен в координатах мира. По мере высыхания кромка
 ## отступает к самым глубоким местам.
 const SCALE := 6
+var roofs: Image
 var bed: Image
 var relief: ImageTexture
 var size: Vector2
@@ -55,7 +56,13 @@ func level(at: Vector3) -> float:
 	var y := floori(p.y)
 	var a := lerpf(bed.get_pixel(x,y).r,bed.get_pixel(x+1,y).r,p.x-x)
 	var b := lerpf(bed.get_pixel(x,y+1).r,bed.get_pixel(x+1,y+1).r,p.x-x)
-	return smoothstep(-.015,.095,lerpf(a,b,p.y-y)-(.94-.39*wet))*smoothstep(.12,.51,wet)
+	var local := wet
+	if roofs != null:
+		var roof := roofs.get_pixel(roundi(p.x),roundi(p.y))
+		if roof.r > .01:
+			return 0.
+		local = minf(1.,local*(1.+.48*smoothstep(.01,.065,roof.g)))
+	return smoothstep(-.015,.095,lerpf(a,b,p.y-y)-(.94-.39*local))*smoothstep(.12,.51,local)
 
 
 static func dirt(old: float, damp: float, depth: float, speed: float) -> float:

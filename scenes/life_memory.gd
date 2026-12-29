@@ -1,6 +1,6 @@
 extends Node3D
 ## Воспоминание живёт только в представлении. Оно не участвует в выборе целей,
-## освещении, шагах мира и записи пути. Одна фигурка на все места гибели.
+## освещении, шагах мира и записи пути. В сцене остаётся только текущее воспоминание.
 const INK: String = """
 shader_type spatial;
 render_mode unshaded, shadows_disabled, depth_draw_never;
@@ -8,9 +8,18 @@ uniform sampler2D paper : source_color, hint_default_white;
 uniform float appear;
 uniform float dissolve;
 uniform vec3 origin;
+uniform bool reflection = false;
 varying vec3 p;
 void vertex() {
 	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - origin;
+	if (reflection) {
+		// Только у силуэта из прошлой жизни. Ступни остаются на месте.
+		float height = smoothstep(.02,1.6,p.y);
+		float shift = (.14+.16*dissolve+.022*sin(p.y*21.))*height;
+		POSITION = PROJECTION_MATRIX*(MODELVIEW_MATRIX*vec4(VERTEX,1.)+vec4(-shift,.07*height,0.,0.));
+	} else {
+		POSITION = PROJECTION_MATRIX*MODELVIEW_MATRIX*vec4(VERTEX,1.);
+	}
 }
 void fragment() {
 	vec4 tex = texture(paper, UV);
@@ -27,6 +36,10 @@ void fragment() {
 			+ vec3(1.1,.76,.39)*(rim*.72+line);
 	ALPHA = tex.a * smoothstep(-.07,.05,edge) * appear * (1.-dissolve)
 			* (.52 + rim*.33 + line*.13);
+	if (reflection) {
+		ALBEDO = vec3(.012,.007,.009)+vec3(.38,.21,.09)*line;
+		ALPHA *= .85*smoothstep(.01,.34,p.y);
+	}
 }
 """
 const HATCH: String = """
@@ -209,11 +222,16 @@ func _stop() -> void:
 	_rest = float(_config["rest_s"])
 	if _body != null:
 		_body.hide()
-		_body.process_mode = Node.PROCESS_MODE_DISABLED
+		# При выгрузке лагеря скрытый скелет оставался связан со светом очага.
+		_body.queue_free()
+		_body = null
+		_figure = null
+		_inks.clear()
 
 
 func _build_figure() -> void:
 	_body = Node3D.new()
+	_body.hide()
 	add_child(_body)
 	_figure = NoahFigure.new()
 	_figure.build(_body, StandardMaterial3D.new(), StandardMaterial3D.new())
@@ -229,5 +247,10 @@ func _build_figure() -> void:
 			mat.shader = shader
 			if src != null and src.albedo_texture != null:
 				mat.set_shader_parameter("paper", src.albedo_texture)
+			var reflection := mat.duplicate() as ShaderMaterial
+			reflection.set_shader_parameter("reflection",true)
+			reflection.render_priority = -1
+			mat.next_pass = reflection
+			_inks.append(reflection)
 			mesh.set_surface_override_material(i, mat)
 			_inks.append(mat)

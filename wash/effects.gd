@@ -14,6 +14,7 @@ var areas: Dictionary = {}
 var tracks: Array[Mark] = []
 var pools: Array[Mark] = []
 var night := false
+var echo := preload("res://wash/echo.gd").new()
 var basins: Basins
 const Basins := preload("res://weather/basins.gd")
 var glows: Array[MeshInstance3D] = []
@@ -30,6 +31,8 @@ func _ready() -> void:
 
 
 func _contact(who: String, target: String, kind: String, at: Vector3) -> void:
+	if target == Combat.NOAH and kind in ["blunt","blood","wound"]:
+		echo.pain = 1.
 	var victim: Node3D = WorldView.Motion.entry(view, target).get("node")
 	var source: Node3D = WorldView.Motion.entry(view, who).get("node")
 	var dir := Vector3.ZERO
@@ -201,12 +204,21 @@ static func pool_outline(death_number: int) -> int:
 func after_fall(actor: Node3D, sk: Skeleton3D, key: String, seconds: float) -> void:
 	# Упавшая грудь часто дальше клетки, в которой начался удар.
 	var sample := [actor.global_position]
+	var grounded := [Vector3.INF]
 	var take := func() -> void:
 		var chest := sk.find_bone("Chest")
 		var hip := sk.find_bone("Hips")
 		if chest >= 0 and hip >= 0:
 			var joint := sk.get_bone_global_pose(chest).origin.lerp(sk.get_bone_global_pose(hip).origin, .22)
 			sample[0] = sk.to_global(joint)
+			var at: Vector3 = sample[0]
+			if at.y<.52 and actor.is_visible_in_tree() and not view.held:
+				at.y = 0.
+				if grounded[0] == Vector3.INF:
+					grounded[0] = at
+				elif at.distance_to(grounded[0])>.06:
+					echo.furrow(grounded[0],at,true)
+					grounded[0] = at
 	# Снимаем позу при обновлении костей. После кадра Godot откатывает изменения модификаторов.
 	if is_instance_valid(sk):
 		sk.skeleton_updated.connect(take)
@@ -215,6 +227,8 @@ func after_fall(actor: Node3D, sk: Skeleton3D, key: String, seconds: float) -> v
 		sk.skeleton_updated.disconnect(take)
 	if is_inside_tree() and not view.held:
 		spill(sample[0], key)
+		if is_instance_valid(actor) and actor.is_visible_in_tree():
+			echo.landed(actor,sample[0])
 
 
 const Stride = preload("res://wash/stride.gd")
@@ -248,6 +262,8 @@ func _print_step(contact: Dictionary, key: String, quiet: bool, model: Node3D) -
 	var earth := surface_ok(floor_id,camp != null,ford)
 	var fresh := blood_step(model, ford or floor_id == "water", earth and not contact.pivot)
 	if not earth: return
+	if not WorldState.combat.is_empty():
+		echo.press(at,.43,.78)
 	var damp := basins.wet if basins != null else 0.
 	var depth := 0.
 	if damp > .01 and floor_id != "snow":
@@ -348,6 +364,14 @@ func exhale(actor: Node3D, sk: Skeleton3D, key: String, effort: float = 0.) -> v
 
 
 func _process(delta: float) -> void:
+	if view != null:
+		if WorldState.step < echo.last_step:
+			echo.reset()
+		echo.last_step = WorldState.step
+		var recall: bool = view.memory != null and not view.memory.active.is_empty()
+		echo.advance(delta,view.held,recall)
+		if not view.held and (not echo.resting.is_empty() or not WorldState.combat.is_empty() or not echo.carried.is_empty()):
+			echo.follow(view)
 	if view == null or not view.is_visible_in_tree() or view.held:
 		steps.clear()
 		return

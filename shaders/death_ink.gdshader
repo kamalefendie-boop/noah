@@ -1,4 +1,6 @@
 shader_type canvas_item;
+#include "res://shaders/ink_edge.gdshaderinc"
+uniform bool passage = false;
 // Показ смерти (DeathShow): экран уходит в чернила. amount 0 — как было, 1 — две краски
 // (чернило и бумага), тёмное сливается, края затягивает. Только интерфейс.
 
@@ -46,5 +48,6 @@ void fragment() {
 	float front = smoothstep(.04,.98,black)*.67;
 	float fill = 1.-smoothstep(front-.05,front+.04,d);
 	float darkness = max(smoothstep(0.0, 1.0, black * (1.0 + r * 0.45)),fill*smoothstep(.04,.52,black));
+	if (passage) { darkness = ink_edge(UV, black); }
 	COLOR = vec4(mix(col, vec3(0.009, 0.007, 0.007), darkness), 1.0);
 }

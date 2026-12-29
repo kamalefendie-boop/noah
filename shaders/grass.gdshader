@@ -7,6 +7,9 @@ uniform vec2 layer_width = vec2(1.);
 uniform vec4 squall;
 uniform bool wind = true;
 uniform bool press = true;
+uniform bool scarred = false;
+uniform vec2 scar_extent = vec2(1.);
+uniform sampler2D scar_field : filter_linear, repeat_disable;
 uniform float seconds = 0.;
 uniform int count = 0;
 uniform vec2 feet[16];
@@ -71,6 +74,13 @@ void vertex() {
 					push = offset;
 				}
 			}
+		}
+	}
+	if (press && scarred) {
+		float wear = textureLod(scar_field,p/scar_extent,0.).r;
+		if (wear > weight) {
+			weight = wear;
+			push = vec2(cos(seed*6.28),sin(seed*6.28));
 		}
 	}
 	vec2 impulse = vec2(0.);

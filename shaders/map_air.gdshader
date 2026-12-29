@@ -13,7 +13,15 @@ uniform vec2 air;
 uniform vec4 weather;
 uniform vec4 squall;
 uniform vec4 hearth_a;
+uniform vec4 feeling;
+uniform float pressure = 0.;
+uniform bool scarred = false;
+uniform sampler2D scar_field : filter_linear, repeat_disable;
 uniform vec4 hearth_b;
+uniform vec4 storm;
+uniform sampler2D covers : filter_linear, repeat_disable;
+uniform vec4 hand_lamps[3];
+uniform int carried_count = 0;
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy,1.,1.);
@@ -160,6 +168,22 @@ void fragment() {
 	float sparks = flecks(foot*vec2(1.,1.26)+vec2(-.09,.12)*t,t)*lit*beam;
 
 	float fire = fire_light(hearth_a,wp,view)+fire_light(hearth_b,wp,view);
+	vec3 warm = vec3(0.);
+	vec3 copper = vec3(.96,.375,.076);
+	float ribbon = 0.;
+	for (int i=0;i<carried_count;i++) {
+		vec4 lamp = hand_lamps[i];
+		vec3 v = wp-lamp.xyz;
+		float range2 = dot(v,v);
+		vec2 d = vec2(dot(v.xz,vec2(.707,-.707)),dot(v.xz,vec2(.707)));
+		float mirror = exp2(-5.2*d.x*d.x-.56*(d.y-lamp.y)*(d.y-lamp.y));
+		ribbon += lamp.w*mirror*smoothstep(.0,.33,d.y);
+		float spill = lamp.w*exp2(-.88*range2);
+		float halo = fire_light(lamp,wp,view);
+		float core = exp2(-58.*dot(v-view*dot(v,view),v-view*dot(v,view)))*smoothstep(-.24,.02,-dot(v,view));
+		warm += copper*(halo*halo*.118 + spill*(.031+.46*min(y,.21)) + .012*halo + .30*core*lamp.w);
+		fire += halo;
+	}
 	float amber = fire*(.006+.026*night)*(.57+.65*cloud);
 	// Пятна света привязаны к лесу. Широкое облако движется с ветром,
 	// тень мелких ветвей качается в пределах кроны.
@@ -201,9 +225,16 @@ void fragment() {
 		// Привязка к земле сохраняет рисунок луж при прокрутке. Тон и
 		// отражения складываются с тушью за один проход, без размытия.
 		float floor_mask = 1.-smoothstep(.038,.145,abs(wp.y));
-		float damp = weather.z*strength;
+		vec2 shelter = texture(covers,wp.xz/land_size).rg;
+		float open_air = 1.-smoothstep(.007,.058,shelter.x);
+		float runoff = smoothstep(.012,.064,shelter.y);
+		float damp = weather.z*strength*open_air;
+		// Капель под ветвями и у карниза поддерживает лужи после дождя.
+		float drying = 1.-smoothstep(.01,.52,weather.y);
+		damp = min(1.,damp*(1.+.48*runoff+drying*(.35*woods+.34*(low-.5))));
 		float sky = weather.x*strength;
 		float cast = sky*(.195+.20*cloud)*(1.-.66*night);
+		cast += .11*storm.x*strength*(.68+.32*cloud);
 		float shine = 0.;
 		vec3 reflected = vec3(0.);
 		if (floor_mask*damp > .001) {
@@ -238,11 +269,91 @@ void fragment() {
 			vec2 mirror = vec2(dot(lamp,vec2(.707,-.707)),dot(lamp,vec2(.707)));
 			float strip = exp2(-4.1*mirror.x*mirror.x-.37*mirror.y*mirror.y)*smoothstep(.1,.76,mirror.y);
 			reflected = water+vec3(.84,.264,.048)*strip*(.11+.72*streak)*night*min(1.,max(hearth_a.w,hearth_b.w));
+			float ripple = .22+.78*smoothstep(.37,.72,riffle+.11*(grain-.5));
+			reflected += copper*ribbon*(.15+.69*ripple);
+			shine = min(.92,shine+.21*floor_mask*ribbon*ripple*damp);
+			reflected += vec3(.18,.27,.41)*storm.z*(.30+.7*ripple);
 		}
 		float darken = clamp(cast+.145*damp*floor_mask,0.,.62)*(1.-.72*min(1.,fire));
 		float veil = 1.-(1.-darken)*(1.-shine);
 		glow += (1.-opacity)*(reflected*shine+vec3(.004,.012,.022)*cast);
 		opacity += (1.-opacity)*veil;
+	}
+	// Вспышка освещает склоны и рёбра, в тени крон остаётся глубокая тушь.
+	if (storm.z>.0001 && strength>.001) {
+		vec3 normal = normalize(cross(dFdx(wp),dFdy(wp))+vec3(0.,.000001,0.));
+		normal *= sign(dot(normal,view));
+		vec3 burst = normalize(vec3(.79*storm.w,.68,-.66));
+		float face = smoothstep(-.25,.88,dot(normal,burst));
+		float cast_tree = texture(crowns,(wp.xz+burst.xz*2.7)/land_size).r;
+		float broken_sky = smoothstep(.36,.63,wash(wp.xz*.125)+.11*grain);
+		float deep = cast_tree*(.2+.77*broken_sky)*path;
+		float exposed = (.19+.81*face)*(1.-.87*deep);
+		float intensity = storm.z*strength;
+		float shade = (1.-exposed)*.34*intensity;
+		opacity += (1.-opacity)*shade;
+		vec3 silver = vec3(.55,.76,1.)*(.025+.70*min(.38,y)+night*.034);
+		glow += silver*intensity*exposed*(1.-.74*trace);
+	}
+	glow += warm*(1.-.52*ink);
+	opacity = max(opacity,min(.24,dot(warm,vec3(.24))));
+	// Примятая трава и борозда следуют земле, а не экрану.
+	if (scarred && abs(wp.y)<.13) {
+		vec2 mark = texture(scar_field,foot/land_size).rg;
+		float soil = (1.-smoothstep(.03,.13,abs(wp.y)))*air.y;
+		float torn = smoothstep(.24,.78,mark.x+.41*(grain-.54));
+		float groove = smoothstep(.10,.63,mark.y+.17*(grain-.46));
+		float imprint = max(torn*.45,groove*.60)*soil;
+		float fibre = wash(foot*vec2(.86,.43)+.24*grain);
+		vec3 earth = mix(vec3(.15,.088,.039),vec3(.48,.28,.10),smoothstep(.42,.64,fibre));
+		vec3 stain = vec3(.52,.025,.014)*(.63+.41*grain);
+		vec3 trace_color = mix(earth,stain,groove)*(.001+min(y,.34));
+		glow = mix(glow,trace_color,imprint);
+		opacity = mix(opacity,1.,imprint);
+	}
+	// Три шкалы и короткий отклик на попадание. При нуле исходный проход неизменен.
+	float weight = max(max(feeling.x,feeling.y),max(feeling.z,feeling.w));
+	if (weight>.0001) {
+		vec2 off = (uv-.5)*vec2(1.38,1.72);
+		float fringe_ink = smoothstep(.27,1.,length(off)+.12*(grain-.5));
+		float warmth = clamp(fire*.73+smoothstep(.11,.51,y),0.,1.);
+		vec3 toned = base;
+		float fear = feeling.x*(1.-.79*warmth);
+		vec3 blue = mix(base,vec3(y),.55)*vec3(.69,1.06,1.32);
+		blue += vec3(.0009,.0021,.0041)*(1.-smoothstep(.025,.13,y));
+		toned = mix(toned,blue,fear);
+		toned = mix(toned,vec3(y)*vec3(1.15,1.,.81)+vec3(.003,.002,.001),.51*feeling.z*(1.-.72*warmth));
+		toned *= 1.-fringe_ink*(.19*feeling.x+.18*feeling.z);
+		float hurt = clamp(.75*feeling.y+.67*feeling.w,0.,1.);
+		float border = smoothstep(.22,.92,fringe_ink+.12*grain);
+		float wine = hurt*(.16+.82*border+.16*feeling.w)*(1.-.62*warmth);
+		toned = mix(toned,vec3(.92,.23,.19)*y+vec3(.026,.0007,.0005),wine);
+		float amount = smoothstep(0.,.16,weight);
+		// SCREEN_TEXTURE не содержит полупрозрачные подсказки. Сохраняем
+		// подложку и добавляем только разницу цвета, ограничивая поглощение.
+		vec3 absorb = (base-toned)/max(base,vec3(.0002));
+		float veil_ink = clamp(max(max(absorb.r,absorb.g),absorb.b),.035,.39);
+		vec3 add_ink = max(vec3(0.),toned-base*(1.-veil_ink));
+		glow += add_ink*(1.-opacity)*amount;
+		opacity += (1.-opacity)*amount*veil_ink;
+	}
+	// Отзвук видимого силуэта. Сдвиг идёт к краям, у Ноя и прицела изображение неподвижно.
+	if (pressure > .001) {
+		vec2 ray = uv-.5;
+		float edge = smoothstep(.105,.51,length(ray*vec2(1.26,1.)));
+		float beat = .70+.30*sin(t*2.35+.43*sin(t*1.4));
+		vec2 drag = ray*(.015+.046*beat)*pressure;
+		drag.y += .0027*pressure*sin(uv.x*19.+t*2.);
+		vec2 other = uv-drag;
+		float offset_z = textureLod(depth_map,other,0.).x;
+		float height = (offset_z-z)*abs(INV_PROJECTION_MATRIX[2].z);
+		float shadow = smoothstep(.13,.49,height);
+		vec3 shifted = textureLod(scene,other,0.).rgb;
+		float fade = (1.-opacity)*edge*pressure;
+		float washout = .21+.47*shadow;
+		vec3 echo_color = shifted*vec3(.58,.67,.74)*.25*(1.-shadow);
+		glow += fade*(echo_color+vec3(.001,.002,.003)*shadow);
+		opacity += fade*washout;
 	}
 	ALBEDO = glow/max(.0001,opacity);
 	ALPHA = opacity;

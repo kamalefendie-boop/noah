@@ -54,10 +54,13 @@ func bind(field: WorldView, backdrop: Node3D) -> void:
 		for person: Dictionary in view._people.values():
 			_stamp(CONTACT, Vector2(.95,.69), Vector3.ZERO, person.node)
 		_stamp(CONTACT, Vector2(.76,.59), Vector3.ZERO, view.noah)
-		for i: int in int(InkRecord.cfg.camp.track_limit):
-			var foot := _stamp(BOOT,Vector2(.145,.262),Vector3.ZERO,self)
-			foot.hide()
-			footprints.append(foot)
+		# При наличии скелета отпечатки обеих ступней и пыль уже рисует Wash.
+		if view.wash == null or not is_instance_valid(view.figure._noah_skeleton):
+			for i: int in int(InkRecord.cfg.camp.track_limit):
+				var foot := _stamp(BOOT,Vector2(.145,.262),Vector3.ZERO,self)
+				foot.hide()
+				footprints.append(foot)
+			dust = _stamp(DUST,Vector2(.52,.35),Vector3.ZERO,self)
 		for id: String in ["cart_1","cart_2","cart_3"]:
 			if not stage.objects.has(id):
 				continue
@@ -71,7 +74,6 @@ func bind(field: WorldView, backdrop: Node3D) -> void:
 			motes.append(_stamp(GNAT,Vector2(.027,.017),stage.fire+pos,self,i*8.4))
 		for i: int in 6:
 			fog.append(_stamp(MIST,Vector2(5.4,1.06),stage.fire+Vector3(i*2-6,.36,3.4*sin(i*1.89)),self,i*6.2))
-		dust = _stamp(DUST,Vector2(.52,.35),Vector3.ZERO,self)
 	_reset({})
 
 
