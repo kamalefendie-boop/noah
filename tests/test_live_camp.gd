@@ -145,6 +145,8 @@ func test_falling_body_presses_bushes_until_the_scene_ends() -> void:
 		forest._press_foliage(view, .3)
 		assert_gt(forest._fall_pressure, .9)
 		assert_gt(forest.fern_ink.get_shader_parameter("fall_pressure"), .9)
+		assert_gt(forest._grass.get_shader_parameter("fall_pressure"), .9)
+		assert_eq(forest._grass.get_shader_parameter("fall_head"),forest.bush_ink.get_shader_parameter("fall_head"))
 		assert_eq(forest.fern_ink.get_shader_parameter("fall_head"),forest.bush_ink.get_shader_parameter("fall_head"))
 		assert_eq(forest.bush_ink.get_shader_parameter("fall_base"), Vector2(28.5,62.5))
 		assert_gt(forest.bush_ink.get_shader_parameter("fall_head").distance_to(Vector2(28.5,62.5)), .35)
@@ -183,6 +185,8 @@ func test_bush_pressure_follows_fighters_and_residents_across_handoff() -> void:
 	assert_eq(forest._loads.size(),2)
 	assert_gt(forest._loads[cutter.node.get_instance_id()],.85)
 	assert_eq(forest.fern_ink.get_shader_parameter("body_count"),2)
+	assert_eq(forest._grass.get_shader_parameter("body_count"),2)
+	assert_eq(forest._grass.get_shader_parameter("body_axes"),forest.fern_ink.get_shader_parameter("body_axes"))
 	cutter.node.hide()
 	forest._press_actors(view,.3)
 	assert_eq(forest._loads.size(),1)
@@ -191,6 +195,41 @@ func test_bush_pressure_follows_fighters_and_residents_across_handoff() -> void:
 	forest._press_actors(null,.3)
 	assert_eq(forest.bush_ink.get_shader_parameter("body_count"),0)
 	assert_eq(forest.fern_ink.get_shader_parameter("body_count"),0)
+	assert_eq(forest._grass.get_shader_parameter("body_count"),0)
+
+
+func test_contact_bends_plants_at_the_visible_target_and_releases() -> void:
+	TestKit.reset()
+	var game: Camp = LEVEL.instantiate()
+	game.profile = TestKit.run_path("camp_plant_hit/")
+	add_child_autofree(game)
+	Clock.running = false
+	var view := game.view()
+	var forest := view.get_node("CampBackdrop/Forest") as ForestLayer
+	forest._process(.02)
+	var at := view.noah.global_position+Vector3.UP
+	forest._on_contact("",Combat.NOAH,"miss",at)
+	assert_true(forest._impacts.is_empty())
+	var actor: Node3D = view._people.values()[0].node
+	actor.show()
+	actor.global_position = at-Vector3.RIGHT
+	var who := str(view._people.keys()[0])
+	view.contact_shown.emit(who,Combat.NOAH,"blunt",at)
+	forest._advance_impacts(.1)
+	assert_eq(forest._impacts.size(),1)
+	for mat: ShaderMaterial in [forest._grass,forest.bush_ink,forest.fern_ink,forest.inks[0]]:
+		assert_eq(mat.get_shader_parameter("impact_count"),1)
+		var points: PackedVector4Array = mat.get_shader_parameter("impact_points")
+		assert_eq(Vector2(points[0].x,points[0].y),Vector2(at.x,at.z))
+		assert_gt(points[0].w,.4)
+		assert_eq(mat.get_shader_parameter("impact_dirs")[0],Vector2.RIGHT)
+	forest._advance_impacts(.32)
+	assert_lt(forest.bush_ink.get_shader_parameter("impact_points")[0].w,0.)
+	forest._advance_impacts(.5)
+	assert_eq(forest._grass.get_shader_parameter("impact_count"),0)
+	actor.hide()
+	forest._on_contact(Combat.NOAH,who,"blood",at)
+	assert_true(forest._impacts.is_empty())
 
 
 func test_single_camera_walk_loot_and_fight() -> void:

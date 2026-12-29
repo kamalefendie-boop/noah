@@ -1,0 +1,6 @@
+{
+	"hit_radius": 1.25,
+	"fall_radius": 1.55,
+	"landing": 0.70,
+	"duration": 0.68
+}

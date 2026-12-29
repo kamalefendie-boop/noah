@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+#include "plant_contact.gdshaderinc"
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D wild : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 layer_width = vec2(1.);
@@ -72,6 +73,18 @@ void vertex() {
 			}
 		}
 	}
+	vec2 impulse = vec2(0.);
+	if (press) {
+		vec3 body = fallen_bend(p,vec2(.19,.54));
+		if (body.z>weight) {
+			weight = body.z;
+			push = body.xy;
+		}
+		if (impact_count>0) {
+			impulse = impact_bend(p)*(1.-weight);
+			weight = max(weight,.44*length(impulse));
+		}
+	}
 	pressure = weight;
 	float tall = 1.-.94*weight;
 	for (int i=0;i<protected_count;i++) {
@@ -82,7 +95,7 @@ void vertex() {
 	vec2 along = normalize(MODEL_MATRIX[2].xz);
 	vec2 away = push/max(.12,length(push));
 	float side = dot(along,away)<0. ? -1. : 1.;
-	vec2 lean = (away*.58+along*side*.78)*weight;
+	vec2 lean = (away*.58+along*side*.78)*weight+impulse*.94;
 	if (wind) {
 		float wave = seconds*1.41-dot(p,vec2(.91,.22));
 		float gust = sin(wave)+.31*sin(wave*2.15+p.y*.46+kind*.24);

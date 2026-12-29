@@ -5,6 +5,20 @@ const Atlas = preload("res://scenes/levels/forest/atlas.gd")
 const SCENE = preload("res://scenes/levels/forest/forest.tscn")
 
 
+func test_only_recent_contacts_are_kept_and_expire_together() -> void:
+	var layer: Layer = SCENE.instantiate()
+	layer.populate = false
+	add_child_autofree(layer)
+	for i: int in Layer.IMPACT_LIMIT+1:
+		layer._impact(Vector3(i,0.,1.),Vector2.RIGHT,1.)
+	assert_eq(layer._impacts.size(),Layer.IMPACT_LIMIT)
+	assert_eq(layer._impacts[0].x,1.)
+	layer._advance_impacts(1.)
+	assert_true(layer._impacts.is_empty())
+	assert_true(layer._directions.is_empty())
+	assert_eq(layer.inks[0].get_shader_parameter("impact_count"),0)
+
+
 func test_layout_uses_forest_and_keeps_clearing_open() -> void:
 	var layout: Array = JSON.parse_string(FileAccess.get_file_as_string(Layer.LAYOUT))
 	var ground: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://docs/art/ground/ground_layout.json"))

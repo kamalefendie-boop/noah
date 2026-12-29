@@ -1,3 +1,4 @@
+#include "plant_contact.gdshaderinc"
 uniform sampler2D sheet : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 tint = vec3(1.);
 uniform bool has_sight = false;
@@ -56,14 +57,7 @@ void vertex() {
 	if (fall_pressure > 0. || body_count > 0 || bush_view > 0. || (frond && INSTANCE_CUSTOM.z > 0.)) {
 		vec3 point = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 		vec2 pos = point.xz;
-		float dist = min(body_distance(pos,fall_base,fall_hips),body_distance(pos,fall_hips,fall_head));
-		float press = fall_pressure*(1.-smoothstep(.59,1.42,dist));
-		for (int i=0;i<body_count;i++) {
-			vec4 axis = body_axes[i];
-			vec4 tip = body_tips[i];
-			float d = min(body_distance(pos,axis.xy,axis.zw),body_distance(pos,axis.zw,tip.xy));
-			press = max(press,tip.z*(1.-smoothstep(.59,1.42,d)));
-		}
+		float press = fallen_bend(pos,vec2(.59,1.42)).z;
 		// Взгляд из укрытия открывает видимые клетки даже на пустой тропе.
 		// Исключаем центр куста под Ноем и сохраняем листву за спиной.
 		if (bush_view > 0. && has_sight && figure_count > 0) {
@@ -92,6 +86,34 @@ void vertex() {
 		}
 		VERTEX.y = mix(VERTEX.y,frond ? .028+.025*VERTEX.y : .022+.055*VERTEX.y,press);
 		flex *= 1.-press;
+	}
+	if (impact_count>0 && flex>0.) {
+		vec2 impulse = impact_bend((MODEL_MATRIX*vec4(VERTEX,1.)).xz);
+		float give = clamp(flex*72.,0.,1.);
+		VERTEX.xz += (transpose(mat3(MODEL_MATRIX))*vec3(impulse.x,0.,impulse.y)).xz*give*.32;
+		VERTEX.y *= 1.-.27*give*length(impulse);
+	}
+#else
+	// UV2.y исключает валежник и голый ствол, вес на оси ствола нулевой.
+	if (UV2.y>0.) {
+		vec3 point = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+		float branch = UV2.y*smoothstep(.12,.78,length(VERTEX.xz))*(1.-smoothstep(1.58,2.36,point.y));
+		if (branch>0.) {
+			vec2 push = vec2(0.);
+			float touch = 0.;
+			for (int i=0; i<figure_count; i++) {
+				vec2 d = point.xz-figures[i];
+				float strength = 1.-smoothstep(.10,.82,length(d));
+				if (strength>touch) {
+					push = d/max(.22,length(d))*strength;
+					touch = strength;
+				}
+			}
+			float load = fallen_bend(point.xz,vec2(.25,.86)).z*(1.-smoothstep(.3,1.05,point.y));
+			vec2 force = push*.30+impact_bend(point.xz)*.38;
+			VERTEX.xz += branch*(transpose(mat3(MODEL_MATRIX))*vec3(force.x,0.,force.y)).xz;
+			VERTEX.y -= branch*min(max(0.,VERTEX.y-.035),.13*touch+.36*load+.23*length(force));
+		}
 	}
 #endif
 	vec3 sway = vec3(squall.x,0.,squall.y) * flex * (4.6 + 1.2*gust);
