@@ -448,10 +448,20 @@
         "core/run_state.gd",
         "tests/test_srok_chase.gd",
         "scenes/vis_eye.gd",
-        "tests/test_exploration.gd"
+        "tests/test_exploration.gd",
+        "scenes/foreseen.gdshader",
+        "scenes/foreseen.gdshader.uid",
+        "scenes/duel_focus.gdshader",
+        "scenes/duel_focus.gdshader.uid",
+        "scenes/foresight.gd",
+        "scenes/foresight.gd.uid",
+        "scenes/strike_print.gd",
+        "scenes/strike_print.gd.uid",
+        "tests/test_foresight.gd",
+        "tests/test_foresight.gd.uid"
       ],
       "note": "81f1b881. Слои и обе развязки налёта. Полный GUT и Actions. Пакет Windows 41d10f78.",
-      "updated": "2026-12-29T21:48:31+00:00",
+      "updated": "2026-12-29T21:52:33+00:00",
       "slot": true,
       "pr": 729
     }
