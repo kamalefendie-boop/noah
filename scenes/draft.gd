@@ -2,6 +2,8 @@ extends Node
 ## Запуск пробы — арки в работе (data/arcs.json → drafts; #566): godot --path . scenes/draft.tscn.
 ## Обычная игра её не видит: свои файлы сохранения, памяти дара и снимков.
 static var requested := false
+const SAVE_PATH := "user://draft.json"
+const GIFT_PATH := "user://draft_memory.json"
 
 
 func _ready() -> void:
@@ -27,7 +29,7 @@ static func prepare() -> bool:
 	ArcData.use_arc(str(arc["id"]))
 	Snapshots.cache_dir = "user://draft_snapshots/"
 	Snapshots.clear()
-	Outcomes.reset("user://draft_memory.json")
-	LoopManager.reset("user://draft.json")
+	Outcomes.reset(GIFT_PATH)
+	LoopManager.reset(SAVE_PATH)
 	World.load_arc()
 	return true

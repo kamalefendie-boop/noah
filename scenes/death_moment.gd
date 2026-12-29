@@ -25,7 +25,8 @@ static func moment_at(death: Dictionary) -> float:
 
 ## Кадр сразу после удара. Записи с временем нет или крови нет — последний кадр, как раньше.
 static func frame_of(death: Dictionary) -> String:
-	var frames: Array = death.get("frames", [])
+	var frames: Array = (death.get("frames", []) as Array).filter(
+			func(p: Variant) -> bool: return DeathShow.profile_frame(str(p)))
 	if frames.is_empty():
 		return ""
 	var best: String = str(frames[-1])

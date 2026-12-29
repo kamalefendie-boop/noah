@@ -98,6 +98,18 @@ func test_leaving_returns_the_players_files() -> void:
 	assert_false(Combat.no_quiet)
 
 
+func test_leave_arena_keeps_the_draft_profile() -> void:
+	var save := LoopManager.save_path
+	var gift := Outcomes.gift_path
+	LoopManager.save_path = "user://draft.json"
+	ArenaSession.enter(TestKit.run_path("arena/"))
+	ArenaSession.leave()
+	assert_eq(LoopManager.save_path, "user://draft.json")
+	assert_eq(Outcomes.gift_path, "user://draft_memory.json")
+	LoopManager.reset(save)
+	Outcomes.reset(gift)
+
+
 func test_the_list_fits_the_smallest_window() -> void:
 	var menu: ArenaMenu = ArenaMenu.new()
 	add_child_autofree(menu)
