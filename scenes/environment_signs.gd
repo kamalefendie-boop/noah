@@ -2,6 +2,7 @@ extends Node
 ## Показывает только наблюдаемые изменения. Цель наведения и её материал остаются у WorldView.
 const Props = preload("res://scenes/levels/camp_utensils.gd")
 const Painted = preload("res://scenes/levels/camp_objects.gd")
+const CaskFall = preload("res://wash/cask_fall.gd")
 const SPEAR: PackedScene = preload("res://assets/weapons/spear.glb")
 ## Что меняется → событие звука (data/sounds.json).
 const EVENTS: Dictionary[String, String] = {"butt": "pour_water", "cask": "empty_cask", "pots": "pots_fall",
@@ -92,8 +93,19 @@ func _sync(feedback: bool) -> void:
 		model.name = "State"
 		model.position.y = -.45
 		body.add_child(model)
-		_build(model, kind, state, body.get_node_or_null("Appearance"))
-		if feedback and _shown.has(id) and kind != "lance" and body.is_visible_in_tree():
+		var live := feedback and _shown.has(id) and body.is_visible_in_tree()
+		var original := body.get_node_or_null("Appearance") as Node3D
+		if kind == "cask":
+			var cask := _painted(model, original, "wine_cask")
+			cask.show_full(state != "empty")
+			var view := get_parent() as WorldView
+			if state == "empty" and view != null and view.wash != null:
+				var fall := CaskFall.new()
+				model.add_child(fall)
+				fall.setup(cask, view.wash, Actions.object_cells[id], live)
+		else:
+			_build(model, kind, state, original)
+		if live and kind != "lance":
 			_respond(model, kind, state)
 		_shown[id] = state
 
@@ -114,8 +126,6 @@ func _build(model: Props, kind: String, state: String, original: Node3D) -> void
 			model._put(model, "flap_closed" if state == "closed" else "flap_open")
 		"butt":
 			_painted(model, original, "water_butt").show_low(state == "empty")
-		"cask":
-			_painted(model, original, "wine_cask").show_full(state != "empty")
 		"lance":
 			if original == null:
 				var spear: Node3D = SPEAR.instantiate()

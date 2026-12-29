@@ -24,7 +24,7 @@ const TIPPED := Transform3D(Basis(Vector3.BACK, 1.28), Vector3(.10, .27, 0))
 const ON_SIDE := Transform3D(Basis(Vector3.FORWARD, PI / 2.), Vector3(-.47, .395, 0.))
 const TAR := Color("0b090a")
 const WINE := Color("76162a")
-const OIL := Color("a46a17")
+const OIL := Color("916324")
 var fill: MeshInstance3D
 var _cask: MeshInstance3D
 var _parts: Dictionary[StringName, MeshInstance3D] = {}
@@ -65,7 +65,14 @@ func show_full(full: bool) -> void:
 	if fill != null:
 		fill.visible = full
 	if _cask != null:
+		fill.transform = Transform3D.IDENTITY
 		_cask.transform = Transform3D.IDENTITY if full else ON_SIDE
+
+
+func pose_cask(pose: Transform3D, pouring: bool) -> void:
+	_cask.transform = pose
+	fill.visible = pouring
+	fill.transform = pose if pouring else Transform3D.IDENTITY
 
 
 ## Воды на донышке: гладь уходит вниз, к сужению клёпок.

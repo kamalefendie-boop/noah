@@ -5,11 +5,18 @@ uniform vec4 pigment : source_color;
 uniform vec4 edges;   // мокрые соседи по −X, +X, −Z, +Z
 uniform vec4 corners; // диагонали в порядке чтения
 varying vec2 ground;
+uniform vec2 seat = vec2(-100.);
+uniform vec2 mouth = vec2(-100.);
+uniform float front = 1.;
 varying vec2 cell;
+varying vec2 center;
+varying float side;
 
 void vertex() {
 	ground = (MODEL_MATRIX * vec4(VERTEX, 1.)).xz;
-	cell = sign(VERTEX.xz) * .5;
+	center = MODEL_MATRIX[3].xz;
+	side = abs(VERTEX.x) * 2.;
+	cell = VERTEX.xz / side;
 }
 
 float grain(vec2 p) {
@@ -25,30 +32,58 @@ float wash(vec2 p) {
 		mix(grain(i+vec2(0,1)),grain(i+vec2(1)),t.x),t.y);
 }
 
+// Мягкое объединение круглых пятен с разной толщиной на каждом участке.
+// Приближение к краю соседней мокрой клетки не меняет форму берега.
+float lobe(vec2 p, vec2 offset, float active_cell) {
+	vec2 world = center + offset * side;
+	float under = 1.-step(.02,distance(world,seat));
+	vec2 drift = vec2(grain(world+3.2),grain(world-7.1))-.5;
+	float r = mix(.44+.055*grain(world+1.7),.52,under);
+	float d = length(p - offset - drift*.10);
+	float w = max(0.,1.-d/(r*1.94));
+	return max(under,active_cell)*w*w;
+}
+
 void fragment() {
-	// Расстояние до сухой земли. На стыках мокрых клеток рисунок непрерывен.
-	vec2 q = step(vec2(0.),cell);
-	vec2 joined = mix(edges.xz,edges.yw,q);
-	float diagonal = mix(mix(corners.x,corners.y,q.x),mix(corners.z,corners.w,q.x),q.y);
-	vec2 d = .5 - abs(cell);
-	float bank = .46 - length(max(.46 - d - joined,vec2(0.)));
-	bank = min(bank,length(d) + diagonal);
-	float curl = wash(ground * 4.7);
-	float grit = wash(ground * 18.);
-	float dist = bank - .19 + .32*(curl-.5) + .10*(grit-.5);
-	// Мелкие брызги остаются со стороны скользкой клетки.
-	float bead = .35 * (grit-.79) - .42*abs(dist+.085);
-	dist = min(bank-.015,max(dist,bead));
-	float aa = max(.006,fwidth(dist)*.65);
+	float broad = wash(ground * 3.1);
+	float curl = wash(ground * 7.3);
+	float grit = wash(ground * 19.);
+	vec2 p = cell + .15*(vec2(broad,curl)-.5);
+	float fill = lobe(p,vec2(0),1.);
+	fill += lobe(p,vec2(-1,0),edges.x) + lobe(p,vec2(1,0),edges.y);
+	fill += lobe(p,vec2(0,-1),edges.z) + lobe(p,vec2(0,1),edges.w);
+	fill += lobe(p,vec2(-1,-1),corners.x) + lobe(p,vec2(1,-1),corners.y);
+	fill += lobe(p,vec2(-1,1),corners.z) + lobe(p,vec2(1,1),corners.w);
+	float dist = fill-.22 + .16*(broad-.5) + .14*(curl-.5) + .08*(grit-.5);
+	// Подтёк у самого горла. Разлив идёт от него к краям, оставляя капли.
+	float travel = distance(ground,mouth);
+	dist = max(dist, .21-travel+.09*(curl-.5));
+	float bead = .29*(grit-.82) - .44*abs(dist+.10);
+	dist = max(dist,bead);
+	// Не обрезаем мокрые края по прямой границе сухой соседней клетки.
+	vec2 sign_cell = sign(cell);
+	vec2 joined = mix(edges.xz,edges.yw,step(vec2(0.),cell));
+	joined.x = max(joined.x,1.-step(.02,distance(center+vec2(sign_cell.x,0.)*side,seat)));
+	joined.y = max(joined.y,1.-step(.02,distance(center+vec2(0.,sign_cell.y)*side,seat)));
+	vec2 bound = .49 - abs(cell) + joined;
+	float limit = .46 - length(max(.46 - bound,vec2(0.)));
+	dist = min(dist,limit - .11*(1.-broad) - .06*grit);
+	if (front < 1.) {
+		dist = min(dist, front*2.85 - travel - .05 + .12*(curl-.5));
+	}
+	float aa = clamp(fwidth(dist)*.65,.005,.038);
 	float pool = smoothstep(-aa,aa,dist);
-	// Разбитый светлый блик вдоль тёмного края и короткие штрихи на глади.
 	vec2 axis = vec2(ground.x-ground.y,ground.x+ground.y);
-	float stroke = wash(axis*vec2(4.,36.) + curl*2.);
-	float lip = 1.-smoothstep(.004,.008+aa,abs(dist-.038));
-	float glint = lip * smoothstep(.27,.69,curl+.32*(grit-.5));
-	float dash = smoothstep(.72,.92,stroke) * smoothstep(.36,.78,curl);
-	vec3 ink = mix(vec3(.003,.002,.002),pigment.rgb,smoothstep(.01,.065,dist));
-	ink *= .66+.45*curl+.22*stroke;
-	ALBEDO = ink + vec3(.82,.68,.41)*(glint*.90+dash*.68);
-	ALPHA = pool * mix(.97,.75,smoothstep(.05,.29,dist));
+	float gleam = wash(axis*vec2(2.7,8.) + vec2(curl, broad)*1.42);
+	float lip = 1.-smoothstep(.004,.011+aa,abs(dist-.032));
+	float glint = lip * smoothstep(.18,.72,gleam+.32*(grit-.5));
+	float wave = sin(37.*travel-18.*front+3.*broad);
+	float ripple = smoothstep(.70,1.,wave)*(1.-front)*smoothstep(.0,.16,front);
+	float sky = smoothstep(.61,.95,gleam+.12*(broad-.5));
+	float dash = smoothstep(.71,.90,wash(axis*vec2(5.,30.)+broad*4.)) * sky;
+	vec3 ink = mix(vec3(.003,.002,.002),pigment.rgb,smoothstep(.008,.068,dist));
+	ink *= .41+.72*broad+.43*curl;
+	vec3 light = vec3(.88,.72,.49)*(glint*.93 + dash*.65 + ripple*.25);
+	ALBEDO = ink + light + vec3(.225,.20,.16)*sky*sky;
+	ALPHA = pool * mix(.94,.76,smoothstep(.05,.25,dist));
 }
