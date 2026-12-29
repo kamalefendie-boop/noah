@@ -111,7 +111,7 @@
       "after": [],
       "manual": false,
       "state": "active",
-      "owner": "codex-acec9c4146206888",
+      "owner": "codex-b8aeec422a390123",
       "areas": [
         "intaglio/goblin_chief.res",
         "tests/test_chief_look.gd",
@@ -127,8 +127,8 @@
         "tests/test_motion_transitions.gd",
         "scenes/noah_figure.gd"
       ],
-      "note": "Локальный main 25b2da55, GUT 2498/2498, 7 ударов совпали. Общие пути свободны. Без публикации.",
-      "updated": "2026-12-27T04:29:19+00:00"
+      "note": "2eb24f81, 196 тестов. look500/assist/NO-500-Public.patch на 3cec75de. Маска только локально.",
+      "updated": "2026-12-29T20:46:20+00:00"
     },
     "NO-516": {
       "title": "Интерфейс: единый материал журнала, рамка места, кнопки (Codex)",
