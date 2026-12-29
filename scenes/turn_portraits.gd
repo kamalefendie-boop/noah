@@ -3,6 +3,7 @@ extends HFlowContainer
 ## очередь текущего круга (дальше круга она не известна — в начале круга считается заново).
 ## Если Ноя нет в окне — его портрет справа с плашкой «через N» или «след. круг».
 ## Порядок и пропуск выбывших определяет Combat; здесь только показ.
+const Preparation = preload("res://scenes/portrait_parts/prepare.gd")
 const Print = preload("res://scenes/engraving.gd")
 const WoundMarks = preload("res://scenes/figure_labels.gd").WoundMarks
 
@@ -24,6 +25,21 @@ class Fighter extends PanelContainer:
 	var _individual: String = ""
 	var _given: String = ""
 	var _game: int = -1
+	var _preparation: Preparation
+	var _pending: String = ""
+	var _pending_seed: int = 0
+
+	func prepare_with(loader: Preparation) -> void:
+		_preparation = loader
+		loader.finished.connect(_finished)
+
+	func _finished(key: String, texture: Texture2D) -> void:
+		if key != _pending or _pending_seed != Head.playthrough_seed:
+			return
+		_pending = ""
+		face.texture = texture if texture != null else Portraits.texture(key.get_slice("/", 0), "calm")
+		face.visible = face.texture != null
+		title.visible = not face.visible
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(WIDTH, 72)
@@ -80,7 +96,7 @@ class Fighter extends PanelContainer:
 					_individual = ""
 					_given = ""
 					if _game != 0 and PortraitIdentity.numbered(unit) and PortraitIdentity.catalog().rigs.has(_model):
-						var group: String = ArcData.arc_id() + "/combat/" + battle + "/"
+						var group := Preparation.combat_group(battle)
 						_individual = group + uid
 						_given = PortraitIdentity.unit_name(_individual, group, WorldState.combat, Combat.combats.get(battle, {}))
 				who = _model
@@ -94,16 +110,26 @@ class Fighter extends PanelContainer:
 		var key: String = "%s/%s/%s/%d" % [who, expression, individual, Head.playthrough_seed]
 		if key != _portrait:
 			_portrait = key
-			face.texture = PortraitParts.texture(who, individual) if individual != "" else null
-			if face.texture == null and who != "":
-				face.texture = Portraits.texture(who, expression)
+			_pending = ""
+			var model := who if individual != "" else Portraits.generated_model(who)
+			if _preparation != null and model != "":
+				var person := individual if individual != "" else PortraitIdentity.key_for(who)
+				face.texture = _preparation.request(model, person, true)
+				if face.texture == null:
+					# Бой начался при загрузке. До готовности рисунка видна подпись этого бойца.
+					_pending = model + "/" + person
+					_pending_seed = Head.playthrough_seed
+			else:
+				face.texture = PortraitParts.texture(who, individual) if individual != "" else null
+				if face.texture == null and who != "":
+					face.texture = Portraits.texture(who, expression)
 			face.visible = face.texture != null
 			title.visible = not face.visible
 		if title.text != fighter_name:
 			title.text = fighter_name
 			var font: Font = title.get_theme_font("font")
 			var width: float = font.get_string_size(fighter_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-			title.custom_minimum_size.x = minf(176, ceilf(width) + 16)
+			title.custom_minimum_size.x = minf(176, ceilf(width) + 16) if _pending.is_empty() else 0.0
 		var side: String = str(entry["side"])
 		var state: String = str(entry["state"])
 		if side != _side or state != _state:
@@ -177,6 +203,7 @@ var _shift: int = 0
 var _now_key: String = ""
 var _acting: String = ""
 var _fight: String = ""
+var _preparation := Preparation.new()
 
 
 func _init() -> void:
@@ -185,9 +212,11 @@ func _init() -> void:
 	add_theme_constant_override("h_separation", 10)
 	_left.pressed.connect(scroll.bind(-1))
 	_right.pressed.connect(scroll.bind(1))
+	add_child(_preparation)
 	add_child(_left)
 	for k: int in range(WINDOW):
 		var fighter: Fighter = Fighter.new()
+		fighter.prepare_with(_preparation)
 		fighter.gui_input.connect(_wheel)
 		fighter.visible = false
 		add_child(fighter)

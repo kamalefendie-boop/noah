@@ -169,3 +169,82 @@ func test_no_cut_off_whiskers() -> void:
 		var pos: Vector2i = Vector2i(i % 5, floori(float(i) / 5)) * side
 		var natural: Image = PortraitParts._sheet("beard").get_region(Rect2i(pos, Vector2i(side, side)))
 		assert_eq(natural.get_used_rect().size, Vector2i.ZERO)
+
+
+const PreparedTurns = preload("res://scenes/turn_portraits.gd")
+
+
+func _wait_portraits(strip: PreparedTurns) -> void:
+	var until := Time.get_ticks_msec() + 10000
+	while strip._preparation.is_processing() and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	assert_false(strip._preparation.is_processing(), "Фоновая сборка должна завершиться")
+
+
+func test_prepared_roster_reuses_original_pixels_and_active_seed() -> void:
+	Head.playthrough_seed = 17913
+	var unit := {"id":"a","kind":"human","name":"Латник 1","armor":"plate","wounds":0,"wounds_max":2}
+	Combat.combats["prepared"] = {"units":[unit]}
+	var before := WorldState.fingerprint()
+	var strip := PreparedTurns.new()
+	add_child_autofree(strip)
+	await _wait_portraits(strip)
+	Combat.combats.erase("prepared")
+	assert_eq(WorldState.fingerprint(), before)
+	var key := ArcData.arc_id() + "/combat/prepared/a"
+	var cached := PortraitParts.cached("knight/" + key)
+	assert_not_null(cached, "Портрет нужен ещё до открытия полосы")
+	if cached != null:
+		var expected := PortraitParts.compose("knight", PortraitIdentity.recipe(key, 17913))
+		expected.generate_mipmaps()
+		assert_true(cached.get_image().get_data() == expected.get_data())
+	var patrol := PortraitParts.cached("knight/" + PortraitIdentity.key_for("patrol_2"))
+	assert_not_null(patrol)
+	assert_eq(patrol, Portraits.texture("patrol_2", "calm"))
+	assert_eq(Portraits.texture("yon", "angry").resource_path, "res://art/portraits/yon/angry.png")
+
+
+func test_cold_turn_slot_never_receives_another_fighters_texture() -> void:
+	Head.playthrough_seed = 17914
+	var unit := {"kind":"human","name":"Латник 1","armor":"plate","wounds":0,"wounds_max":2}
+	WorldState.combat = {"id":"late","units":{"a":unit,"b":unit.duplicate()}}
+	WorldState.combat.units.b.name = "Латник 2"
+	var strip := PreparedTurns.new()
+	add_child_autofree(strip)
+	var entry := {"uid":"a","name":"Латник 1","side":"ours","state":"next"}
+	strip.refresh([entry])
+	var slot := strip.slot(0)
+	assert_null(slot.face.texture)
+	assert_true(slot.title.visible)
+	var first := slot.title.text
+	entry.uid = "b"
+	entry.name = "Латник 2"
+	strip.refresh([entry])
+	assert_ne(slot.title.text, first)
+	var second := slot.title.text
+	await _wait_portraits(strip)
+	var key := ArcData.arc_id() + "/combat/late/"
+	assert_true(slot.face.visible)
+	assert_false(slot.title.visible)
+	assert_eq(slot.title.text, second)
+	assert_eq(slot.face.texture, PortraitParts.cached("knight/" + key + "b"))
+	assert_ne(slot.face.texture, PortraitParts.cached("knight/" + key + "a"))
+	WorldState.combat = {}
+
+
+func test_new_game_during_preparation_discards_old_worker_result() -> void:
+	Head.playthrough_seed = 17915
+	var strip := PreparedTurns.new()
+	add_child_autofree(strip)
+	var loader := strip._preparation
+	loader.request("knight", "old_only", true)
+	var until := Time.get_ticks_msec() + 10000
+	while loader._active.is_empty() and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	assert_eq(loader._active, "knight/old_only")
+	Head.playthrough_seed = 17916
+	loader._prepare()
+	loader.request("knight", "new_only", true)
+	await _wait_portraits(strip)
+	assert_null(PortraitParts.cached("knight/old_only"))
+	assert_not_null(PortraitParts.cached("knight/new_only"))

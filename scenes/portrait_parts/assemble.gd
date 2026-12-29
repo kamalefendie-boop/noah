@@ -1,6 +1,7 @@
 class_name PortraitParts
 extends RefCounted
 ## Сборка готовых слоёв на CPU. Вход — рецепт из индексов, выход — обычный портрет 480×600.
+const LIMIT: int = 64
 const ROOT: String = "res://art/portraits/parts/"
 const ORDER: Array[String] = ["face", "age", "mark", "scar", "brow", "hair", "beard", "nose"]
 static var _sheets: Dictionary = {}
@@ -8,14 +9,15 @@ static var _cache: Dictionary = {}
 static var _seed: int = -1
 
 
-static func _sheet(part: String) -> Image:
-	if not _sheets.has(part):
-		var path: String = ROOT + part + ".png"
-		if part.begins_with("original/"):
-			path = "res://art/portraits/%s/calm.png" % part.get_file()
-		if not ResourceLoader.exists(path):
-			return null
-		var img: Image = (load(path) as Texture2D).get_image()
+static func sheet_path(part: String) -> String:
+	if part.begins_with("original/"):
+		return "res://art/portraits/%s/calm.png" % part.get_file()
+	return ROOT + part + ".png"
+
+
+static func read_sheet(part: String, tex: Texture2D) -> Image:
+	if not _sheets.has(part) and tex != null:
+		var img: Image = tex.get_image()
 		if img == null:
 			return null
 		if img.is_compressed():
@@ -23,31 +25,75 @@ static func _sheet(part: String) -> Image:
 		img.clear_mipmaps()
 		img.convert(Image.FORMAT_RGBA8)
 		_sheets[part] = img
-	return _sheets[part]
+	return _sheets.get(part)
+
+
+static func _sheet(part: String) -> Image:
+	if _sheets.has(part):
+		return _sheets[part]
+	var path := sheet_path(part)
+	return read_sheet(part, load(path) as Texture2D) if ResourceLoader.exists(path) else null
+
+
+static func cached(key: String) -> Texture2D:
+	if _seed != Head.playthrough_seed:
+		_seed = Head.playthrough_seed
+		_cache.clear()
+	return _cache.get(key)
+
+
+static func publish(key: String, image: Image) -> Texture2D:
+	# За время подготовки то же лицо мог открыть журнал.
+	var ready := cached(key)
+	if ready != null or image == null:
+		return ready
+	if _cache.size() >= LIMIT:
+		_cache.erase(_cache.keys()[0])
+	_cache[key] = ImageTexture.create_from_image(image)
+	return _cache[key]
 
 
 static func texture(model: String, person: String) -> Texture2D:
 	if not PortraitIdentity.catalog().rigs.has(model) or person.is_empty():
 		return null
-	if _seed != Head.playthrough_seed:
-		_seed = Head.playthrough_seed
-		_cache.clear()
-	var key: String = model + "/" + person
-	if not _cache.has(key):
-		var result: Image = compose(model, PortraitIdentity.recipe(person, _seed))
-		if result == null:
-			return null
+	var key := model + "/" + person
+	var ready := cached(key)
+	if ready != null:
+		return ready
+	var result := compose(model, PortraitIdentity.recipe(person, _seed))
+	if result != null:
 		result.generate_mipmaps()
-		if _cache.size() >= 64:
-			_cache.erase(_cache.keys()[0])
-		_cache[key] = ImageTexture.create_from_image(result)
-	return _cache[key]
+	return publish(key, result)
+
+
+static func layers(model: String, choice: Dictionary) -> Array[String]:
+	var required: Array[String] = ["original/" + model, model]
+	for part: String in ORDER:
+		if choice[part] >= 0:
+			required.append(part)
+			if part in ["beard", "hair"]:
+				required.append(part + "_tone")
+	return required
 
 
 static func compose(model: String, choice: Dictionary) -> Image:
-	var book: Dictionary = PortraitIdentity.catalog()
-	if not book.rigs.has(model) or _sheet("original/" + model) == null or _sheet(model) == null:
+	var book := PortraitIdentity.catalog()
+	if not book.rigs.has(model):
 		return null
+	for part: String in layers(model, choice):
+		if _sheet(part) == null:
+			return null
+	return _compose(model, choice, book, _sheets)
+
+
+static func render(model: String, choice: Dictionary, book: Dictionary, sheets: Dictionary) -> Image:
+	var image := _compose(model, choice, book, sheets)
+	image.generate_mipmaps()
+	return image
+
+
+## Только переданные данные. Исходные листы доступны лишь для чтения.
+static func _compose(model: String, choice: Dictionary, book: Dictionary, sheets: Dictionary) -> Image:
 	var sz: int = int(book["size"])
 	var face: Image = Image.create_empty(sz, sz, false, Image.FORMAT_RGBA8)
 	var parts: Dictionary = book.parts
@@ -58,15 +104,11 @@ static func compose(model: String, choice: Dictionary) -> Image:
 		var i: int = int(choice[part])
 		if i < 0:
 			continue
-		var sheet: Image = _sheet(part)
-		if sheet == null:
-			return null
+		var sheet: Image = sheets[part]
 		var cols: int = floori(float(sheet.get_width()) / sz)
 		var rect: Rect2i = Rect2i(i % cols * sz, floori(float(i) / cols) * sz, sz, sz)
 		if part in ["beard", "hair"]:
-			var tone: Image = _sheet(part + "_tone")
-			if tone == null:
-				return null
+			var tone: Image = sheets[part + "_tone"]
 			var layer: Image = sheet.get_region(rect)
 			_pigment(layer, tone.get_region(rect), dye)
 			var shift: Array = geom.get(part + "_offset", [0, 0])
@@ -78,8 +120,8 @@ static func compose(model: String, choice: Dictionary) -> Image:
 			face.blend_rect(sheet, rect, Vector2i.ZERO)
 	var rig: Array = book.rigs[model]
 	var shape: Array = parts.face[choice.face]
-	var original: Image = _sheet("original/" + model)
-	var mask: Image = _sheet(model)
+	var original: Image = sheets["original/" + model]
+	var mask: Image = sheets[model]
 	var canvas: Image = original.duplicate()
 	var size_px: Vector2i = Vector2i(int(rig[2]), int(rig[3]))
 	face.resize(size_px.x, size_px.y, Image.INTERPOLATE_LANCZOS)
