@@ -408,10 +408,13 @@
         "tests/test_impressions.gd",
         "tests/test_impressions.gd.uid",
         "wash/aftermath.gd",
-        "wash/aftermath.gd.uid"
+        "wash/aftermath.gd.uid",
+        "scenes/draft.gd",
+        "tools/windows/check.gd",
+        "tools/windows/readme.md"
       ],
       "note": "",
-      "updated": "2026-12-29T20:45:45+00:00"
+      "updated": "2026-12-29T20:47:32+00:00"
     }
   }
 }
