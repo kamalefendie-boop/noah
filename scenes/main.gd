@@ -85,7 +85,7 @@ var _cursor_note: Label
 ## Только интерфейс: мир узнаёт о броске одной командой action:b:stone:x;y.
 var aiming: bool = false
 ## Щелчок, который ждёт конца показа, и ответ на щелчок (#511).
-var _intent: CombatIntent = CombatIntent.new()
+var _intent: CombatIntent
 ## Идёт показ действия самого Ноя (не чужого хода): пробел тогда — «дальше конец хода».
 var _own_show: bool = false
 ## Когда пробелом ускоряли показ: сразу после него пробел ход не кончает.
@@ -134,6 +134,23 @@ const SHOT_SIZE: Vector2i = Vector2i(384, 216)
 func _ready() -> void:
 	# Встроенный лагерь (проверки сцен, инструменты) запускается сразу.
 	if get_tree().current_scene == self:
+		# В релизе Godot запрещает передавать путь к сцене. Пробу запускаем один раз,
+		# при возврате в меню сохраняем её профиль и показываем обычный выбор.
+		const Draft = preload("res://scenes/draft.gd")
+		if LoopManager.save_path == LoopManager.DEFAULT_SAVE_PATH and (Draft.requested or OS.get_cmdline_user_args().has("--draft")):
+			Draft.requested = false
+			if not Draft.prepare():
+				_show_start()
+				return
+			if LoopManager.has_save_files() and not LoopManager.try_continue():
+				# Не перезаписываем повреждённое прохождение без выбора игрока.
+				_show_start()
+				return
+			_prepare_scene()
+			if not LoopManager.booted:
+				LoopManager.boot_new()
+			_start_play()
+			return
 		# Старые сохранения содержат клетки прежней сетки. Оставляем их для старой сборки.
 		if LoopManager.save_path == LoopManager.DEFAULT_SAVE_PATH and ArcData.map().get("painted_camp", false):
 			LoopManager.save_path = "user://painted_camp_save.json"
@@ -1012,6 +1029,7 @@ func _setup_labels() -> Array[CanvasLayer]:
 	layer.add_child(_log)
 	_combat_hud = ActionPreview.new()
 	layer.add_child(_combat_hud)
+	_intent = CombatIntent.new()
 	layer.add_child(_intent)
 	_combat_hud.view = _view
 	_intent.view = _view
