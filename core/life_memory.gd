@@ -70,7 +70,7 @@ static func _can_record() -> bool:
 static func _impression(page: Dictionary) -> void:
 	Head.ink.sketch = page
 	Head.dirty = true
-	if not Replay.active:
+	if not RunState.replaying:
 		Head.sketch_added.emit()
 
 
@@ -218,7 +218,7 @@ static func _survey(pos: Vector2i) -> void:
 
 
 static func editable() -> bool:
-	return not Head.ink.is_empty() and not RunState.simulating and not RunState.building and not Replay.active \
+	return not Head.ink.is_empty() and not RunState.simulating and not RunState.building and not RunState.replaying \
 			and WorldState.combat.is_empty() and WorldState.quiet_combat.is_empty()
 
 

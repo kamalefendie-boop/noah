@@ -7,6 +7,8 @@ extends RefCounted
 static var building: bool = false
 ## Идёт расчёт срыва (Development): смерти внутри него не запускают ни срыв, ни сохранение.
 static var simulating: bool = false
+## Команды вводятся из записи жизни. Повтор управляет флагом, системы только читают.
+static var replaying: bool = false
 ## Проверка «мир без Ноя» (NoNoahRun, #303): Ноя никто не видит и не слышит, его нет на месте, убить
 ## его нельзя (смерть только считается в no_noah_deaths), заметность — ноль. Только тесты и бот.
 static var no_noah: bool = false

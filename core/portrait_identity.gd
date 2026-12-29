@@ -30,7 +30,7 @@ static func recipe(person: String, playthrough: int) -> Dictionary:
 
 
 static func eligible(person: Dictionary) -> bool:
-	return str(person.get("nameless", "")) != "" and not person.has("portrait") and not bool(person.get("woman", false))
+	return ArcData.needs_given_name(person)
 
 
 ## Только номерные подписи людей без сюжетного кода. Имена и уникальные подписи остаются авторскими.
@@ -43,7 +43,7 @@ static func numbered(unit: Dictionary) -> bool:
 
 
 static func key_for(code: String) -> String:
-	return ArcData.arc_id() + "/npc/" + code
+	return ArcData.npc_key(code)
 
 
 static func given_name(person: String, group: String, ids: Array[String]) -> String:
@@ -54,15 +54,7 @@ static func given_name(person: String, group: String, ids: Array[String]) -> Str
 	ids.sort()
 	var key: String = group + ":" + JSON.stringify(ids)
 	if not _groups.has(key):
-		var pool: Array = catalog().names.duplicate()
-		for nd: Dictionary in ArcData.npcs().values():
-			pool.erase(str(nd.get("name", "")))
-		var roster: Dictionary = {}
-		for uid: String in ids:
-			if pool.is_empty():
-				break
-			roster[uid] = pool.pop_at(_index("%d/%s/name" % [_seed, uid], pool.size()))
-		_groups[key] = roster
+		_groups[key] = ArcData.given_names(ids)
 	return str(_groups[key].get(person, ""))
 
 
@@ -78,14 +70,3 @@ static func unit_name(person: String, group: String, battle: Dictionary, definit
 			if numbered(battle.units[uid]):
 				ids.append(group + uid)
 	return given_name(person, group, ids)
-
-
-static func npc_name(code: String, original: String) -> String:
-	if Head.playthrough_seed == 0 or not eligible(ArcData.npcs().get(code, {})):
-		return original
-	var ids: Array[String] = []
-	for uid: String in ArcData.npc_codes():
-		if eligible(ArcData.npcs()[uid]):
-			ids.append(key_for(uid))
-	var name: String = given_name(key_for(code), ArcData.arc_id(), ids)
-	return name if name != "" else original
