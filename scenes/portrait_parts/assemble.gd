@@ -71,6 +71,9 @@ static func compose(model: String, choice: Dictionary) -> Image:
 			_pigment(layer, tone.get_region(rect), dye)
 			var shift: Array = geom.get(part + "_offset", [0, 0])
 			face.blend_rect(layer, Rect2i(0, 0, sz, sz), Vector2i(int(shift[0]), int(shift[1])))
+		elif part in ["mark", "scar"]:
+			# Отметины на щеке должны остаться внутри нового контура виска.
+			face.blend_rect(sheet, rect, Vector2i(int(book.cheek_blend.mark_dx), 0))
 		else:
 			face.blend_rect(sheet, rect, Vector2i.ZERO)
 	var rig: Array = book.rigs[model]
@@ -81,25 +84,48 @@ static func compose(model: String, choice: Dictionary) -> Image:
 	var size_px: Vector2i = Vector2i(int(rig[2]), int(rig[3]))
 	face.resize(size_px.x, size_px.y, Image.INTERPOLATE_LANCZOS)
 	var offset: Vector2i = Vector2i(int(rig[0]), int(rig[1]))
-	_print_layer(canvas, face, offset, mask, geom.tone)
+	var depth: float = float(book.beard_depth[choice.beard])
+	_print_layer(canvas, face, offset, mask, geom, book.cheek_blend, depth)
 	_fit_nose(canvas, offset, size_px, book.nose_profile[choice.nose])
-	_fit_neck(canvas, mask, geom.axes, shape, float(book.beard_depth[choice.beard]), float(choice.age))
+	_fit_neck(canvas, mask, geom.axes, shape, depth, float(choice.age))
 	return canvas
 
 
 ## Интенсивность печати берём с местного рисунка. Яркость под шлемом, пятна грязи и
 ## глубина складок отличаются у каждой модели. Глаза в маске деталей прозрачны.
-static func _print_layer(canvas: Image, layer: Image, offset: Vector2i, mask: Image, tone: Array) -> void:
+static func _print_layer(canvas: Image, layer: Image, offset: Vector2i, mask: Image,
+		geom: Dictionary, edge: Dictionary, depth: float) -> void:
+	var eyes: Array = geom.eyes
+	var tone: Array = geom.tone
 	var light: Image = canvas.get_region(Rect2i(offset, layer.get_size()))
 	light.resize(16, 16, Image.INTERPOLATE_LANCZOS)
 	light.resize(layer.get_width(), layer.get_height(), Image.INTERPOLATE_BILINEAR)
+	# Висок и прядь остаются с исходного рисунка. Переход на скуле отсчитываем
+	# от ближнего глаза. Выше он уходит под шлем, ниже растворяется в бороде.
+	var eye_x: int = int(eyes[0]) - offset.x
+	var eye_y: int = int(eyes[1]) - offset.y
+	# На дальней стороне не печатаем чёрный фон детали поверх шлема.
+	var far_edge: float = float(geom.axes[2][4]) - offset.x
+	var thickness: float = smoothstep(edge.depth[0], edge.depth[1], depth)
+	var jaw_start: float = far_edge - lerpf(edge.far_inset[0], edge.far_inset[1], thickness)
+	var jaw_end: float = far_edge + float(edge.overhang)
 	for y: int in layer.get_height():
+		var row: float = float(y - eye_y)
+		var cheek: float = smoothstep(edge.brow_y[0], edge.brow_y[1], row)
+		var temple: float = eye_x - lerpf(edge.temple_inset[0], edge.temple_inset[1], cheek)
+		var temple_end: float = temple + lerpf(edge.feather[0], edge.feather[1], cheek)
+		var fade: float = 1.0 - smoothstep(edge.beard_y[0], edge.beard_y[1], row)
+		var jaw: float = smoothstep(edge.far_y[0], edge.far_y[1], row)
 		for x: int in layer.get_width():
 			var ink: Color = layer.get_pixel(x, y)
 			if ink.a < 0.01:
 				continue
 			var px: Vector2i = offset + Vector2i(x, y)
 			var a: float = mask.get_pixelv(px).r * ink.a
+			if x < temple_end and fade > 0.0:
+				a *= 1.0 - fade * (1.0 - smoothstep(temple, temple_end, x))
+			elif x > jaw_start and jaw > 0.0:
+				a *= 1.0 - jaw * smoothstep(jaw_start, jaw_end, x)
 			if a <= 0.01:
 				continue
 			var paper: Color = canvas.get_pixelv(px)

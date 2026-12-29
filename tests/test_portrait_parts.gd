@@ -133,6 +133,20 @@ func test_eyes_lips_and_neck_on_spearmen() -> void:
 		assert_eq(tone.get_pixelv(origin + Vector2i(264, 225)).r, 0.0, "губы %d" % i)
 
 
+func test_temple_keeps_the_original_strand_for_every_hairstyle() -> void:
+	var data: Dictionary = PortraitIdentity.catalog()
+	for model: String in data.rigs:
+		var original: Image = PortraitParts._sheet("original/" + model)
+		var eyes: Array = data.sculpt[model].eyes
+		var temple: Rect2i = Rect2i(int(eyes[0]) - 74, int(eyes[1]) - 8, 32, 25)
+		var expected: PackedByteArray = original.get_region(temple).get_data()
+		for hair: int in data.parts.hair.size():
+			var choice: Dictionary = PortraitIdentity.recipe("review/" + str(hair), 712)
+			choice.hair = hair
+			var face: Image = PortraitParts.compose(model, choice)
+			assert_true(face.get_region(temple).get_data() == expected, "%s / %d" % [model, hair])
+
+
 func test_neck_has_limits_for_every_jaw() -> void:
 	var data: Dictionary = PortraitIdentity.catalog()
 	for model: String in data.sculpt:
