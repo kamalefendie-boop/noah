@@ -381,7 +381,7 @@
       "issue": 728,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "tools/windows/build.py",
@@ -448,8 +448,8 @@
         "core/run_state.gd",
         "tests/test_srok_chase.gd"
       ],
-      "note": "375cf4bb. Сборка Windows, данные и тесты в одном PR. После b344c32e поменялись только упаковка Python и её инструкция. Идут полный GUT и CI.",
-      "updated": "2026-12-29T21:38:46+00:00",
+      "note": "81f1b881. Слои и обе развязки налёта. Полный GUT и Actions. Пакет Windows 41d10f78.",
+      "updated": "2026-12-29T21:41:35+00:00",
       "slot": true,
       "pr": 729
     }
