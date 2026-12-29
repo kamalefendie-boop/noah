@@ -695,7 +695,7 @@ func save_state() -> String:
 	var v: Variant = data.get("version")
 	if (v is int or v is float) and int(v) not in [7, SAVE_VERSION]:
 		return "old"
-	if _complete_save(data) or backup_only():
+	if _can_resume(data) or backup_only():
 		return "ok"  # основное негодно, резервное годно — продолжится резервное (#348)
 	return "broken"
 
@@ -712,10 +712,15 @@ func rollback_loss() -> Dictionary:
 			"step": int((point["world"] as Dictionary)["step"])}
 
 
+## В меню нельзя ради проверки переключать мир. Точку другой арки проверит загрузка.
+func _can_resume(data: Dictionary) -> bool:
+	return _complete_save(data) and (data["head"]["arc"] != ArcData.arc_id() or _valid_point(data))
+
+
 ## Основное сохранение не читается или неполное, а резервная копия годна (#348).
 func backup_only() -> bool:
-	return not _complete_save(SaveFile.read(save_path, false)) \
-			and _complete_save(SaveFile.read(save_path + ".bak", false))
+	return not _can_resume(SaveFile.read(save_path, false)) \
+			and _can_resume(SaveFile.read(save_path + ".bak", false))
 
 
 ## Перед «Новой игрой» прежнее прохождение не теряется (#348): основной файл (или резервный, если основной
