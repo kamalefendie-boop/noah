@@ -1070,8 +1070,14 @@ func _clear_aside() -> void:
 
 
 func _place_lanes() -> void:
-	motion.place()
+	_place(motion)
 	for lane: Motion in _lanes:
+		_place(lane)
+
+
+## Событие вне взгляда Ноя длится ноль: доли у него нет, 0 / 0 портило поворот фигуры (#720).
+func _place(lane: Motion) -> void:
+	if lane.duration > 0.0:
 		lane.place()
 
 
@@ -1217,7 +1223,7 @@ func _take_turn(lane: Motion, uid: String) -> Dictionary:
 ## Одни и те же метки звука и касания в бою и при последнем ударе на арене.
 func advance_contact(lane: Motion, delta: float) -> void:
 	lane.elapsed += delta * lane.rush
-	lane.place()
+	_place(lane)
 	if lane.cue >= 0.0 and lane.elapsed >= lane.cue:
 		lane.cue = -1.0
 		if is_instance_valid(lane.attacker) and lane.attacker.is_visible_in_tree():
