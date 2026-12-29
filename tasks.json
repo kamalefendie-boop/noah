@@ -432,10 +432,15 @@
         "wash/aftermath.gd.uid",
         "scenes/draft.gd",
         "tools/windows/check.gd",
-        "tools/windows/readme.md"
+        "tools/windows/readme.md",
+        "data/arc1/paths",
+        "data/arc1/snapshots",
+        "data/grey/paths",
+        "data/grey/snapshots",
+        "data/srok/snapshots"
       ],
       "note": "",
-      "updated": "2026-12-29T20:47:32+00:00"
+      "updated": "2026-12-29T20:53:39+00:00"
     }
   }
 }
