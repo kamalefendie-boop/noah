@@ -420,6 +420,27 @@ func test_patrol_sketch_uses_only_the_observed_patroller() -> void:
 	assert_eq(Book._witness("patrol","patrol_1"),"patrol_2")
 
 
+func test_people_and_sketch_show_the_same_observed_patroller() -> void:
+	Head.playthrough_seed = 4242
+	Head.faces["patrol"] = {}
+	Head.faces["yon"] = {"drinks": Faces.SEEN}
+	var page := PeoplePage.new(ThemeDB.fallback_font)
+	add_child_autofree(page)
+	for seen: String in ["patrol_2", "patrol_1", "", "yon"]:
+		Head.ink.portraits = {"patrol": seen} if seen != "" else {}
+		page.refresh()
+		var card := page.find_child("card_patrol", true, false)
+		var face := card.get_child(0).get_child(0) as TextureRect
+		if seen in ["patrol_2", "patrol_1"]:
+			assert_not_null(face)
+			if face != null:
+				assert_eq(face.texture, Portraits.texture(seen, "calm"))
+		else:
+			assert_null(face, "Без наблюдения или с чужим кодом лицо не подставляем")
+	var yon := page.find_child("card_yon", true, false)
+	assert_eq((yon.get_child(0).get_child(0) as TextureRect).texture, Portraits.texture("yon", "calm"))
+
+
 func test_only_known_clear_guesses_are_drawn() -> void:
 	var view := Book.new()
 	add_child_autofree(view)
