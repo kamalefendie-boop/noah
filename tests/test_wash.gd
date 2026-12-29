@@ -40,55 +40,6 @@ func test_fields_are_stable_separate_and_read_only() -> void:
 	assert_true(Wash.collect({}, fires, 1.04).is_empty())
 
 
-func test_spill_uses_only_slippery_cells_and_keeps_the_three_liquids_apart() -> void:
-	TestKit.reset(12345, true)
-	assert_eq(ArenaSession.set_up("duel"), [] as Array[String])
-	var c := {"subdivision": 4, "oil": [[3, 4]]}
-	var expected: Dictionary[Vector2i, Color] = {Vector2i(3, 4): Wash.Painted.OIL}
-	var colors := {"edge_tar": Wash.Painted.TAR, "wine_barrel": Wash.Painted.WINE, "arena_cask": Wash.Painted.OIL}
-	for id: String in colors:
-		var at := CombatGrid.from_world(Actions.object_cells[id], c)
-		WorldState.objects[id] = "empty"
-		for tile: Vector2i in [at + Vector2i.LEFT, at + Vector2i.UP]:
-			c.oil.append([tile.x, tile.y])
-			expected[tile] = colors[id]
-	var before := c.duplicate(true)
-	assert_eq(Wash.spill_cells(c), expected, "не заливаем бочку и сухие клетки")
-	assert_eq(c, before)
-	c.oil.clear()
-	assert_true(Wash.spill_cells(c).is_empty(), "пустые бочки сами луж не создают")
-	ArenaSession.leave()
-	TestKit.reset()
-
-
-func test_spill_follows_the_grid_joins_new_cells_and_disappears_on_fire() -> void:
-	var wash := Wash.new()
-	add_child_autofree(wash)
-	wash.set_process(false)
-	var c := {"subdivision": 4, "oil": [[4, 5]], "turn": 1, "units": {}, "noah": false, "ended": false}
-	wash.sync(c)
-	var face: MeshInstance3D = wash.areas["oil/4/5/0"]
-	var mat: ShaderMaterial = face.material_override
-	assert_eq((face.mesh as PlaneMesh).size, Vector2.ONE * CombatGrid.size(c))
-	var pos := CombatGrid.center(Vector2i(4, 5), c)
-	assert_eq(Vector2(face.position.x, face.position.z), Vector2(pos.x, pos.z))
-	assert_eq(mat.get_shader_parameter("edges"), Vector4.ZERO)
-	c.oil.append([5, 5])
-	wash.sync(c)
-	assert_same(wash.areas["oil/4/5/0"], face)
-	assert_eq(mat.get_shader_parameter("edges"), Vector4(0, 1, 0, 0))
-	CombatFire.burn(c, CombatFire.spread(c, [Vector2i(4, 5)]))
-	assert_eq(c.embers.size(), 2)
-	assert_true(Wash.spill_cells(c).is_empty())
-	var burning := Wash.collect(c, [], 0.)
-	assert_eq(burning.size(), 2)
-	for cell: Vector2i in [Vector2i(4, 5), Vector2i(5, 5)]:
-		assert_has(burning, "embers/%d/%d/0" % [cell.x, cell.y])
-	wash.sync({})
-	assert_true(wash.areas.is_empty())
-	assert_true(face.is_queued_for_deletion())
-
-
 func test_original_art_and_no_headless_drawing() -> void:
 	for id: String in ["footprints", "breath_loop", "smoke_loop", "fire_loop", "oil_puddle", "blood_pool", "ink_death"]:
 		var art := InkFx.effect(id)

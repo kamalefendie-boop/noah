@@ -1,8 +1,6 @@
 extends Node3D
 ## Эффекты №179. Не участвуют в выборе исхода боя или движении.
 const Mark = preload("res://wash/mark.gd")
-const Painted = preload("res://scenes/levels/camp_objects.gd")
-const SPILL := preload("res://wash/spill.gdshader")
 const SETTINGS := "res://wash/wash.json"
 var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS))
 var view: Variant
@@ -60,54 +58,10 @@ static func collect(combat: Dictionary, sources: Array[Vector3], radius: float) 
 	var wanted := {}
 	for kind: String in ["oil", "smoke", "embers"]:
 		for cell: Array in combat.get(kind, []):
-			var tile := Vector2i(cell[0], cell[1])
-			var pos := CombatGrid.center(tile, combat)
+			var pos := CombatGrid.center(Vector2i(cell[0], cell[1]), combat)
 			var lit := kind == "oil" and hot(pos, sources, radius)
-			wanted["%s/%d/%d/%d" % [kind, cell[0], cell[1], int(lit)]] = [pos, kind, lit, tile]
+			wanted["%s/%d/%d/%d" % [kind, cell[0], cell[1], int(lit)]] = [pos, kind, lit]
 	return wanted
-
-
-## Только бой задаёт мокрые клетки. Пустая бочка подсказывает цвет в пределах
-## своего разлива, в остальных местах (например, бросок) остаётся масло.
-static func spill_cells(combat: Dictionary) -> Dictionary[Vector2i, Color]:
-	var wet: Dictionary[Vector2i, Color] = {}
-	for cell: Array in combat.get("oil", []):
-		wet[Vector2i(cell[0], cell[1])] = Painted.OIL
-	if wet.is_empty():
-		return wet
-	for item: Dictionary in ArcData.objects():
-		if WorldState.objects.get(item.id) != "empty" or not Actions.object_cells.has(item.id):
-			continue
-		for action: Dictionary in item.get("combat_actions", []):
-			if action.get("area") != "oil":
-				continue
-			var at := CombatGrid.from_world(Actions.object_cells[item.id], combat)
-			for tile: Vector2i in CombatGrid.area(at, combat):
-				if wet.has(tile):
-					wet[tile] = Painted.liquid(item)
-	return wet
-
-
-## Один квадрат ровно на клетку. Кромка только у сухих соседей, в том числе
-## у непроходимой клетки самой бочки. После нового разлива стыки обновляются.
-static func paint_spill(face: MeshInstance3D, tile: Vector2i, wet: Dictionary[Vector2i, Color], side: float) -> void:
-	var mat := face.material_override as ShaderMaterial
-	if mat == null:
-		mat = ShaderMaterial.new()
-		mat.shader = SPILL
-		face.material_override = mat
-		face.mesh = PlaneMesh.new()
-		face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var plane := face.mesh as PlaneMesh
-	if plane.size != Vector2.ONE * side:
-		plane.size = Vector2.ONE * side
-	mat.set_shader_parameter("pigment", wet[tile])
-	mat.set_shader_parameter("edges", Vector4(
-			float(wet.has(tile + Vector2i.LEFT)), float(wet.has(tile + Vector2i.RIGHT)),
-			float(wet.has(tile + Vector2i.UP)), float(wet.has(tile + Vector2i.DOWN))))
-	mat.set_shader_parameter("corners", Vector4(
-			float(wet.has(tile + Vector2i(-1, -1))), float(wet.has(tile + Vector2i(1, -1))),
-			float(wet.has(tile + Vector2i(-1, 1))), float(wet.has(tile + Vector2i(1, 1)))))
 
 
 func _plume(parent: Node3D, at: Vector3, key: String, size: float, phase: int) -> void:
@@ -153,26 +107,14 @@ func hearth(stage: Node3D, at: Vector3, key: String) -> void:
 
 func sync(combat: Dictionary) -> void:
 	var wanted := collect(combat, fires, cfg.heat_m)
-	var wet := spill_cells(combat)
 	for key: String in areas.keys():
 		if not wanted.has(key):
 			areas[key].queue_free()
 			areas.erase(key)
 	for key: String in wanted:
-		var point: Vector3 = wanted[key][0]
-		if wanted[key][1] == "oil":
-			var face: MeshInstance3D = areas.get(key)
-			if face == null:
-				face = MeshInstance3D.new()
-				add_child(face)
-				areas[key] = face
-				face.global_position = point + Vector3.UP * .014
-				if wanted[key][2]:
-					_hot_oil(face, point, key)
-			paint_spill(face, wanted[key][3], wet, CombatGrid.size(combat))
-			continue
 		if areas.has(key):
 			continue
+		var point: Vector3 = wanted[key][0]
 		var phase := int(key.sha256_buffer()[0])
 		if wanted[key][1] == "smoke":
 			var cloud := Node3D.new()
@@ -183,20 +125,24 @@ func sync(combat: Dictionary) -> void:
 			areas[key] = cloud
 		elif wanted[key][1] == "embers":
 			areas[key] = _embers(point, key, phase)
-
-
-func _hot_oil(oil: Node3D, point: Vector3, key: String) -> void:
-	var phase := int(key.sha256_buffer()[0])
-	glows.append(_glow(oil, point, 2.8))
-	for i: int in cfg.flames.size():
-		var f: Array = cfg.flames[i]
-		_flame(oil, point + Vector3(f[0], .04, f[1]), key, f[2], phase + i * 3)
-	var light := OmniLight3D.new()
-	light.light_color = Color("ffa34b")
-	light.omni_range = 1.8
-	light.light_energy = 1.4
-	light.position.y = .43
-	oil.add_child(light)
+		else:
+			var oil := Mark.new()
+			add_child(oil)
+			oil.draw("oil_puddle", point, key, Color(cfg.oil), cfg.oil_m, 1., camp != null)
+			areas[key] = oil
+			oil.rotation.y = float(phase % 8) * PI / 4.
+			if wanted[key][2]:
+				glows.append(_glow(oil, point, 2.8))
+				var i := 0
+				for f: Array in cfg.flames:
+					_flame(oil, oil.to_global(Vector3(f[0], .04, f[1])), key, f[2], phase + i * 3)
+					i += 1
+				var light := OmniLight3D.new()
+				light.light_color = Color("ffa34b")
+				light.omni_range = 1.8
+				light.light_energy = 1.4
+				light.position.y = .43
+				oil.add_child(light)
 
 
 ## Угли из опрокинутой жаровни (#609): россыпь, жар по земле и пара язычков — клетка читается опасной.
