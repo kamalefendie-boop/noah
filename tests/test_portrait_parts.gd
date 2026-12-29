@@ -181,6 +181,25 @@ func _wait_portraits(strip: PreparedTurns) -> void:
 	assert_false(strip._preparation.is_processing(), "Фоновая сборка должна завершиться")
 
 
+func test_cold_start_can_close_while_sheets_are_being_loaded() -> void:
+	Head.playthrough_seed = 17919
+	var previous := PortraitParts._sheets
+	PortraitParts._sheets = {}
+	var strip := PreparedTurns.new()
+	add_child(strip)
+	var loader := strip._preparation
+	loader.request("knight", "first_frame", true)
+	loader._process(0.016)
+	if DisplayServer.get_name() == "headless":
+		assert_eq(PortraitParts._sheets.size(), 1)
+		assert_true(loader._loading.is_empty())
+	else:
+		assert_false(loader._loading.is_empty())
+	strip.free()
+	PortraitParts._sheets = previous
+	assert_null(PortraitParts.cached("knight/first_frame"))
+
+
 func test_prepared_roster_reuses_original_pixels_and_active_seed() -> void:
 	Head.playthrough_seed = 17913
 	var unit := {"id":"a","kind":"human","name":"Латник 1","armor":"plate","wounds":0,"wounds_max":2}

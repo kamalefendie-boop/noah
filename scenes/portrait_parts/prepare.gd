@@ -105,6 +105,14 @@ func _process(_delta: float) -> void:
 	for part: String in PortraitParts.layers(job.model, choice):
 		if PortraitParts._sheets.has(part):
 			continue
+		# Без окна у Dummy чтение текстуры из фонового запроса при холодном
+		# старте иногда даёт пустой RID. Читаем по одному листу за кадр
+		# в основном потоке. Сборка пикселей по-прежнему идёт в фоне.
+		if DisplayServer.get_name() == "headless":
+			if PortraitParts._sheet(part) == null:
+				_queue.erase(key)
+				finished.emit(key, null)
+			return
 		var path := PortraitParts.sheet_path(part)
 		if _failed.has(part) or not ResourceLoader.exists(path) or ResourceLoader.load_threaded_request(path, "Texture2D") != OK:
 			_queue.erase(key)
