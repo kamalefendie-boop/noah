@@ -8,6 +8,7 @@ const BLOCK := 24.
 const BUSH_SCALE := .90
 const FIGURE_LIMIT := 16
 const SIGHT_TIME := .32
+const IMPACT_LIMIT := 4
 @export var populate: bool = true
 var meshes: Array[Mesh] = []
 var inks: Array[ShaderMaterial] = []
@@ -22,6 +23,11 @@ var fading: Array[Branch] = []
 var shrubs: Array[Branch] = []
 var ferns: Array[Branch] = []
 var hero: Node3D
+var contacts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scenes/levels/forest/contacts.json"))
+var _world: WorldView
+var _grass: ShaderMaterial
+var _impacts: Array[Vector4] = []
+var _directions: Array[Vector2] = []
 var light_centers := PackedVector2Array()
 var lift := 0.
 var _view_key: Array = []
@@ -50,6 +56,9 @@ class Branch:
 
 func _ready() -> void:
 	hero = get_parent().get_node_or_null("Noah") as Node3D
+	var grass := get_node_or_null("../Grass")
+	if grass != null:
+		_grass = grass.get("material") as ShaderMaterial
 	for id: int in Atlas.HEIGHTS.size():
 		var mesh := load("res://assets/trees/%02d.res"%id) as Mesh
 		meshes.append(mesh)
@@ -209,8 +218,67 @@ func _bend_ferns(delta: float, targets: Array[Vector3]) -> void:
 
 
 func _set_pressure(param: StringName, value: Variant) -> void:
-	bush_ink.set_shader_parameter(param,value)
-	fern_ink.set_shader_parameter(param,value)
+	for ink: ShaderMaterial in inks:
+		ink.set_shader_parameter(param,value)
+	if _grass != null:
+		_grass.set_shader_parameter(param,value)
+
+
+func _bind_world(world: WorldView) -> void:
+	if _world == world:
+		return
+	if is_instance_valid(_world) and _world.contact_shown.is_connected(_on_contact):
+		_world.contact_shown.disconnect(_on_contact)
+	_world = world
+	if world != null:
+		world.contact_shown.connect(_on_contact)
+
+
+func _on_contact(who: String, target: String, kind: String, at: Vector3) -> void:
+	if kind not in ["blood","wound","blunt","armor"]:
+		return
+	var victim: Node3D = WorldView.Motion.entry(_world,target).get("node")
+	if not is_instance_valid(victim) or not victim.is_visible_in_tree():
+		return
+	var actor: Node3D = WorldView.Motion.entry(_world,who).get("node")
+	var direction := Vector2.ZERO
+	if is_instance_valid(actor) and actor.is_visible_in_tree():
+		var offset := at-actor.global_position
+		direction = Vector2(offset.x,offset.z).normalized()
+	_impact(at,direction,contacts.hit_radius)
+
+
+## Точка удара остаётся на земле, пока фигура отшатывается.
+func _impact(at: Vector3, direction: Vector2, radius: float) -> void:
+	if _impacts.size() == IMPACT_LIMIT:
+		_impacts.pop_front()
+		_directions.pop_front()
+	_impacts.append(Vector4(at.x,at.z,radius,0.))
+	_directions.append(direction)
+
+
+func _advance_impacts(delta: float) -> void:
+	if _impacts.is_empty():
+		return
+	for i: int in range(_impacts.size()-1,-1,-1):
+		_impacts[i].w += delta/float(contacts.duration)
+		if _impacts[i].w >= 1.:
+			_impacts.remove_at(i)
+			_directions.remove_at(i)
+	_set_pressure("impact_count",_impacts.size())
+	if _impacts.is_empty():
+		return
+	var points := PackedVector4Array()
+	for hit: Vector4 in _impacts:
+		# Один прогиб и более слабый обратный ход.
+		var t := hit.w
+		hit.w = sin(TAU*t)*(1.-t)*(1.-t)*1.55
+		points.append(hit)
+	var dirs := PackedVector2Array(_directions)
+	points.resize(IMPACT_LIMIT)
+	dirs.resize(IMPACT_LIMIT)
+	_set_pressure("impact_points",points)
+	_set_pressure("impact_dirs",dirs)
 
 
 ## При падении опора Ноя остаётся на месте, а тело ложится вдоль земли.
@@ -234,7 +302,10 @@ func _press_foliage(world: WorldView, delta: float) -> void:
 	var height := lerpf(hips.y, head.y, .45) - base.y
 	# Ветки не отскакивают вслед за коротким движением головы после удара о землю.
 	var load_amount := 1.0 - smoothstep(.44, 1.23, height)
+	var previous := _fall_pressure
 	_fall_pressure = move_toward(_fall_pressure, maxf(load_amount, _fall_pressure), delta * 5.0)
+	if previous < contacts.landing and _fall_pressure >= contacts.landing:
+		_impact(hips.lerp(head,.45),Vector2.ZERO,contacts.fall_radius)
 	_set_pressure("fall_pressure", _fall_pressure)
 	_set_pressure("fall_base", Vector2(base.x,base.z))
 	_set_pressure("fall_hips", Vector2(hips.x,hips.z))
@@ -272,6 +343,8 @@ func _press_actors(world: WorldView, delta: float) -> void:
 				var weight := 1.-smoothstep(.44,1.23,height)
 				var old: float = _loads.get(id,0.)
 				loads[id] = move_toward(old,maxf(old,weight),delta*5.)
+				if old < contacts.landing and loads[id] >= contacts.landing and not fig._dead:
+					_impact(hips.lerp(head,.45),Vector2.ZERO,contacts.fall_radius)
 				axes.append(Vector4(base.x,base.z,hips.x,hips.z))
 				tips.append(Vector4(head.x,head.z,loads[id],0.))
 	if loads.size() != _loads.size():
@@ -288,8 +361,10 @@ func _process(delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	var targets: Array[Vector3] = []
 	var live := is_instance_valid(hero) and hero.is_visible_in_tree() and hero.get_parent() is WorldView
+	_bind_world(hero.get_parent() as WorldView if live else null)
 	_press_foliage(hero.get_parent() as WorldView if live else null, delta)
 	_press_actors(hero.get_parent() as WorldView if live else null,delta)
+	_advance_impacts(delta)
 	var inside := live and not (hero.get_parent() as WorldView).held and Grid.in_bush(WorldState.noah_cell())
 	var open := move_toward(_bush_view,1. if inside else 0.,delta/SIGHT_TIME)
 	if open != _bush_view:

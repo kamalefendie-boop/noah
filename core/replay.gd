@@ -8,7 +8,11 @@ class_name Replay
 ## разошёлся с записанным, когда действие сейчас недоступно или когда игрок что-то нажал.
 ## Мир о повторе не знает: это тот же ввод, только поданный за игрока.
 
-static var active: bool = false
+static var active: bool:
+	get:
+		return RunState.replaying
+	set(value):
+		RunState.replaying = value
 ## Почему повтор кончился: night, morning, fight, end, diverged, unavailable, player.
 static var stopped_reason: String = ""
 ## Обычный R останавливается у выбранной границы. Shift+R после перемотки продолжает бой.

@@ -38,6 +38,14 @@ static func apply(fig: PersonFigure, key: String) -> bool:
 		body.set_shader_parameter("profile",int(config.id))
 		body.set_shader_parameter("complexion",float(config.value))
 		body.set_shader_parameter("ink",float(config.ink))
+		if key == "goblin_chief":
+			# У кистей отдельная развёртка. Тон кожи общий с предплечьем.
+			var palm := extra[0] as ShaderMaterial
+			if palm and palm.shader == preload("res://ensemble/cast.gdshader"):
+				palm.set_shader_parameter("palm_print", Vector2(config.value,config.ink))
+			var line := body.next_pass as ShaderMaterial
+			if line and line.shader == preload("res://engraving/line.gdshader"):
+				line.set_shader_parameter("width_px",1.22)
 		part.mesh = dst
 		part.set_surface_override_material(0,body)
 		for i: int in extra.size():

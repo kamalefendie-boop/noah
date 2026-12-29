@@ -29,6 +29,19 @@ func test_save_state() -> void:
 	assert_eq(LoopManager.save_state(), "broken")
 
 
+func test_continue_needs_a_known_point_or_working_backup() -> void:
+	var valid := LoopManager.save_data()
+	var invalid := valid.duplicate(true)
+	invalid["head"]["current_point"] = "missing_for_menu_test"
+	assert_eq(SaveFile.write(LoopManager.save_path, invalid), OK)
+	assert_eq(LoopManager.save_state(), "broken")
+	assert_false(LoopManager.backup_only())
+	assert_eq(SaveFile.write(LoopManager.save_path + ".bak", valid), OK)
+	assert_true(LoopManager.backup_only())
+	assert_eq(LoopManager.save_state(), "ok")
+	assert_true(LoopManager.try_continue())
+
+
 func test_play_time_is_saved_and_survives_the_menu_rollback() -> void:
 	LoopManager.world_restored.emit({"reason": "death"})  # точка возврата
 	Head.play_seconds = 125

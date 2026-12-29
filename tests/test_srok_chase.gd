@@ -363,15 +363,31 @@ func test_noah_cuts_her_loose_while_the_others_fight() -> void:
 	assert_true(Combat.is_active(), "а бой ещё идёт")
 
 
-## Ной лежит на краю и ждёт: стоянку возьмут, но её за это время уволокут.
-func test_waiting_out_the_raid_loses_her() -> void:
-	var c: Dictionary = _raid(Vector2i(43, 40))
+func _wait_on_rim(cell: Vector2i) -> Dictionary:
+	var c: Dictionary = _raid(cell)
+	assert_true(Grid.is_walkable(cell) and Rules.in_zone(cell, "lair_rim"))
+	var carried := false
 	for i: int in 14:
 		if not Combat.is_active():
 			break
 		_raid_turn()
+		carried = carried or str(c["units"]["veronika"]["out"]) == "carried"
+	assert_true(carried, "Ной не вмешивался, пленницу схватили")
+	return c
+
+
+## Ной лежит на краю и ждёт: стоянку возьмут, но её за это время уволокут.
+func test_waiting_out_the_raid_loses_her() -> void:
+	var c: Dictionary = _wait_on_rim(Vector2i(43, 39))
 	assert_eq(str(c["units"]["veronika"]["out"]), "abducted")
 	assert_true(_flag("captive_lost") and not _flag("captive_free"))
+
+
+## При прежней позиции Ноя после обхода валуна (#722) отряд успевает за похитителем.
+func test_waiting_one_cell_south_the_party_catches_the_abductor() -> void:
+	var c: Dictionary = _wait_on_rim(Vector2i(43, 40))
+	assert_eq(str(c["units"]["veronika"]["out"]), "")
+	assert_true(_flag("captive_free") and not _flag("captive_lost"))
 
 
 ## Ной остался в лагере, а след настоящий: без Ульриха стоянку не взять, пленницу уводят.

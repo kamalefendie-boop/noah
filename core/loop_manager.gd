@@ -166,6 +166,10 @@ func resolve_death() -> void:
 	var stale: bool = not is_new and not fresh
 	Head.stress += Growth.death_cost(heavy, stale)
 
+	# Только опознанный исполнитель ясной смерти попадает на личный лист.
+	if WorldState.npcs.has(by) and Head.faces.has(by) and Head.life_pages.clear_cause(cause):
+		Head.life_pages.episode(by,"killer",death_step)
+	var leaf: Dictionary = Head.life_pages.finish(death_step) if not RunState.simulating and not RunState.building else {}
 	Head.life += 1
 	Head.total_lives += 1
 	# Возврат — в закреплённую точку (каркас, раздел 3; #117): предпоследнее пробуждение этой линии,
@@ -192,6 +196,8 @@ func resolve_death() -> void:
 		"dir": WorldState.noah_heading,
 		"hit": [] if death_from == NO_CELL else [death_from.x, death_from.y],
 	})
+	if not leaf.is_empty():
+		Head.deaths.back()["leaf"] = leaf
 	var chain: Array = DeathChain.take(death_step)  # строка-цепочка причины (#121): только показ
 	if not chain.is_empty():
 		(Head.deaths.back() as Dictionary)["chain"] = chain
@@ -606,6 +612,11 @@ func load_save_data(data: Dictionary, from_backup: bool = false) -> bool:
 	Snapshots.prepare(Head.variants)
 	WorldState.restore(data["world"])
 	Recorder.from_dict(data["life_record"])
+	if Head.ink.is_empty():
+		Head.life_pages.begin()
+		var since := Snapshots.point_step(Recorder.point)
+		if not Recorder.from_prologue and since >= 0 and since <= WorldState.step:
+			Head.ink.start = since
 	World.clear_queue()
 	DeathMark.clear()
 	strip_miss = ""
@@ -684,7 +695,7 @@ func save_state() -> String:
 	var v: Variant = data.get("version")
 	if (v is int or v is float) and int(v) not in [7, SAVE_VERSION]:
 		return "old"
-	if _complete_save(data) or backup_only():
+	if _can_resume(data) or backup_only():
 		return "ok"  # основное негодно, резервное годно — продолжится резервное (#348)
 	return "broken"
 
@@ -701,10 +712,15 @@ func rollback_loss() -> Dictionary:
 			"step": int((point["world"] as Dictionary)["step"])}
 
 
+## В меню нельзя ради проверки переключать мир. Точку другой арки проверит загрузка.
+func _can_resume(data: Dictionary) -> bool:
+	return _complete_save(data) and (data["head"]["arc"] != ArcData.arc_id() or _valid_point(data))
+
+
 ## Основное сохранение не читается или неполное, а резервная копия годна (#348).
 func backup_only() -> bool:
-	return not _complete_save(SaveFile.read(save_path, false)) \
-			and _complete_save(SaveFile.read(save_path + ".bak", false))
+	return not _can_resume(SaveFile.read(save_path, false)) \
+			and _can_resume(SaveFile.read(save_path + ".bak", false))
 
 
 ## Перед «Новой игрой» прежнее прохождение не теряется (#348): основной файл (или резервный, если основной

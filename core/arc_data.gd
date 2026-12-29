@@ -411,8 +411,52 @@ static func npc_codes() -> Array[String]:
 	return out
 
 
+static func needs_given_name(person: Dictionary) -> bool:
+	return str(person.get("nameless", "")) != "" and not person.has("portrait") and not bool(person.get("woman", false))
+
+
+static func npc_key(code: String) -> String:
+	return arc_id() + "/npc/" + code
+
+
+## Имя принадлежит прохождению. Для жителей и бойцов действует один порядок выбора,
+## без расхода случайных чисел мира. Исключаем имена сюжетных персонажей.
+static func given_names(ids: Array[String]) -> Dictionary:
+	var pool: Array = _cached_json("res://data/portrait_parts.json").names.duplicate()
+	for person: Dictionary in npcs().values():
+		pool.erase(str(person.get("name", "")))
+	var roster: Dictionary = {}
+	for uid: String in ids:
+		if pool.is_empty():
+			break
+		var key := "%d/%s/name" % [Head.playthrough_seed, uid]
+		roster[uid] = pool.pop_at(key.sha256_text().left(8).hex_to_int() % pool.size())
+	roster.make_read_only()
+	return roster
+
+
 static func npc_name(code: String) -> String:
-	return str(npcs().get(code, {}).get("name", code))
+	var people := npcs()
+	var person: Dictionary = people.get(code, {})
+	var original := str(person.get("name", code))
+	if Head.playthrough_seed == 0 or not needs_given_name(person):
+		return original
+	# Не собираем и не сортируем весь состав при каждой подписи. Подмены данных
+	# не должны оставлять имена в кэше основной арки.
+	var cacheable := not overlay.has("npcs.json")
+	var names: Dictionary
+	if cacheable and _frozen.get("__name_seed") == Head.playthrough_seed:
+		names = _frozen["__names"]
+	else:
+		var ids: Array[String] = []
+		for uid: String in npc_codes():
+			if needs_given_name(people[uid]):
+				ids.append(npc_key(uid))
+		names = given_names(ids)
+		if cacheable:
+			_frozen["__name_seed"] = Head.playthrough_seed
+			_frozen["__names"] = names
+	return str(names.get(npc_key(code), original))
 
 
 static func zones() -> Dictionary:

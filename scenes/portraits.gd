@@ -30,6 +30,16 @@ static func expression(who: String, mood: String) -> String:
 	return expr
 
 
+## Тот же отбор для фоновой сборки, разговора и очереди хода.
+static func generated_model(who: String) -> String:
+	if Head.playthrough_seed == 0 or who == "noah" or not PortraitIdentity.eligible(ArcData.npcs().get(who, {})):
+		return ""
+	if ResourceLoader.exists("res://art/portraits/%s/calm.png" % who):
+		return ""
+	var model: String = PersonFigure.table().get(who, "")
+	return model if PortraitIdentity.catalog().rigs.has(model) else ""
+
+
 ## res://art/portraits/<код>/<выражение>.png (код — npcs.json → portrait, иначе код человека:
 ## Лия и Пия — одно лицо). Нет такого файла — ближайшее (FALLBACK), потом calm; нет и его — null
 ## (тогда буква-заглушка). Нет своей папки — лицо модели тела (figures.json → people): так у
@@ -40,6 +50,10 @@ static func texture(who: String, expr: String) -> Texture2D:
 		face = str((ArcData.npcs()[who] as Dictionary).get("portrait", who))
 		if face == who and not ResourceLoader.exists("res://art/portraits/%s/calm.png" % face):
 			face = str(PersonFigure.table().get(who, face))
+			if generated_model(who) != "":
+				var made: Texture2D = PortraitParts.texture(face, PortraitIdentity.key_for(who))
+				if made != null:
+					return made
 	var tries: Array = [expr]
 	tries.append_array(FALLBACK.get(expr, []))
 	tries.append("calm")

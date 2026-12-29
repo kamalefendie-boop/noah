@@ -8,6 +8,8 @@ uniform int wood_layer = 0;
 uniform vec2 center_px;
 uniform vec2 extent_px;
 uniform bool floor_layer;
+uniform float damp = 0.;
+uniform vec3 reflected_sky = vec3(.31,.28,.22);
 uniform float hearth_light = 0.;
 uniform vec2 oak_shade;
 uniform vec2 verge_center;
@@ -181,6 +183,17 @@ void fragment() {
 		if (blend>0.) {
 			vec3 dirt = texture(verge_map,.5+tile/vec2(9.6,6.4)).rgb;
 			pigment.rgb = mix(pigment.rgb,dirt,blend);
+		}
+		// Разрывы отражения идут по уже нарисованной фактуре грязи.
+		if (damp > .001) {
+			vec2 mud = vec2(p.x-p.y,p.x+p.y);
+			float hollow = .18*sin(mud.x*1.66+sin(mud.y*2.61))+.17*sin(mud.y*3.6+sin(mud.x*4.9));
+			hollow += .09*sin(7.1*p.x+cos(12.*p.y))+.062*sin(mud.y*12.7+sin(mud.x*21.));
+			float depth = hollow - dot(pigment.rgb,vec3(.7,1.,.54));
+			float water = smoothstep(.21,.31,depth)*damp;
+			float glint = smoothstep(.62,.97,sin(mud.y*84.+2.*sin(mud.x*4.+TIME*1.4)));
+			pigment.rgb *= 1.-.12*damp;
+			pigment.rgb = mix(pigment.rgb,reflected_sky,water*(.145+.085*glint));
 		}
 		if (rank>=blend && (edge<=0. || edge+ragged*185. <= rank*168. || rank<reveal)) { discard; }
 	} else {

@@ -98,6 +98,18 @@ func test_leaving_returns_the_players_files() -> void:
 	assert_false(Combat.no_quiet)
 
 
+func test_leave_arena_keeps_the_draft_profile() -> void:
+	var save := LoopManager.save_path
+	var gift := Outcomes.gift_path
+	LoopManager.save_path = "user://draft.json"
+	ArenaSession.enter(TestKit.run_path("arena/"))
+	ArenaSession.leave()
+	assert_eq(LoopManager.save_path, "user://draft.json")
+	assert_eq(Outcomes.gift_path, "user://draft_memory.json")
+	LoopManager.reset(save)
+	Outcomes.reset(gift)
+
+
 func test_the_list_fits_the_smallest_window() -> void:
 	var menu: ArenaMenu = ArenaMenu.new()
 	add_child_autofree(menu)
@@ -105,3 +117,34 @@ func test_the_list_fits_the_smallest_window() -> void:
 	await wait_process_frames(3)
 	assert_eq(menu.buttons.size(), ArenaSession.fights().size())
 	assert_lte(menu._list.size.y, 700.0, "список и «В главное меню» помещаются в 720 точек")
+
+
+func test_arena_waits_for_last_contact_and_does_not_stage_the_eye_camera() -> void:
+	_start("duel")
+	var view := WorldView.new()
+	add_child_autofree(view)
+	var stage := preload("res://scenes/arena/arena.gd").new()
+	autofree(stage)
+	# Стенд обходит _prepare_scene(). До создания слоя меню не держит бесхозный узел.
+	assert_null(stage._intent)
+	stage._intent = CombatIntent.new()
+	stage.add_child(stage._intent)
+	stage._view = view
+	var events: Array[String] = []
+	view.contact_shown.connect(func(who: String, target: String, kind: String, _at: Vector3) -> void:
+		events.append(who + "/" + target + "/" + kind))
+	var hit := {"k":"hit", "who":"a_duel", "target":Combat.NOAH, "fx":"blood"}
+	Combat.show_events.assign([hit])
+	stage._on_death_presenting({"by":"a_duel", "way":"blade", "cell":[60,85], "hit_from":[65,84]})
+	assert_true(view.held)
+	assert_false(view.figure._noah_dying)
+	assert_false(hit.has("killed"))
+	assert_gt(view.motion.contact, 0.)
+	stage._process(view.motion.contact - .005)
+	assert_true(events.is_empty())
+	stage._process(.01)
+	assert_true(view.figure._noah_dying)
+	stage._process(2.)
+	assert_eq(events, ["a_duel/noah/blood"] as Array[String])
+	assert_null(stage._finisher)
+	Combat.show_events.clear()

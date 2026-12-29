@@ -74,6 +74,7 @@ var _deal_turn: int = 0
 ## Страницы журнала: «Память», «Ной» и «Управление» (пауза).
 var _journal_tabs: ButtonGroup = ButtonGroup.new()
 var _journal_memory: MemoryPage
+var _sketch := preload("res://scenes/afterlife/book.gd").new()
 var noah_page: NoahPage
 ## Страница «Люди» (#124): кого Ной встречал, грани их черт.
 var people_page: PeoplePage
@@ -84,6 +85,7 @@ var arc_end_panel: ArcEndPanel
 const PersonMenu = preload("res://scenes/exploration/person_menu.gd")
 var person_menu: bool = false
 var _buttons: Array[Dictionary] = []
+var cover_on_eye: String = ""
 var _focus_button: String = ""
 var _focus_target: String = ""
 ## Идёт показ хода остальных (камера и ввод ждут).
@@ -116,6 +118,21 @@ var push: PushPreview
 var dodge: DodgePrompt
 ## Крался ли Ной до того, как нажали Ctrl: в Ctrl+Z эта клавиша — не «красться».
 var _sneak_was: bool = false
+var _print_trace := Control.new()
+var _trace_fade: Tween
+
+
+func _sketch_notice() -> void:
+	if wants_pause() or World.skipping or Replay.active or DeathMark.pending():
+		return
+	if _trace_fade!=null and _trace_fade.is_valid():
+		_trace_fade.kill()
+	_print_trace.modulate = Color(Print.IVORY,0.)
+	_trace_fade = create_tween()
+	_trace_fade.tween_property(_print_trace,"modulate:a",.84,.18)
+	_trace_fade.tween_interval(float(InkRecord.cfg.sketch.trace_seconds)*.55)
+	_trace_fade.tween_property(_print_trace,"modulate:a",0.,.68)
+
 
 func _ready() -> void:
 	# Общий родитель сохраняет видимость каждого элемента для текущего режима.
@@ -123,6 +140,23 @@ func _ready() -> void:
 	field.set_anchors_preset(Control.PRESET_FULL_RECT)
 	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(field)
+	var thumb := CardArt.blot_texture("thumbprint",1)
+	_print_trace.draw.connect(func() -> void:
+		if thumb==null:
+			return
+		# Тёплый потёртый край отделяет уголь от тёмной земли.
+		for i: int in 9:
+			_print_trace.draw_circle(Vector2(28,27),27.-i*1.35,Color(Print.IVORY,.13),true,-1.,true)
+		_print_trace.draw_texture_rect(thumb,Rect2(0,0,54,54),false))
+	_print_trace.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_print_trace.modulate.a = 0.
+	field.add_child(_print_trace)
+	_print_trace.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_print_trace.offset_left = -72.
+	_print_trace.offset_right = -18.
+	_print_trace.offset_top = -105.
+	_print_trace.offset_bottom = -51.
+	Head.sketch_added.connect(_sketch_notice)
 	dodge = DodgePrompt.new()
 	dodge.command.connect(func(cmd: String) -> void: command.emit(cmd))
 	field.add_child(dodge)
@@ -220,7 +254,7 @@ func _ready() -> void:
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
 	tabs.add_theme_constant_override("separation", 5)
 	pages.add_child(tabs)
-	for page: String in ["Память", "Ной", "Люди", "Смерти", SETTINGS_TAB]:
+	for page: String in ["Память", "Ной", "Люди", "Смерти", "Наброски", SETTINGS_TAB]:
 		var tb: Button = Button.new()
 		tb.text = page
 		tb.custom_minimum_size = Vector2(108, 36)
@@ -271,6 +305,8 @@ func _ready() -> void:
 	# Обе страницы прокручиваются целиком, вкладки и подсказка остаются на месте.
 	_journal_memory = MemoryPage.new()
 	pages.add_child(_journal_memory)
+	pages.add_child(_sketch)
+	_sketch.hide()
 	journal_text = _journal_memory.notes
 	journal_facts = _journal_memory.facts
 	journal_text.meta_clicked.connect(func(meta: Variant) -> void:
@@ -433,7 +469,7 @@ func _buttons_key_now() -> String:
 	return _fight_key() + "%d,%d|%s|%s|%s|%s|%s|%s|%s|%d|%d|%d|%d|%d" % [WorldState.noah_x, WorldState.noah_y,
 			WorldState.busy_action, str(WorldState.items), WorldState.sneak, Dialogues.is_open(),
 			Catches.offer_open(), WorldState.combat.is_empty(), Combat.is_noah_turn(),
-			WorldState.step / Clock.STEPS_PER_MINUTE, 0, Head.total_lives, Head.facts.size(),
+			WorldState.step / Clock.STEPS_PER_MINUTE, int(WorldState.hidden), Head.total_lives, Head.facts.size(),
 			WorldState.path.size()]
 
 
@@ -510,10 +546,16 @@ func _refresh_buttons() -> void:
 			list.append(entry)
 	else:
 		list = _fight_buttons()
-	# До пяти кнопок в ряд, без листания (решено автором 13 декабря 2026). Больше — ошибка
-	# наполнения: лишние не показываются, лог сессии пишет buttons_over.
+	# До пяти кнопок без листания. В журнал идёт общее число доступных действий,
+	# даже когда управление укрытием удаётся вынести на глаз у портрета.
+	cover_on_eye = ""
 	if list.size() > Actions.MAX_BUTTONS:
 		SessionLog.buttons_over(list.size())
+		for i: int in list.size():
+			if list[i]["id"] in ["b:hide", "b:unhide"]:
+				cover_on_eye = list[i]["id"]
+				list.remove_at(i)
+				break
 		list = list.slice(0, Actions.MAX_BUTTONS)
 	ActionKeys.assign(list)
 	var same: bool = list.size() == _buttons.size()
@@ -921,6 +963,7 @@ func show_journal_page(page: String) -> void:
 		if (tab as Button).text == page:
 			tab.button_pressed = true
 	_journal_memory.visible = page == "Память"
+	_sketch.visible = page == "Наброски"
 	noah_page.visible = page == "Ной"
 	people_page.visible = page == "Люди"
 	death_album.visible = page == "Смерти"
@@ -934,6 +977,8 @@ func show_journal_page(page: String) -> void:
 		noah_page.refresh()
 	elif people_page.visible:
 		people_page.refresh()
+	elif _sketch.visible:
+		_sketch.refresh()
 	elif death_album.visible:
 		death_album.refresh()
 	else:

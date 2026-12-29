@@ -565,9 +565,11 @@ func give_item(id: String) -> void:
 	if slot == "hands":
 		if str(items["hands"]) == "":
 			items["hands"] = id
+			Head.life_pages.carried(id)
 			return
 	elif (items["pockets"] as Array).size() < MAX_POCKETS:
 		(items["pockets"] as Array).append(id)
+		Head.life_pages.carried(id)
 		return
 	ground.append([noah_x, noah_y, id])
 

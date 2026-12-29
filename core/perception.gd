@@ -1143,7 +1143,10 @@ func overhear(lines: Array, louder: int = 0) -> void:
 	if Body.asleep() or DeathMark.pending():
 		return  # спящий ничего не слышит: «поспать — значит пропустить ночь»; умерший — тоже (К5)
 	var bonus: int = louder + (HEAR_BONUS_EAVESDROP if listening() else 0)
+	var last_voice := ""
 	for l: Variant in lines:
+		var previous := last_voice
+		last_voice = ""
 		var line: Dictionary = l
 		var who: String = str(line["who"])
 		if who != "noah" and (str(WorldState.npcs[who]["out"]) != "" or WorldState.npc_state(who, "awake") == 0):
@@ -1156,6 +1159,11 @@ func overhear(lines: Array, louder: int = 0) -> void:
 		if not RunState.building and not RunState.simulating:
 			var id: String = str(line["id"])
 			var full: bool = d <= HEAR_FULL + bonus or not str(line["text"]).contains("|")
+			# Оба голоса одной беседы, без скачка через пропущенную реплику.
+			if lines.size()>1 and who!="noah" and not heard.strip_edges().is_empty() and can_see("noah",who):
+				last_voice = who
+				if previous!="" and previous!=who:
+					Head.life_pages.conversation(previous,who)
 			if not WorldState.heard_lines.has(id) or (full and not WorldState.heard_lines[id]):
 				WorldState.heard_lines[id] = full
 				Errands.stop_auto("heard")

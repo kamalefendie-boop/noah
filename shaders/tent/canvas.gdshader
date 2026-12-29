@@ -41,6 +41,10 @@ void fragment() {
 	float rank = fract(52.982 * fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 	if (height > rim && height < cut_top && rank < cut) { discard; }
 	vec2 uv = UV;
+	if (!timber) {
+		float wave = sin(2.6*UV2.x+1.3*UV2.y-TIME*1.85);
+		uv.x += .0018*wave*smoothstep(.12,.68,height)*(1.-smoothstep(1.45,2.25,height));
+	}
 	if (clean && !timber) { uv.y -= .16; }
 	vec3 albedo = texture(canvas, uv).rgb;
 	if (repairs) {

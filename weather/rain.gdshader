@@ -2,6 +2,10 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, skip_vertex_transform, shadows_disabled, fog_disabled;
 uniform vec4 squall;
 uniform float strength;
+uniform float drip;
+uniform vec4 storm;
+uniform vec4 lantern;
+uniform sampler2D covers : filter_linear, repeat_disable;
 uniform float night;
 uniform vec4 hearth;
 uniform int side;
@@ -28,29 +32,54 @@ void vertex() {
 	vec3 pen = grain(cell+floor(period)*vec2(2.,17.));
 	vec2 point = (cell + pen.xy) * pitch;
 	float shelter = textureLod(crowns,point/land_size,0.).r;
-	float amount = smoothstep(key.z-.13,key.z+.07,strength*(1.-.40*shelter));
+	// Не двигаем вместе с камерой места стока. С карниза и ветвей
+	// капли падают тяжелее и запаздывают относительно полосы ливня.
+	vec2 gutter = textureLod(covers,point/land_size,0.).rg;
+	float fringe = smoothstep(.012,.064,gutter.g);
+	float leaf = smoothstep(.24,.75,shelter)*(1.-.62*smoothstep(.83,1.,shelter));
+	float catchment = max(fringe,leaf);
+	bool drip_drop = catchment > .18 && key.z < .95*catchment;
+	float amount = smoothstep(key.z-.13,key.z+.07,strength*(1.-.79*shelter))*strength;
+	if(drip_drop) {
+		amount = drip*catchment*(.54+.46*fringe);
+	}
 	float fall = fract(period);
 	float y = 6.1 * (1. - fall/.78);
-	vec2 v = squall.xy * (.42+.15*pen.x);
+	vec2 v = squall.xy * (.36+.14*pen.x+.14*storm.x);
+	float roof = gutter.r*8.;
+	if (drip_drop) {
+		float release = mix(2.2+1.1*key.x,8.*gutter.g,fringe);
+		y = max(.12,release)*(1.-pow(min(1.,fall/.78),1.64));
+		v *= .115;
+	} else {
+		// Проверяем, пересёк ли наклонный штрих скат выше точки приземления.
+		roof = max(roof,textureLod(covers,(point-v*1.85)/land_size,0.).r*8.);
+	}
+	if (roof>.15 && y<roof+.05) { amount = 0.; }
 	vec3 wp = vec3(point.x, .033, point.y);
 	vec2 tip = UV - .5;
 	float near_fire = exp2(-.38*dot(point-hearth.xz,point-hearth.xz))*min(hearth.w,1.);
+	near_fire = max(near_fire,lantern.w*exp2(-.55*dot(point-lantern.xz,point-lantern.xz)));
 	pigment = mix(mix(vec3(.62,.71,.76),vec3(.33,.45,.58),night),vec3(.98,.58,.23),near_fire);
-	float fade = .25 + .58*pen.z;
+	pigment *= 1.+storm.z*.7;
+	float fade = (.25 + .58*pen.z)*(1.+.22*storm.x);
+	if (drip_drop) { fade = .84+.11*key.y; }
 	if (fall < .78) {
 		// Короткий, сужающийся к хвосту штрих. Капля летит к месту удара.
 		wp.xz -= v*y;
 		wp.y += y;
 		vec3 down = vec3(v.x,-1.,v.y);
 		vec3 edge = normalize(cross(down,ray));
-		wp += edge*tip.x*.021*pitch/.40 + down*tip.y*(.168+.26*key.y);
+		float width = drip_drop ? .045 : .022+.003*storm.x;
+		float len = drip_drop ? .05+.19*fall : (.17+.26*key.y)*(1.+.44*storm.x);
+		wp += edge*tip.x*width*pitch/.40 + down*tip.y*len;
 		fade *= smoothstep(.0,.15,fall)*(.49+.30*key.x);
 	} else {
 		float age = (fall-.78)/.22;
 		wp.xz += tip*(.06+.20*age);
-		fade *= .43*(1.-age)*smoothstep(.34,.82,key.y)*squall.z;
+		fade *= (drip_drop ? 1. : .51*smoothstep(.34,.82,key.y))*(1.-age)*squall.z;
 	}
-	mark = vec4(fall,pen.xy,fade*amount*strength);
+	mark = vec4(fall,pen.xy,fade*amount);
 	VERTEX = (VIEW_MATRIX*vec4(wp,1.)).xyz;
 }
 

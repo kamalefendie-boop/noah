@@ -81,6 +81,10 @@ func _ready() -> void:
 			routine.attach(actor.skeleton,routines.size())
 			routines[code] = routine
 	_update_people()
+	var details := preload("res://scenes/afterlife/camp.gd").new()
+	details.name = "CampTraces"
+	add_child(details)
+	details.bind(self, stage)
 
 
 func _process(delta: float) -> void:

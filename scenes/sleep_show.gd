@@ -6,6 +6,7 @@ const FADE_OUT: float = 0.65
 const FADE_IN: float = 5.0
 const ALARM_FADE_IN: float = 1.0
 var _shade: ColorRect
+var _wash := ShaderMaterial.new()
 var _dark: float = 0.0
 var _duration: float = FADE_IN
 var _rising: bool = false
@@ -13,6 +14,7 @@ var _rising: bool = false
 
 func _ready() -> void:
 	layer = 3  # над строками лагеря, под показом смерти
+	_wash.shader = preload("res://shaders/ink_sleep.gdshader")
 	_shade = ColorRect.new()
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -46,6 +48,8 @@ func crouch() -> float:
 
 ## true — экран уже чёрный, можно пропускать отрисовку.
 func tick(delta: float, sleeping: bool) -> bool:
+	if sleeping and not visible:
+		_shade.material = null if Settings.calm_flashback_on() else _wash
 	if sleeping:
 		_rising = false
 		_dark = move_toward(_dark, 1.0, delta / FADE_OUT)

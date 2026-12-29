@@ -5,6 +5,8 @@ extends Node
 ## громкость и пауза между повторами — data/sounds.json. Слушает сигналы игры и ничего в мире не меняет:
 ## повтор жизни, снимки и пути от звука не зависят.
 
+signal effect_heard(event: String, stream: AudioStream)
+
 const ROOT: String = "res://assets/sound"
 const DATA: String = "res://data/sounds.json"
 const LEVELS: String = "res://data/sound_levels.json"
@@ -197,6 +199,7 @@ func play(event: String, sound: String = "", extra_db: float = 0.0) -> bool:
 	p.volume_db = float(info.get("volume_db", 0.0)) + _trim + extra_db
 	p.pitch_scale = _pitch(event, sound, info)
 	p.play()
+	effect_heard.emit(event, stream)
 	_note(event)
 	return true
 
@@ -223,6 +226,7 @@ func play_at(event: String, at: Vector3, sound: String = "") -> bool:
 	p.pitch_scale = _pitch(event, sound, info)
 	p.global_position = at + Vector3.UP * SoundEar.number("height")
 	p.play()
+	effect_heard.emit(event, stream)
 	_note(event)
 	return true
 

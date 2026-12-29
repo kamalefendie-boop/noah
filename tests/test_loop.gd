@@ -55,8 +55,14 @@ func test_loop_does_not_leak() -> void:
 		"cause": "debug", "way": "debug", "by": LoopManager.UNKNOWN, "step": death_step, "x": death_cell.x, "y": death_cell.y,
 		"from": from_point, "to": expected_point, "new": true, "point": false, "arc": "arc1",
 		"heavy": false, "fresh": false, "stale": false, "rec": 0 if Replay.replayable(expected_record) else -1,
+		"leaf": {"duration": death_step - int(head_before.ink.start), "rescues": 0, "secrets": 0,
+				"betrayals": 0, "life": 1},
 		"further": false, "dir": heading, "hit": [],  # поза тени смерти (#386)
 	})
+	# В следующую жизнь переходят наблюдения за прежней. Новый маршрут пока пуст.
+	expected["previous_ink"] = {"places": head_before.ink.places, "seen": head_before.ink.seen}
+	expected.ink.places = []
+	expected.ink.seen = {}
 	expected["stress"] = 1
 	expected["top_stage"] = 0  # смерть запомнила достигнутую стадию (ревью избыточности B6)
 	expected["skill_points"] = 0  # новая причина, но ничего не узнал — без очка (тест 17)

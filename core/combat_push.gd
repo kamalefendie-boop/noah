@@ -160,6 +160,8 @@ static func noah_push(uid: String) -> void:
 		FIRE:
 			CombatOpen.expose(c, uid, REASON)
 			CombatStrikes.burn(c, uid)
+			if u.out=="dead" and is_same(c,WorldState.combat) and Combat.noah_sees(uid):
+				Head.life_pages.episode(str(u.npc),"killed")
 		_:
 			Combat.tell("%s отступил" % u["name"], uid, "отступил")
 	if to == out["behind"] and Combat.active(c, uid) and Combat.oil_at(c, to):

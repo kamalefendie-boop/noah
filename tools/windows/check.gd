@@ -16,16 +16,39 @@ func _check() -> void:
 		_fail("Требуется экспортированный пакет на Windows")
 		return
 	var files: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[1]))
-	if not files.has("res://data/arcs.json"):
+	if not files.has("res://data/arcs.json") or not files.has("res://docs/art/ground/ground_layout.json"):
 		_fail("Нет списка игровых данных")
 		return
 	for path: String in files:
 		if FileAccess.get_sha256(path) != files[path]:
 			_fail("Данные в пакете отличаются от исходных")
 			return
-	for folder: String in ["tests", "tests_perf", "tools", "addons", "docs"]:
+	for folder: String in ["tests", "tests_perf", "tools", "addons"]:
 		if DirAccess.dir_exists_absolute("res://" + folder):
 			_fail("Обнаружен служебный каталог")
+			return
+	# Из исходников росписи нужен лишь один JSON. Его читают сетка лагеря, трава и атлас.
+	for path: String in ["res://docs", "res://docs/art", "res://docs/art/ground"]:
+		var entries: PackedStringArray = DirAccess.get_directories_at(path) + DirAccess.get_files_at(path)
+		if entries.size() != 1 or not "res://docs/art/ground/ground_layout.json".begins_with(path + "/" + entries[0]):
+			_fail("Лишние материалы в папке росписи")
+			return
+	for resource: String in ["res://scenes/main.tscn", "res://scenes/draft.tscn", "res://fonts/text.ttf"]:
+		if load(resource) == null:
+			_fail("Не загружается ресурс из пакета: " + resource)
+			return
+	var routes_to: Dictionary = {"Music": "Master", "Effects": "Master", "Ambience": "Master",
+			"Voices": "Master", "Outside": "Ambience", "MusicMood": "Music",
+			"WallEffects": "Effects", "WallVoices": "Voices", "WallAmbience": "Outside"}
+	for bus: String in routes_to:
+		var index: int = AudioServer.get_bus_index(bus)
+		if index < 1 or str(AudioServer.get_bus_send(index)) != routes_to[bus]:
+			_fail("Неверная маршрутизация звука: " + bus)
+			return
+	for sound: String in ["res://audio/menu/menu_theme.ogg", "res://assets/sound/ambience/amb_camp.ogg"]:
+		var stream: AudioStream = load(sound) as AudioStream
+		if stream == null or stream.get_length() <= 0.0:
+			_fail("Не загружается звук: " + sound)
 			return
 	var world: Node = root.get_node("World")
 	var state: Node = root.get_node("WorldState")

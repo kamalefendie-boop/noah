@@ -7,5 +7,10 @@ if not exist "%GODOT%" (
   pause
   exit /b 1
 )
-"%GODOT%" --headless --path . --import
-start "" "%GODOT%" --path . res://scenes/draft.tscn
+start "" /wait "%GODOT%" --headless --path . --import
+if errorlevel 1 (
+  echo STOP: oshibka importa
+  pause
+  exit /b 1
+)
+start "" "%GODOT%" --path . -- --draft

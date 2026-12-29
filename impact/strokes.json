@@ -1,6 +1,6 @@
 {
 	"impact_scale": {"blood":1.4, "steel":1.4, "rim":1.4, "wood":1.0},
-	"hold": {"heavy_axe":0.050, "axe":0.034, "war_hammer":0.050, "war_pick":0.050, "hammer":0.050, "mace":0.034},
+	"hold": {"heavy_axe":0.050, "falchion":0.050, "axe":0.034, "war_hammer":0.050, "war_pick":0.050, "hammer":0.050, "mace":0.034},
 	"blood": {
 		"thrust":[0.60, 0.63, 0.34, 6, 1.65],
 		"pierce":[0.51, 0.48, 0.43, 4, 1.35],
@@ -13,6 +13,6 @@
 	"max_bursts":12,
 	"stain_seconds":6.0,
 	"stain_limit":28,
-	"trail_width":{"sword":0.24,"falchion":0.245,"heavy_axe":0.295,"axe":0.26},
-	"trail_life":{"sword":0.092,"falchion":0.092,"heavy_axe":0.115,"axe":0.104}
+	"trail_width":{"sword":0.24,"falchion":0.175,"heavy_axe":0.295,"axe":0.26},
+	"trail_life":{"sword":0.092,"falchion":0.071,"heavy_axe":0.115,"axe":0.104}
 }

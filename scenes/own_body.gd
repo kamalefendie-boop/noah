@@ -96,7 +96,7 @@ func show(sk: Skeleton3D) -> void:
 			_skin.append(mat)
 		_copies.append(copy)
 		_hidden[body] = body.layers
-		body.layers = 1 << (WorldView.DARK_LAYER - 1)
+		LastSight.switch_layer(body, 1 << (WorldView.DARK_LAYER - 1))
 	for thing: MeshInstance3D in _things(sk):
 		var copy: MeshInstance3D = MeshInstance3D.new()
 		copy.name = "OwnThing"
@@ -108,7 +108,7 @@ func show(sk: Skeleton3D) -> void:
 			copy.set_surface_override_material(i, LastSight.shade_of(thing.get_active_material(i), SHOW, RIM))
 		_copies.append(copy)
 		_hidden[thing] = thing.layers
-		thing.layers = 1 << (WorldView.DARK_LAYER - 1)
+		LastSight.switch_layer(thing, 1 << (WorldView.DARK_LAYER - 1))
 
 
 ## Ножны, ножи и прочее на теле — теми же красками, что и тело: иначе это чёрные куски в тумане.
@@ -154,7 +154,7 @@ func clear() -> void:
 	_hand = null
 	for body: Variant in _hidden:
 		if is_instance_valid(body):
-			(body as MeshInstance3D).layers = int(_hidden[body])
+			LastSight.switch_layer(body as MeshInstance3D, int(_hidden[body]))
 	_copies.clear()
 	_skin.clear()
 	_hidden.clear()

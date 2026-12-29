@@ -928,6 +928,22 @@ func test_calm_flashback_setting_is_saved_and_used() -> void:
 	_cleanup(TMP)
 
 
+func test_draft_and_game_do_not_share_or_display_each_others_frames() -> void:
+	var save := LoopManager.save_path
+	var original := DeathShow.frames_dir(1) + "0.png"
+	assert_eq(original, "user://deaths/1/0.png")
+	LoopManager.save_path = "user://draft.json"
+	var draft := DeathShow.frames_dir(1) + "0.png"
+	assert_eq(draft, "user://draft_deaths/1/0.png")
+	assert_false(DeathShow.profile_frame(original))
+	assert_true(DeathShow.profile_frame(draft))
+	assert_eq(DeathMoment.frame_of({"frames":[original]}), "")
+	LoopManager.save_path = save
+	assert_true(DeathShow.profile_frame(original))
+	assert_false(DeathShow.profile_frame(draft))
+	assert_eq(DeathMoment.frame_of({"frames":[draft]}), "")
+
+
 func test_old_death_frames_are_pruned() -> void:
 	var root: String = "user://test_deaths_prune/"
 	for k: int in [1, 2, 5, 14, 15, 20]:

@@ -74,6 +74,7 @@ const MOTIF_PATH: String = "res://assets/audio/return/motif_%s.wav"
 const EYE_NEAR: float = 0.05
 const EYE_FOV: float = 75.0
 const FRAMES_DIR: String = "user://deaths/"
+const DRAFT_FRAMES_DIR: String = "user://draft_deaths/"
 ## Сжатие кадров смерти: PNG в четыре раза меньшей картинки пишется втрое дольше.
 const JPG: float = 0.94
 const INK_SHADER: String = "res://shaders/death_ink.gdshader"
@@ -468,6 +469,7 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 	_pool = null
 	_silent = 0.0
 	_calm = Settings.calm_flashback_on()
+	_ink_mat.set_shader_parameter("passage", not _calm)
 	_repeat = not bool(info.get("new", false))
 	_stress = Growth.stage_index()
 	_was_recording = false
@@ -676,8 +678,18 @@ func _shoot(ms: int) -> void:
 		_paths.append(path)
 
 
+static func frames_root() -> String:
+	return DRAFT_FRAMES_DIR if LoopManager.save_path == preload("res://scenes/draft.gd").SAVE_PATH else FRAMES_DIR
+
+
+## В старой пробе остались ссылки в общий альбом. Не подставляем оттуда чужие кадры.
+static func profile_frame(path: String) -> bool:
+	var other := FRAMES_DIR if frames_root() == DRAFT_FRAMES_DIR else DRAFT_FRAMES_DIR
+	return not path.simplify_path().begins_with(other)
+
+
 static func frames_dir(n: int) -> String:
-	return "%s%d/" % [FRAMES_DIR, n]
+	return "%s%d/" % [frames_root(), n]
 
 
 func _clear_dir(n: int) -> void:
@@ -694,7 +706,9 @@ static func _remove_dir(dir: String) -> void:
 
 ## Хранить кадры только последних keep_deaths() смертей (n — номер новой): старые папки и папки
 ## с номерами больше n (прошлое прохождение) удаляются, у их записей в голове пути снимаются.
-static func prune(n: int, root: String = FRAMES_DIR) -> void:
+static func prune(n: int, root: String = "") -> void:
+	if root.is_empty():
+		root = frames_root()
 	var keep: int = keep_deaths()
 	if DirAccess.dir_exists_absolute(root):
 		for d: String in DirAccess.get_directories_at(root):
@@ -716,7 +730,7 @@ static func frames_of(n: int) -> Array[String]:
 	var d: Dictionary = Head.deaths[n - 1]
 	if d.has("frames"):
 		for p: Variant in d["frames"]:
-			if FileAccess.file_exists(str(p)):
+			if profile_frame(str(p)) and FileAccess.file_exists(str(p)):
 				out.append(str(p))
 	elif DirAccess.dir_exists_absolute(frames_dir(n)):
 		var files: Array[String] = []
@@ -904,6 +918,7 @@ func play_flashback(n: int = -1) -> bool:
 	_under_lids = can_capture()
 	_shut = 0.0
 	_open_at = _memory.finish if _edited else duration
+	_flash_mat.set_shader_parameter("passage", not _calm)
 	_flash_mat.set_shader_parameter("cinema", _edited)
 	_flash_mat.set_shader_parameter("echo_mix", 0.0)
 	phase = Phase.FLASHBACK
@@ -1249,6 +1264,7 @@ func _start_wake() -> void:
 			pose.cfg = _cfg
 			pose.way = _recall_way
 			pose.stress = float(_stress) / 3.0
+		_ink_mat.set_shader_parameter("passage", not _calm)
 		_ink.visible = not _hard
 		_advance_wake(0.0)
 		if _hard:

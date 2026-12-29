@@ -295,18 +295,30 @@ static func balanced(player: AnimationPlayer, source: AnimationLibrary, guard: S
 				lib.add_animation("alt_shooting_arrow", _quick_shot())
 			elif takes.has("strike"):
 				var slash: String = data.clips.sweep
-				_replace(lib, slash, _sword(takes.strike, 15 if takes.strike == "parry" else 28))
-				var second := SINGLE.get_animation(takes.second) if SINGLE.has_animation(takes.second) else _sword(takes.second, 30)
+				# Кадр касания указан в исходной записи Mixamo (30 кадров/с).
+				var frames: Array = takes.get("frames", [15 if takes.strike == "parry" else 28, 30])
+				_replace(lib, slash, _sword(takes.strike, frames[0]))
+				var second := SINGLE.get_animation(takes.second) if SINGLE.has_animation(takes.second) else _sword(takes.second, frames[1])
 				lib.add_animation("alt_" + slash, second)
+				if id == "goblin_chief":
+					# В исходном блоке левая ладонь закрывает вторую рукоять топора.
+					_replace(lib, data.clips.guard, _source("small"))
+					# В тесноте — готовый одноручный удар Human Melee с собственной меткой.
+					lib.add_animation("close_" + slash, SINGLE.get_animation("one_hand"))
 			else:
 				for move: String in takes:
 					if move not in ["idle","stabbing"]:
 						_replace(lib, move, _bank(takes[move]).get_animation(takes[move]))
 		if id in ["horst", "knight", "goblin_chief", "spearman"]:
 			var attack: String = "polearm_thrust" if id == "spearman" else data.clips.sweep
-			for key_name: String in [attack, "alt_" + attack]:
+			for key_name: String in [attack, "alt_" + attack, "close_" + attack]:
 				if lib.has_animation(key_name):
-					_replace(lib, key_name, _pace_strike(lib.get_animation(key_name), id))
+					var paced := _pace_strike(lib.get_animation(key_name), id)
+					if id == "goblin_chief":
+						# На коротких ногах вожака исходный подшаг выходит за клетку.
+						# Оставляем обе стопы на тех же опорах, что и в стойке.
+						paced = planted(sk, paced, id, rest)
+					_replace(lib, key_name, paced)
 		var idle := planted(sk, rest, id)
 		if data.recordings.has(id):
 			idle.set_meta(&"source", data.recordings[id].idle)
@@ -326,7 +338,7 @@ static func _pace_strike(raw: Animation, role_id: String) -> Animation:
 	var peak := hit / raw.length
 	# У Human Melee сталь пересекает цель кадром позже метки.
 	var sample_peak := peak + (1. / 60. / raw.length if quick else 0.)
-	var rate := .35 if quick else (.64 if role_id == "knight" else .74)
+	var rate := .35 if quick else (.64 if role_id in ["knight","goblin_chief"] else .74)
 	var count := ceili(raw.length * 60.)
 	var samples := PackedFloat32Array()
 	for i: int in count + 1:
@@ -539,9 +551,6 @@ static func _narrow(sk: Skeleton3D, source: Animation, width: float) -> Animatio
 static func planted(sk: Skeleton3D, original: Animation, id: String, stance: Animation = null) -> Animation:
 	var p: Dictionary = data.balance[id]
 	var base := original if stance == null else stance
-	# Не меняем ориентиры стоп при переходе из Knife Idle к любому из трёх бросков.
-	if id == "noah":
-		base = STOCK.get_animation(data.clips.block)
 	var clip := original.duplicate() as Animation
 	var width := float(p.width) * .01
 	var depth := sqrt(pow(float(p.span) * .01, 2.) - width*width)
@@ -555,13 +564,6 @@ static func planted(sk: Skeleton3D, original: Animation, id: String, stance: Ani
 		# При этом развороте подошва справа на 9,4 мм ниже относительно щиколотки.
 		right.foot.origin.y = left.foot.origin.y + .0094
 	var root := sk.find_bone("Hips")
-	# У Ноя таз и обе опоры общие с бросками. Верх корпуса остаётся из Knife Idle.
-	if id == "noah" and stance == null:
-		var rot := clip.find_track(^"%GeneralSkeleton:Hips",Animation.TYPE_ROTATION_3D)
-		var src := base.find_track(^"%GeneralSkeleton:Hips",Animation.TYPE_ROTATION_3D)
-		for j: int in clip.track_get_key_count(rot):
-			var t := clip.track_get_key_time(rot,j) * base.length / clip.length
-			clip.track_set_key_value(rot,j,base.rotation_track_interpolate(src,t))
 	var track := clip.find_track(^"%GeneralSkeleton:Hips", Animation.TYPE_POSITION_3D)
 	for j: int in range(clip.track_get_key_count(track)-1, -1, -1):
 		clip.track_remove_key(track,j)
@@ -570,8 +572,6 @@ static func planted(sk: Skeleton3D, original: Animation, id: String, stance: Ani
 		var t := original.length * i / frames
 		var pose := NoahFigure.bone_pose_at(original, sk, root, t)
 		if stance == null:
-			if id == "noah":
-				pose = NoahFigure.bone_pose_at(base, sk, root, t * base.length / clip.length)
 			var phase: float = TAU * (p.phase + p.cycles * float(i)/frames)
 			var shift := float(p.sway)*.01 * sin(phase)
 			var weight := axis*shift

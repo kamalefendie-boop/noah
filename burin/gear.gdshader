@@ -13,11 +13,17 @@ uniform bool gear_hide=false;
 uniform bool gear_shaft=false;
 uniform bool gear_board=false;
 uniform float metal_start=3.;
+varying float cutlass_edge;
 instance uniform float blade_limit : instance_index(7) = 0.;
 varying vec3 q;
 void vertex(){
 	if(blade_limit>0.) VERTEX.y=min(VERTEX.y,blade_limit);
 	q=VERTEX;
+	cutlass_edge=0.;
+	// Начало стали у тесака по burin/gear.gd. Фаска по наклону нормали к щеке клинка.
+	if(abs(metal_start-.118)<.0001 && VERTEX.y>.118){
+		cutlass_edge=smoothstep(.04,.46,abs(NORMAL.z));
+	}
 }
 // Пятна привязаны к предмету. Зерно не плавает при повороте камеры.
 float grit(vec2 p){
@@ -79,6 +85,12 @@ void fragment(){
 		ALBEDO=surface_dye(ALBEDO,fibre_weights,finish_data);
 		ALBEDO=ink_proof(ALBEDO,q,world_p,world_n,plate_key,finish_data.x,fibre_weights);
 	}
+	if(abs(metal_start-.118)<.0001 && steel>.0){
+		float scuff = grit(vec2(q.z*64.+q.y*9., q.y*18.));
+		float nick = incise(dot(q.yz,vec2(31.,-15.))+scuff*.56,.06);
+		float finish = mix(.48+.15*scuff-.12*nick,.96,cutlass_edge);
+		ALBEDO*=mix(1.,finish,steel);
+	}
 	ROUGHNESS=.88;
 }
 void light(){
@@ -88,5 +100,6 @@ void light(){
 	value*=surface_fill(NORMAL,LIGHT,fibre_weights,finish_data);
 	DIFFUSE_LIGHT+=value*LIGHT_COLOR*ATTENUATION/PI;
 	vec3 before_gloss=relief_spec(NORMAL,VIEW,LIGHT,ALBEDO,stock,LIGHT_COLOR,ATTENUATION,LIGHT_IS_DIRECTIONAL,0.,0.)*(hand_cut ? .59 : 1.24);
-	SPECULAR_LIGHT+=surface_light(NORMAL,VIEW,LIGHT,ALBEDO,LIGHT_COLOR,ATTENUATION,LIGHT_IS_DIRECTIONAL,before_gloss,fibre_weights,finish_data);
+	float gloss=abs(metal_start-.118)<.0001 ? mix(.38,.88,cutlass_edge) : 1.;
+	SPECULAR_LIGHT+=gloss*surface_light(NORMAL,VIEW,LIGHT,ALBEDO,LIGHT_COLOR,ATTENUATION,LIGHT_IS_DIRECTIONAL,before_gloss,fibre_weights,finish_data);
 }

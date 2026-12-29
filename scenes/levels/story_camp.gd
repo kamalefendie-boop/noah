@@ -47,8 +47,9 @@ func update() -> void:
 		environment.ambient_light_color = sky.sample(t)
 		environment.ambient_light_energy = Cycle.between(Cycle.FILL,hour)
 	# Верхние значения шкалы оставляем бликам металла и огню.
-	var shade := daylight.sample(t)
 	var night := Cycle.dusk(last_step)
+	# Тон бумаги объединяет фигуры и фон только в переходном свете.
+	var shade := daylight.sample(t).lerp(Color("eddfc4"), .34*night*(1.-night))
 	# Небо подсвечивает тёмную сторону фигур. В полдень шкала линейная.
 	var grazing := 1. - smoothstep(.3,.86,Cycle.direction(hour).y)
 	var reflected := grazing * (1.-night)

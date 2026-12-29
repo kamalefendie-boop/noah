@@ -447,14 +447,38 @@ static func _noah_library(lib: AnimationLibrary, sk: Skeleton3D) -> AnimationLib
 				var q: Quaternion = anim.track_get_key_value(t, key)
 				anim.track_set_key_value(t, key, rest.slerp(q, amount).normalized())
 		out.add_animation(n, anim)
+	var guard := WorldView.Motion.Style.WEAPONS.get_animation(WorldView.Motion.Style.data.recordings.noah.idle)
 	for key: StringName in HandGear.THROWS:
-		var guard := WorldView.Motion.library().get_animation(WorldView.Motion.GUARD)
-		var throw := WorldView.Motion.Style.planted(sk, HandGear.THROWS[key], "noah", guard)
+		var take := _throw_from_guard(HandGear.THROWS[key], guard)
+		var throw := WorldView.Motion.Style.planted(sk, take, "noah", guard)
 		# Бросок начинается из боевой стойки и стоит там же, где она (#480).
 		out.add_animation(key, WorldView.Motion.set_back(throw, sk, WorldView.Motion.STAND_OFF[""]))
 	_noah_lib = out
 	_noah_lib_src = lib
 	return out
+
+
+## Смешиваем таз до привязки стоп. При выпуске ножа играет исходная запись.
+static func _throw_from_guard(source: Animation, guard: Animation) -> Animation:
+	var take := source.duplicate() as Animation
+	var hips := ^"%GeneralSkeleton:Hips"
+	var track := take.find_track(hips, Animation.TYPE_ROTATION_3D)
+	var rest := guard.find_track(hips, Animation.TYPE_ROTATION_3D)
+	var start := guard.rotation_track_interpolate(rest, 0.).normalized()
+	var release := take.get_marker_time(&"release")
+	var edge := minf(HandGear.THROW_ENTRY, minf(release, take.length - release) * .6)
+	# В конце есть выдержка без ключей. Доводим поворот до границы клипа.
+	for i: int in range(take.track_get_key_count(track)-1, -1, -1):
+		var t := take.track_get_key_time(track, i)
+		if minf(t, take.length - t) <= edge:
+			take.track_remove_key(track, i)
+	var steps := ceili(edge * 60.)
+	for i: int in steps + 1:
+		var distance := edge * i / steps
+		for t: float in [distance, take.length - distance]:
+			var q := source.rotation_track_interpolate(track, t).normalized()
+			take.rotation_track_insert_key(track, t, start.slerp(q, smoothstep(0., edge, distance)))
+	return take
 
 
 ## Уводим правую кисть от лица при падении вперёд, иначе пальцы пересекают ближнюю плоскость камеры.

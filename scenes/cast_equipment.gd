@@ -5,7 +5,9 @@ extends SkeletonModifier3D
 const DIRECTORY: String = "res://assets/weapons/"
 const Handling = preload("res://duel/handling.gd")
 const TwoHand = preload("res://duel/two_hand.gd")
-## Куда на щите поставить метку попадания. Позу и оружие точка не меняет: рука идёт по записи (#540).
+## Общая точка щита для контакта и искр. Доводка только на выбранных ударах.
+const Assist = preload("res://scenes/strike_assist.gd")
+var assist: Assist
 var aim_world: Vector3
 var aiming := false
 const BoardGrip = preload("res://impact/guard.gd")
@@ -30,6 +32,9 @@ var _wrists: Dictionary[String, Quaternion] = {}
 static var _clearance: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/anim/clearance.json"))
 var _last_fit := ""
 var _guard_time := 0.
+var _mantle_clip := ""
+var _mantle_time := 0.
+var _mantle_offsets: Dictionary[String, Quaternion] = {}
 
 var player: AnimationPlayer
 var main: Node3D
@@ -78,6 +83,7 @@ func is_bow() -> bool:
 
 
 func equip(mixer: AnimationPlayer, item: String, shield: bool = false) -> void:
+	assist = null
 	player = mixer
 	weapon = item
 	_drop = null
@@ -93,6 +99,8 @@ func equip(mixer: AnimationPlayer, item: String, shield: bool = false) -> void:
 		var meshes := main.find_children("*","MeshInstance3D",true,false)
 		if not meshes.is_empty():
 			_blade = meshes[0] as MeshInstance3D
+			if item == "falchion" and _poses.has("Right"):
+				_hilt(_blade)
 	_drawing_blade = false
 	offhand = _item("shield") if shield and not is_bow() else null
 	quiver = null
@@ -185,7 +193,13 @@ func sync_draw() -> void:
 
 func _process_modification() -> void:
 	var sk: Skeleton3D = get_skeleton()
-	if sk == null or main == null or not visible:
+	if sk == null or main == null:
+		return
+	if assist != null:
+		assist.prepare_arm(sk, player)
+	if weapon == "falchion" and player != null and player.get_meta(&"cast_style","") == "goblin_chief":
+		_clear_mantle(sk)
+	if not visible:
 		return
 	sync_draw()
 	var pulling := player != null and player.assigned_animation.begins_with("draw/")
@@ -202,6 +216,143 @@ func _process_modification() -> void:
 		sk.set_bone_pose_rotation(right, b.slerp(sk.get_bone_pose_rotation(right), mix))
 		return
 	_apply_equipment(sk, pulling)
+	_guide(sk)
+
+
+func _guide(sk: Skeleton3D) -> void:
+	if assist != null:
+		assist.apply(sk, player, main)
+		if aiming:
+			aim_world = assist.aim
+
+
+## У обмотки исходного тесака поперечник до 8 см. Подгоняем только обмотку
+## под сомкнутую кисть, оставляем гарду и всю рабочую часть клинка.
+static var _chief_blade: ArrayMesh
+
+
+static func _hilt(part: MeshInstance3D) -> void:
+	if _chief_blade == null:
+		var src := part.mesh
+		var data := src.surface_get_arrays(0)
+		var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+		for i: int in points.size():
+			var p := points[i]
+			var ratio := lerpf(.406,1.,smoothstep(.086,.119,absf(p.y)))
+			points[i].z *= ratio
+			normals[i] = (normals[i]*Vector3(1.,1.,1./ratio)).normalized()
+		data[Mesh.ARRAY_VERTEX] = points
+		data[Mesh.ARRAY_NORMAL] = normals
+		_chief_blade = ArrayMesh.new()
+		_chief_blade.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+		_chief_blade.surface_set_material(0,src.surface_get_material(0))
+	part.mesh = _chief_blade
+
+
+## Оси в позе привязки. При развороте корпуса зазоры поворачиваются вместе с мехом.
+## Плечо отводим только при нехватке места под локтем или у кисти.
+func _clear_mantle(sk: Skeleton3D) -> void:
+	var limits: Dictionary = _clearance.goblin_chief
+	var chest := sk.find_bone("UpperChest")
+	var local := sk.get_bone_global_rest(chest) * sk.get_bone_global_pose(chest).affine_inverse()
+	var q := local.basis.inverse().get_rotation_quaternion()
+	var at := player.current_animation_position
+	var dt := at-_mantle_time
+	var drawing := player.assigned_animation == "draw/sword"
+	var continuous := drawing and _mantle_clip == player.assigned_animation and dt > 0. and dt < .07
+	_mantle_clip = player.assigned_animation
+	_mantle_time = at
+	# Подбородок упирается в высокий воротник раньше, чем у человека.
+	var head := sk.find_bone("Head")
+	var look := local.basis*sk.get_bone_global_pose(head).basis*sk.get_bone_global_rest(head).basis.inverse()
+	var yaw := atan2(look.z.x,look.z.z)
+	var pitch := asin(clampf(look.z.y,-1.,1.))
+	var tilt := maxf(0.,-.176-pitch)
+	var swivel := clampf(yaw,-.57,.57)-yaw
+	var correction := Quaternion(Vector3.UP,swivel)*Quaternion(Vector3.RIGHT.rotated(Vector3.UP,yaw),-tilt)
+	Pose.turn(sk,sk.find_bone("Neck"),q*correction*q.inverse())
+	for side: String in ["Right","Left"]:
+		var sign_x := -1. if side == "Right" else 1.
+		var top := sk.find_bone(side+"UpperArm")
+		var shoulder := local * sk.get_bone_global_pose(top).origin
+		var elbow := local * Pose.point(sk,side+"LowerArm")
+		var wrist := local * Pose.point(sk,side+"Hand")
+		var turn := Quaternion.IDENTITY
+		for j: int in 6:
+			var point := elbow if j%2==0 else wrist
+			var width: float = limits.elbow if j%2==0 else limits.palm
+			var reach: float = .351 if j%2==0 else limits.front
+			var toward := maxf(smoothstep(.09,.31,point.z),1.-smoothstep(.07,.22,point.x*sign_x))
+			var push := Vector3(sign_x * maxf(0.,width-sign_x*point.x)*(1.-toward),0.,
+					maxf(0.,reach-point.z)*toward*(1.-smoothstep(width-.14,width,absf(point.x))))
+			if push.length_squared() < .000001:
+				continue
+			var radial := point-shoulder
+			var adjust := Quaternion(radial.normalized(),(radial+push).normalized())
+			turn = adjust*turn
+			elbow = shoulder+adjust*(elbow-shoulder)
+			wrist = shoulder+adjust*(wrist-shoulder)
+		if continuous and _mantle_offsets.has(side):
+			turn = _mantle_offsets[side].slerp(turn,1.-exp(-29.*dt))
+		_mantle_offsets[side] = turn
+		Pose.turn(sk,top,q*turn*q.inverse())
+
+
+## Сохраняем обхват при сближении стали с короной или животом.
+## До контакта выносим предплечье вместе с клинком к касательной.
+func _clear_edge(sk: Skeleton3D, held: Transform3D) -> Transform3D:
+	var pivot := Pose.point(sk,"RightLowerArm")
+	var tip := .67 if not _drawing_blade else _blade_extent
+	var head := sk.find_bone("Head")
+	var face := sk.get_bone_global_pose(head)*sk.get_bone_global_rest(head).affine_inverse()
+	var chest := sk.find_bone("UpperChest")
+	var torso := sk.get_bone_global_pose(chest)*sk.get_bone_global_rest(chest).affine_inverse()
+	var centers := [face*Vector3(0,1.483,.16),torso*Vector3(0,1.14,.042),Pose.point(sk,"Hips")+torso.basis.z*.024]
+	var drawing := player.assigned_animation == "draw/sword"
+	var radii := [.315 if drawing else .27,.391,.41]
+	if drawing:
+		centers.append(Pose.point(sk,"LeftMiddleProximal"))
+		# При переходе из походки пальцы ещё расправлены перед лезвием.
+		radii.append(.22)
+	elif player.assigned_animation.ends_with("melee_attack_horizontal"):
+		centers.append(torso*Vector3(.347,1.02,-.05))
+		radii.append(.223)
+	for j: int in centers.size():
+		var center: Vector3 = centers[j]
+		var rad: float = radii[j]
+		var nearest := Geometry3D.get_closest_point_to_segment(center,held.origin-held.basis.y*.13,held.origin+held.basis.y*tip)
+		var gap := nearest.distance_to(center)
+		if gap >= rad:
+			continue
+		var axis := (nearest-pivot).cross(nearest-center)
+		if axis.length_squared() < .00001:
+			continue
+		var angle := minf(.60,(rad-gap)/maxf(.16,nearest.distance_to(pivot))*1.26)
+		var turn := Quaternion(axis.normalized(),angle)
+		Pose.turn(sk,sk.find_bone("RightLowerArm"),turn)
+		held = Transform3D(Basis(turn)*held.basis,pivot+turn*(held.origin-pivot))
+	if drawing and not _drawing_blade:
+		# При выходе из-за пояса обход свободной кисти может повести
+		# остриё к подбородку. Держим клинок перед лицом и ниже него.
+		var chin: Vector3 = centers[0]
+		var front := torso.basis.z.normalized()
+		var correction := Quaternion.IDENTITY
+		for i: int in 4:
+			var point := Geometry3D.get_closest_point_to_segment(chin,held.origin-held.basis.y*.13,held.origin+held.basis.y*tip)
+			var gap := point - chin
+			var depth := .226 - gap.dot(front)
+			if depth <= 0. or gap.length() > .37:
+				break
+			var arm := point - pivot
+			var axis := arm.cross(front + Vector3.DOWN * 1.5)
+			if axis.length_squared() < .00001:
+				break
+			var turn := Quaternion(axis.normalized(), minf(.48, depth / maxf(.20, arm.cross(front).length())))
+			correction = turn * correction
+			held = Transform3D(Basis(turn)*held.basis,pivot+turn*(held.origin-pivot))
+		Pose.turn(sk,sk.find_bone("RightLowerArm"),correction)
+	return held
 
 
 func _apply_equipment(sk: Skeleton3D, pulling: bool) -> void:
@@ -314,14 +465,17 @@ func _apply_equipment(sk: Skeleton3D, pulling: bool) -> void:
 			length = .86 if weapon == "sword" else .67
 			if _drawing_blade:
 				length = _blade_extent
-		if pulling and weapon != "axe":
+		if pulling and weapon not in ["axe","falchion"]:
 			var at := player.get_animation(player.assigned_animation).get_marker_time(&"grip")
 			var w := smoothstep(at-.18,at,player.current_animation_position)
 			right = Handling.clear_draw(sk,right,length*item_scale,back,weapon=="heavy_axe",w)
 		elif not pulling and both <= 0. and not (offhand != null and recorded and clip.ends_with("melee_attack_horizontal")):
-			right = Handling.clear_face(sk,right,length*item_scale,back)
+			if weapon != "falchion" or clip.contains("react"):
+				right = Handling.clear_face(sk,right,length*item_scale,back)
 	if free_recorded:
 		right = _fit_grip(sk,right)
+		if weapon == "falchion" and main.visible:
+			right = _clear_edge(sk,right)
 	if weapon in ["sword","falchion"] and free_recorded:
 		# У меча две кромки по оси Z, у фальшиона заточена только сторона −Z.
 		var arm := Pose.point(sk, "RightLowerArm").direction_to(Pose.point(sk, "RightHand"))
@@ -372,6 +526,9 @@ func _apply_equipment(sk: Skeleton3D, pulling: bool) -> void:
 			var safe := Vector3(maxf(.16,wrist.x),wrist.y,maxf(wrist.z,.35-back))
 			var second := player.assigned_animation.contains("alt_")
 			var outward_grip := Vector3(.56,wrist.y-.1,-.14-back) if second else Vector3(.65,maxf(wrist.y,1.24),.03-back)
+			if assist != null and assist.arm_take != null:
+				# Щит остаётся впереди плеча на коротком замахе.
+				outward_grip = Vector3(.54, minf(wrist.y,1.27),.26-back)
 			safe = safe.lerp(outward_grip,spread)
 			if second and player.current_animation_position > player.current_animation_length * .70:
 				safe.y += .14 * sin(PI * spread)

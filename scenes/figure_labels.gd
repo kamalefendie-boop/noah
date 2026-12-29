@@ -226,11 +226,27 @@ func _place_glyphs(actor: Dictionary, bounds: Rect2) -> void:
 	if list.is_empty():
 		return
 	var size: float = float(UiArt.px("world"))
+	if not intent.is_empty():
+		size *= .83
+		# Высота области щелчка у сутулого вожака не включает корону.
+		var fig := actor.get("figure") as PersonFigure
+		var lift: float = .32 if fig != null and fig._key == "goblin_chief" else .10
+		bounds = bounds.grow_individual(0., _pixels * lift, 0., 0.)
 	var row: Vector2 = Vector2(list.size() * (size + 6.0) - 6.0, size)
 	var anchor: Vector2 = Vector2(bounds.get_center().x, bounds.position.y - GAP - size * 0.5)
 	var rect: Rect2 = place(_screen, anchor, row + Vector2(4, 4), _occupied, bounds)
 	_occupied.append(rect)
 	_glyph_rows.append({"pos": rect.position + Vector2(2, 2), "size": size, "glyphs": list})
+
+
+func hide_for_fall() -> void:
+	if is_instance_valid(_glyphs):
+		_glyphs.hide()
+	if is_instance_valid(_wounds):
+		_wounds.hide()
+	for word: Label3D in _words:
+		if is_instance_valid(word):
+			word.hide()
 
 
 func _show_glyphs(world: Node3D) -> void:

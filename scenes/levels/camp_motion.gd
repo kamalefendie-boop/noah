@@ -75,7 +75,7 @@ func update(person: Dictionary, npc: Dictionary, row: Dictionary, beds: Dictiona
 		mode = wanted
 		if mode != "":
 			home = Vector2(cell) + Vector2(.5, .5)
-			anchor = Transform3D(Basis(Vector3.UP, root.rotation.y), Vector3(cell.x+.5,0,cell.y+.5))
+			anchor = Transform3D(Basis(Vector3.UP, root.rotation.y), Footing.at(cell))
 			if row.has("face"):
 				var dest: Vector2i = row.face
 				anchor.basis = Basis(Vector3.UP, atan2(float(dest.x-cell.x),float(dest.y-cell.y)))

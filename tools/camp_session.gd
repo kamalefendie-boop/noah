@@ -106,6 +106,7 @@ func _place_party() -> void:
 	WorldState.noah_y = config.spawn[1]
 	WorldState.path.clear()
 	WorldState.step = Clock.parse_time(config.start)
+	InkRecord.begin()
 	WorldState.noah_fed_at = WorldState.step
 	WorldState.noah_woke_at = WorldState.step
 	# В полигоне нет событий, привязанных к старым зонам и расписанию арки.

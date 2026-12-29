@@ -50,7 +50,14 @@ void vertex() {
 
 void fragment() {
 	float rank = fract(52.982 * fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
-	vec4 sample_ink = texture(artwork,sheet_uv);
+	vec2 ink_uv = sheet_uv;
+	if (tent && !door_post && !furnishings && !door_mat) {
+		float y = world.y-anchor.y;
+		float loose = smoothstep(.12,.68,y)*(1.-smoothstep(1.45,2.25,y))*(1.-opening);
+		float gust = sin(dot(world.xz,vec2(2.6,1.4))-TIME*1.85+y);
+		ink_uv += loose*vec2(1.6,.55)*gust/sheet_size;
+	}
+	vec4 sample_ink = texture(artwork,ink_uv);
 	if (timber) {
 		// В свежих срезах светлая охра, в трещинах старая тушь.
 		sample_ink.rgb *= mix(vec3(1.),vec3(.87,.64,.41),smoothstep(.09,.39,sample_ink.g));

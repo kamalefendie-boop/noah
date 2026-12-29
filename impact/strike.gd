@@ -52,6 +52,8 @@ static func show(parent: Node3D, hit: Dictionary, key: String, weapon: String = 
 	var blood: bool = hit.surface == "blood"
 	var wood: bool = hit.surface == "wood"
 	var dark := not Clock.is_daylight(WorldState.step)
+	if parent is WorldView and parent.wash != null and not parent.held:
+		parent.wash.echo.impact(parent.wash,hit,weapon,key)
 	var burst := Burst.new()
 	burst.launch(parent,hit,weapon,key,dark)
 	var fx := InkFx.new()

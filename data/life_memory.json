@@ -1,0 +1,16 @@
+{
+  "radius": 4, "future_minutes": 3, "rest_minutes": 26,
+  "max_samples": 480, "max_places": 240, "map_spacing": 3,
+  "echo_seconds": 1.7, "vision_seconds": 1.45, "card_seconds": 6.5,
+  "sketch": {"reach": 4, "notes": 64, "trace_seconds": 2.0, "meals": ["bread","supper_bowl"], "steady_after": 12, "border": 0.72},
+  "phrases": {
+    "first": "Я уже лежал здесь. Помню этот звук.",
+    "betrayed": "Я помню, как подставил его. А он ещё ничего не знает.",
+    "again": "Опять это место. Не стану ждать удара.",
+    "hard": "Дыши. Это было тогда. Сейчас я ещё жив.",
+    "saved": "Тогда я не успел. В этот раз успел.",
+    "lie": "Он поверил. А ведь я ещё ничего не мог знать.",
+    "warn": "Сейчас он пройдёт там. Если всё пойдёт как тогда."
+  },
+  "camp": {"clear_minutes": 1440, "pack_minutes": 2880, "wet_hours": [5,6,7,8], "track_limit": 44}
+}

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Сохраняем фигуру и привязки к костям при переходе из боя в мир.
 ## При загрузке воспроизводим только конечную позу.
+const Aftermath = preload("res://wash/aftermath.gd")
 var entries: Array[Dictionary] = []
 
 
@@ -10,6 +11,9 @@ func sync(view: WorldView) -> void:
 		common += 1
 	while entries.size() > common:
 		var old: Dictionary = entries.pop_back()
+		if is_instance_valid(old.get("debris")):
+			old.debris.hide()
+			old.debris.queue_free()
 		if old.record.npc == "":
 			view._pickable.erase(old.body)
 			old.node.hide()
@@ -29,8 +33,32 @@ func sync(view: WorldView) -> void:
 			data = _freeze(view, record)
 		data.record = record
 		data.node.set_meta("fallen", true)
+		if InkFx.can_show() and view.wash != null:
+			# Лагерь добавляет очаги после первого refresh родительской сцены.
+			if view.is_node_ready():
+				_scatter(view,data)
+			else:
+				view.ready.connect(_scatter.bind(view,data),CONNECT_ONE_SHOT)
 		entries.append(data)
 	update_visibility()
+
+
+func _scatter(view: WorldView, data: Dictionary) -> void:
+	if not is_instance_valid(data.node) or data.node.is_queued_for_deletion():
+		return
+	var record: Dictionary = data.record
+	if Senses.floor_at(Vector2i(record.x,record.y)) == "water":
+		return
+	var camp := view.wash.camp
+	var site := Aftermath.site(data.node.global_position,camp.get("objects")) if camp != null else ""
+	# Один комплект утвари на очаг, даже если рядом пали несколько человек.
+	if site != "" and entries.any(func(entry: Dictionary) -> bool: return entry.get("site","") == site):
+		site = ""
+	data.site = site
+	var debris := Aftermath.new()
+	var resting: Vector3 = data.body.global_position-data.node.global_position
+	debris.place(data.node,record,camp.get("objects")[site] if site != "" else null,resting)
+	data.debris = debris
 
 
 func _freeze(view: WorldView, record: Dictionary) -> Dictionary:

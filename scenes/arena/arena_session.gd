@@ -5,6 +5,8 @@ extends RefCounted
 
 const FILE: String = "res://data/arena.json"
 const PROFILE: String = "user://arena/"
+const Draft = preload("res://scenes/draft.gd")
+static var _from_draft := false
 ## Люди, которых в этом бою нет: Combat и вид не берут никого, у кого out не пуст.
 const AWAY: String = "away"
 ## Бои сверх файла: симулятор кладёт сюда бои арки (tools/fight_sim.gd --arc). В игре пусто.
@@ -30,6 +32,7 @@ static func find(id: String) -> Dictionary:
 
 
 static func enter(profile: String = PROFILE) -> void:
+	_from_draft = LoopManager.save_path == Draft.SAVE_PATH
 	DirAccess.make_dir_recursive_absolute(profile)
 	LoopManager.reset(profile + "save.json")
 	Outcomes.reset(profile + "gift.json")
@@ -42,8 +45,9 @@ static func leave() -> void:
 	Combat.no_quiet = false
 	_props({})
 	Clock.reset()
-	LoopManager.reset(LoopManager.DEFAULT_SAVE_PATH)
-	Outcomes.reset(Outcomes.DEFAULT_GIFT_PATH)
+	LoopManager.reset(Draft.SAVE_PATH if _from_draft else LoopManager.DEFAULT_SAVE_PATH)
+	Outcomes.reset(Draft.GIFT_PATH if _from_draft else Outcomes.DEFAULT_GIFT_PATH)
+	_from_draft = false
 	World.reset()
 	WorldState.combat = {}
 	WorldState.quiet_combat = {}

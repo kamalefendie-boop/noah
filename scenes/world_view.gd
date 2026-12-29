@@ -14,6 +14,8 @@ const Wash = preload("res://wash/effects.gd")
 var wash: Wash
 const Hold = preload("res://impact/hold.gd")
 var _impact_hold := Hold.new()
+const ForeseenStrike = preload("res://scenes/foresight.gd")
+var _foresight: ForeseenStrike
 const COLOR_GRID: Color = Color(0.28, 0.28, 0.27)
 const COLOR_TENT: Color = Color(0.55, 0.55, 0.53)
 const COLOR_TREE: Color = Color(0.42, 0.44, 0.40)
@@ -212,6 +214,8 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	if not visible:
+		if _foresight != null:
+			_foresight.clear()
 		return  # сон под чёрным экраном
 	cells.visible = not held
 	if held and _ghost != null:
@@ -251,6 +255,11 @@ func _process(delta: float) -> void:
 			var at_rest: bool = down and fighter._anim != null and not fighter._anim.is_playing()
 			fighter.animate(delta, at_rest, fighting)
 	_animate_people(delta)
+	if _foresight == null and InkFx.can_show() and (CombatDodge.is_asking() or motion.event.get("k") == "hit"):
+		_foresight = ForeseenStrike.new()
+		add_child(_foresight)
+	if _foresight != null:
+		_foresight.advance(self, delta)
 	_update_unit_labels()
 	_figure_labels.wordy = _wordy()
 	_figure_labels.layout(get_viewport().get_camera_3d(), noah, _people, _units, _pointed)
@@ -800,10 +809,11 @@ func _add_patch(cell: Vector2i, color: Color, height: float, side: float) -> Mes
 		var plane: PlaneMesh = PlaneMesh.new()
 		plane.size = Vector2.ONE * side
 		var stain: ShaderMaterial = ShaderMaterial.new()
-		stain.shader = preload("res://shaders/ground_stain.gdshader")
+		stain.shader = preload("res://scenes/blood_trace.gdshader") if color == COLOR_BLOOD else preload("res://shaders/ground_stain.gdshader")
 		stain.set_shader_parameter("tint", color)
 		stain.set_shader_parameter("seed", cell.x * 0.71 + cell.y * 1.37)
-		stain.set_shader_parameter("ring", color == COLOR_FIELD)
+		if color != COLOR_BLOOD:
+			stain.set_shader_parameter("ring", color == COLOR_FIELD)
 		mi.mesh = plane
 		mi.material_override = stain
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1069,8 +1079,14 @@ func _clear_aside() -> void:
 
 
 func _place_lanes() -> void:
-	motion.place()
+	_place(motion)
 	for lane: Motion in _lanes:
+		_place(lane)
+
+
+## Событие вне взгляда Ноя длится ноль: доли у него нет, 0 / 0 портило поворот фигуры (#720).
+func _place(lane: Motion) -> void:
+	if lane.duration > 0.0:
 		lane.place()
 
 
@@ -1213,23 +1229,30 @@ func _take_turn(lane: Motion, uid: String) -> Dictionary:
 	return {}
 
 
+## Одни и те же метки звука и касания в бою и при последнем ударе на арене.
+func advance_contact(lane: Motion, delta: float) -> void:
+	lane.elapsed += delta * lane.rush
+	_place(lane)
+	if lane.cue >= 0.0 and lane.elapsed >= lane.cue:
+		lane.cue = -1.0
+		if is_instance_valid(lane.attacker) and lane.attacker.is_visible_in_tree():
+			Sfx.play_at("arrow_release" if lane.clip == Motion.SHOT else "blade_swing", lane.attacker.global_position)
+	if lane.event.has("from") and not lane.landed and lane.elapsed >= lane.contact - Motion.EVADE_LEAD:
+		Motion.react(self, Combat.NOAH, lane.attacker, "miss", lane.rush)
+	if lane.contact >= 0.0 and not lane.landed and lane.elapsed >= lane.contact:
+		lane.landed = true
+		_ink_hit(lane)
+
+
 ## Играет начатое на дорожке. Возвращает остаток времени, когда оно кончилось, и −1, пока идёт.
 func _play_on(lane: Motion, delta: float) -> float:
 	var left: float = delta
 	while not lane.event.is_empty():
 		var dt: float = minf(left, (lane.duration - lane.elapsed) / lane.rush)
 		left -= dt
-		lane.elapsed += dt * lane.rush
-		lane.place()
-		if lane.cue >= 0.0 and lane.elapsed >= lane.cue:
-			lane.cue = -1.0
-			if is_instance_valid(lane.attacker) and lane.attacker.is_visible_in_tree():
-				Sfx.play_at("arrow_release" if lane.clip == Motion.SHOT else "blade_swing", lane.attacker.global_position)
-		if lane.event.has("from") and not lane.landed and lane.elapsed >= lane.contact - Motion.EVADE_LEAD:
-			Motion.react(self, Combat.NOAH, lane.attacker, "miss", lane.rush)  # второй раз сам себя не перебивает
-		if lane.contact >= 0.0 and not lane.landed and lane.elapsed >= lane.contact:
-			lane.landed = true
-			_ink_hit(lane)
+		var was_landed: bool = lane.landed
+		advance_contact(lane, dt)
+		if not was_landed and lane.landed:
 			_start_at_hit()
 			_say(lane)
 		# Контрудар может быть направлен вбок без смены тактического
@@ -1351,10 +1374,14 @@ func _ink_hit(lane: Motion) -> void:
 		if seen:
 			Patina.strike(lane.hand, victim, lane.hit_weapon, hit, key)
 		Strike.show(self, hit, key, lane.hit_weapon)
+		if seen and lane == motion and _foresight != null and not held:
+			_foresight.impact(lane, hit.point, material == "armor")
 		if fx != "armor":
 			b = hit.point + dir.normalized() * .14
 	elif material == "blunt":
 		InkFx.fly(self, "blunt_hit", b, dir, key)
+		if seen and lane == motion and _foresight != null and not held:
+			_foresight.impact(lane, b, false)
 	if fx in ["blood", "blunt"]:
 		wound_at(target, b, dir, lane.hit_weapon if not lane.hit_weapon.is_empty() else fx)
 	if killed:
@@ -1989,8 +2016,7 @@ const BODY_TURN: float = 8.0
 
 ## Фигурка плавно движется между клетками. На логику не влияет. delta < 0 — сразу, без поворота.
 func _update_noah(delta: float = -1.0) -> void:
-	var from: Vector3 = CombatGrid.center(CombatGrid.noah())
-	var pos: Vector3 = from
+	var pos: Vector3
 	if walking_in_combat() and _walk.back() != CombatGrid.noah():
 		_walk.clear()
 	if walking_in_combat():
@@ -1999,15 +2025,16 @@ func _update_noah(delta: float = -1.0) -> void:
 		if not walking_in_combat():
 			refresh()
 	elif not WorldState.path.is_empty():
-		var to: Vector3 = cell_center(WorldState.path[0])
-		var t := _walk_fraction(WorldState.path[0], WorldState.move_started_step, WorldState.next_cell_step)
-		pos = from.lerp(to, t)
-		var dir: Vector3 = to - from
+		var walk: Dictionary = _lerp_cell(WorldState.noah_cell(), WorldState.path,
+				WorldState.move_started_step, WorldState.next_cell_step)
+		pos = walk.pos
+		var dir: Vector3 = walk.dir
 		if dir.length_squared() > 0.0001 and not facing_locked:
 			_facing = dir.normalized()
 		_target.visible = true
-		_target.position = cell_center(WorldState.path[WorldState.path.size() - 1]) + Vector3(0, 0.02, 0)
+		_target.position = Footing.at(WorldState.path.back()) + Vector3(0, 0.02, 0)
 	else:
+		pos = Footing.at(WorldState.noah_cell()) if Grid.painted_camp and WorldState.combat.is_empty() else CombatGrid.center(CombatGrid.noah())
 		_target.visible = false
 		_turn_body(delta)
 	noah.position = _dodge_place(pos)
@@ -2151,16 +2178,26 @@ var last_sight: LastSight = LastSight.new()
 
 
 ## Застыть на последнем миге: дальше вид не читает мир (его пересоберут после показа).
-func hold() -> void:
+func hold(first_person: bool = true) -> void:
 	if held:
 		return
 	_stealth.let_go(CONE_OUT)
+	if _foresight != null:
+		_foresight.clear()
 	held = true
 	_target.visible = false
 	var eye: Node3D = figure.noah_eye_anchor() if figure != null else null
 	if eye != null and eye.is_inside_tree():
 		gaze.pick(Head.last_death(), _people, _units, eye.global_position, -eye.global_basis.z)
-		_stage_last_sight()
+		if first_person:
+			_stage_last_sight()
+	if not first_person:
+		figure_labels().hide_for_fall()
+		for group: Dictionary in [_units, _people]:
+			for actor: Dictionary in group.values():
+				for key: String in ["intent", "label"]:
+					if is_instance_valid(actor.get(key)):
+						actor[key].hide()
 
 
 ## Куда удар отбросил Ноя: от того, кто ударил, или от клетки удара. Издалека и без удара — ноль.
@@ -2269,15 +2306,11 @@ static func _walk_fraction(to: Vector2i, started: int, next_step: int) -> float:
 
 ## Позиция фигурки между клетками: from -> path[0] по доле пройденного перехода.
 static func _lerp_cell(from: Vector2i, path: Array, started: int, next_step: int) -> Dictionary:
-	var pos: Vector3 = cell_center(from)
-	var dir: Vector3 = Vector3.ZERO
-	if not path.is_empty():
-		var p0: Array = path[0]
-		var cell := Vector2i(int(p0[0]), int(p0[1]))
-		var to := cell_center(cell)
-		pos = pos.lerp(to, _walk_fraction(cell, started, next_step))
-		dir = to - cell_center(from)
-	return {"pos": pos, "dir": dir}
+	if path.is_empty():
+		return {"pos": Footing.at(from), "dir": Vector3.ZERO}
+	# У Ноя путь из Vector2i, у жителей — пары координат в сохранении.
+	var cell := Vector2i(int(path[0][0]), int(path[0][1]))
+	return Footing.between(from, cell, _walk_fraction(cell, started, next_step))
 
 
 func _build_people() -> void:

@@ -57,7 +57,12 @@ func _card(card: Dictionary) -> Control:
 	frame.custom_minimum_size = Vector2(96, 120)  # 4:5, как портрет Ноя
 	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN  # длинная карточка портрет не тянет
 	row.add_child(frame)
-	var tex: Texture2D = Portraits.texture(str(card["portrait"]), "calm")
+	const Book = preload("res://scenes/afterlife/book.gd")
+	var portrait: String = str(card["portrait"])
+	# Общая карточка вида показывает того же встреченного бойца, что и «Наброски».
+	if ArcData.nameless().has(card["subject"]):
+		portrait = Book._witness(str(card["subject"]), portrait)
+	var tex: Texture2D = Portraits.texture(portrait, "calm") if not portrait.is_empty() else null
 	if tex != null:
 		var face: TextureRect = TextureRect.new()
 		face.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -30,6 +30,8 @@ var _on_waking: Dictionary[String, String] = {}
 var _camera: Camera3D
 var _hud_label: Label
 var _hud: Hud
+const Echoes = preload("res://scenes/afterlife/echoes.gd")
+var _echoes: Echoes
 var _waiting_for_wound: bool = false
 var _quiet_thoughts: QuietThoughts = QuietThoughts.new()
 var _messages: VBoxContainer
@@ -83,7 +85,7 @@ var _cursor_note: Label
 ## Только интерфейс: мир узнаёт о броске одной командой action:b:stone:x;y.
 var aiming: bool = false
 ## Щелчок, который ждёт конца показа, и ответ на щелчок (#511).
-var _intent: CombatIntent = CombatIntent.new()
+var _intent: CombatIntent
 ## Идёт показ действия самого Ноя (не чужого хода): пробел тогда — «дальше конец хода».
 var _own_show: bool = false
 ## Когда пробелом ускоряли показ: сразу после него пробел ход не кончает.
@@ -132,6 +134,23 @@ const SHOT_SIZE: Vector2i = Vector2i(384, 216)
 func _ready() -> void:
 	# Встроенный лагерь (проверки сцен, инструменты) запускается сразу.
 	if get_tree().current_scene == self:
+		# В релизе Godot запрещает передавать путь к сцене. Пробу запускаем один раз,
+		# при возврате в меню сохраняем её профиль и показываем обычный выбор.
+		const Draft = preload("res://scenes/draft.gd")
+		if LoopManager.save_path == LoopManager.DEFAULT_SAVE_PATH and (Draft.requested or OS.get_cmdline_user_args().has("--draft")):
+			Draft.requested = false
+			if not Draft.prepare():
+				_show_start()
+				return
+			if LoopManager.has_save_files() and not LoopManager.try_continue():
+				# Не перезаписываем повреждённое прохождение без выбора игрока.
+				_show_start()
+				return
+			_prepare_scene()
+			if not LoopManager.booted:
+				LoopManager.boot_new()
+			_start_play()
+			return
 		# Старые сохранения содержат клетки прежней сетки. Оставляем их для старой сборки.
 		if LoopManager.save_path == LoopManager.DEFAULT_SAVE_PATH and ArcData.map().get("painted_camp", false):
 			LoopManager.save_path = "user://painted_camp_save.json"
@@ -180,6 +199,8 @@ func _prepare_scene() -> void:
 	_setup_environment()
 	_setup_camera()
 	var field_layers: Array[CanvasLayer] = _setup_labels()
+	_echoes = Echoes.new()
+	add_child(_echoes)
 	_hud = Hud.new()
 	add_child(_hud)
 	_combat_hud.strip = _hud.turn_strip
@@ -353,6 +374,8 @@ func _process(delta: float) -> void:
 	_count_play_time(delta)
 	_take_shots()
 	if _view != null and not _view.held:
+		_echoes.advance(_view, _hud, delta, not _view.visible or _show.blocking() or _pause.visible \
+				or _replay_menu.visible or _hud.is_modal() or _prologue.showing() or Clock.menu_open or aiming)
 		_view.memory.advance(delta, _view.visible and not _show.blocking() and not _pause.visible
 				and not _replay_menu.visible and not _hud.is_modal() and not _prologue.showing()
 				and not Clock.menu_open and not World.skipping and not aiming and _messages.visible)
@@ -1006,6 +1029,7 @@ func _setup_labels() -> Array[CanvasLayer]:
 	layer.add_child(_log)
 	_combat_hud = ActionPreview.new()
 	layer.add_child(_combat_hud)
+	_intent = CombatIntent.new()
 	layer.add_child(_intent)
 	_combat_hud.view = _view
 	_intent.view = _view
@@ -1038,6 +1062,7 @@ func _setup_labels() -> Array[CanvasLayer]:
 	layer.add_child(_edge_people)
 	# Глазок: видно ли Ноя там, где он стоит (свет клетки; замер или в укрытии — глаз закрыт).
 	_eye = VisEye.new()
+	_eye.cover_pressed.connect(_press_cover)
 	_eye.anchor_top = 1.0
 	_eye.anchor_bottom = 1.0
 	_eye.offset_left = 128.0
@@ -1487,6 +1512,7 @@ func _on_world_restored(info: Dictionary) -> void:
 	if _combat_hud != null:
 		_combat_hud.clear()
 	_subtitle.clear()
+	_echoes.restart(str(info.get("reason","")))
 	_hud.card_changes = _quiet_thoughts.card_changes() if info.get("reason") == "death" else ""
 	_quiet_thoughts.reset()
 	_hud.return_line = _return_words() if info.get("reason") in ["death", "breakdown"] or not Head.skill_deal.is_empty() else ""
@@ -1787,7 +1813,21 @@ func _update_player_view() -> void:
 	# Фантомная боль после возврата — лицом и оттенком портрета (край экрана — тон места).
 	var pain: float = _show.phantom_left()
 	_noah_face.show_state(_day, pain, _hud.noah_page.is_visible_in_tree())
-	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()), WorldState.sneak)
+	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()),
+			WorldState.sneak, _eye_action())
+
+
+func _eye_action() -> String:
+	if _hud.cover_on_eye.is_empty() or not WorldState.combat.is_empty() or _hud.is_modal() \
+			or Clock.menu_open or Replay.active or World.skipping or WorldState.noah_frozen() \
+			or _pause.visible or _show.blocking() or _prologue.showing():
+		return ""
+	return _hud.cover_on_eye if WorldState.hidden == (_hud.cover_on_eye == "b:unhide") else ""
+
+
+func _press_cover(id: String) -> void:
+	if id == _eye_action() and not World.queue.has("action:" + id) and Actions.can_start(id):
+		_hud.press_button_id(id)
 
 
 ## «второй день, к вечеру» — время словами, без часов.
