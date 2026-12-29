@@ -62,14 +62,18 @@ def stage(project):
 
 def import_game(project, editor, log):
     # Это только временная копия. Редактор читает список плагинов до override.cfg.
-    # Сначала импортируем ресурсы, затем возвращаем автозагрузки, которые их используют.
+    # В Godot 4.7.2 при регистрации игровых автозагрузок в редакторе до экспорта
+    # возникает «Parameter "method" is null». Подключаем их в самой игре через
+    # обязательный override.cfg, сохраняя имена, пути и порядок из project.godot.
     config = project / "project.godot"
     source = config.read_text(encoding="utf-8")
     settings = re.sub(r"(?ms)^\[editor_plugins\].*?(?=^\[|\Z)", "", source)
-    resources = re.sub(r"(?ms)^\[autoload\].*?(?=^\[|\Z)", "", settings)
-    config.write_text(resources, encoding="utf-8")
+    autoload = re.search(r"(?ms)^\[autoload\].*?(?=^\[|\Z)", settings)
+    if not autoload:
+        raise ValueError("В project.godot нет автозагрузок")
+    config.write_text(settings[:autoload.start()] + settings[autoload.end():], encoding="utf-8")
     run(editor, project, log, "--recovery-mode", "--import")
-    config.write_text(settings, encoding="utf-8")
+    return autoload.group()
 
 
 def run(exe, folder, log, *args):
@@ -101,7 +105,7 @@ def build(target, editor):
         package = Path(temp) / "game"
         package.mkdir()
         manifest = stage(project)
-        import_game(project, editor, log_dir / "import.log")
+        autoload = import_game(project, editor, log_dir / "import.log")
         exe = package / "Noah.exe"
         run(editor, project, log_dir / "export.log",
             "--recovery-mode", "--export-release", PRESET, str(exe))
@@ -112,7 +116,7 @@ def build(target, editor):
         override = package / "override.cfg"
         override.write_text('[application]\nconfig/use_custom_user_dir=true\n'
                             f'config/version="{build_id}"\n'
-                            f'config/custom_user_dir_name="{profile}"\n', encoding="utf-8")
+                            f'config/custom_user_dir_name="{profile}"\n\n' + autoload, encoding="utf-8")
         hashes = Path(temp) / "files.json"
         hashes.write_text(json.dumps(manifest), encoding="utf-8")
         report = Path(temp) / "result.txt"
