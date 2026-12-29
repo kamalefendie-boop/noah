@@ -381,7 +381,7 @@
       "issue": 728,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "tools/windows/build.py",
@@ -445,8 +445,8 @@
         "scenes/arena/arena_session.gd",
         "tests/test_main_menu_info.gd"
       ],
-      "note": "Общая демоверсия a9a5a9ea. Обходы 5 из 5, запускаем общую проверку параллельно с GitHub по просьбе автора. До успеха не сливать.",
-      "updated": "2026-12-29T21:10:10+00:00",
+      "note": "b344c32e. Прогон Срока до экрана итога, профили разделены, снимки и пути пересобраны. Полный GUT и CI на одном коммите.",
+      "updated": "2026-12-29T21:12:50+00:00",
       "slot": true,
       "pr": 729
     }
