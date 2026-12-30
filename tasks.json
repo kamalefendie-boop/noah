@@ -111,9 +111,9 @@
       "after": [],
       "manual": false,
       "state": "active",
-      "note": "",
-      "updated": "2026-12-30T10:30:25+00:00",
-      "owner": "codex-acec9c4146206888",
+      "note": "NO-730, только NO-500-Playtest.patch 5B361C7D от b045c674. Проверки продолжаю. Оставить открытой.",
+      "updated": "2026-12-30T11:04:42+00:00",
+      "owner": "codex-b8aeec422a390123",
       "areas": [
         "scenes/combat_footwork.gd",
         "duel/two_hand.gd",
