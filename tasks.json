@@ -110,9 +110,26 @@
       "issue": 500,
       "after": [],
       "manual": false,
-      "state": "free",
-      "note": "Готовые правки вошли через #729, main b045c674. Дальнейшие стопы и контакт диагонали у вожака остаются открыты.",
-      "updated": "2026-12-29T23:09:24+00:00"
+      "state": "active",
+      "note": "",
+      "updated": "2026-12-30T00:00:16+00:00",
+      "owner": "codex-acec9c4146206888",
+      "areas": [
+        "scenes/combat_footwork.gd",
+        "tests/test_combat_motion.gd",
+        "duel/two_hand.gd",
+        "tests/test_two_hand.gd",
+        "scenes/cast_style.gd",
+        "scenes/combat_motion.gd",
+        "scenes/world_view.gd",
+        "scenes/noah_draw.gd",
+        "scenes/noah_figure.gd",
+        "scenes/ground_step.gd",
+        "scenes/cast_equipment.gd",
+        "scenes/person_figure.gd",
+        "tests/test_person_figure.gd",
+        "scenes/fall_pose.gd"
+      ]
     },
     "NO-516": {
       "title": "Интерфейс: единый материал журнала, рамка места, кнопки (Codex)",
