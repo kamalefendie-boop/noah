@@ -358,10 +358,12 @@
         "wash/licks.gdshader",
         "wash/licks.gdshader.uid",
         "scenes/cast_equipment.gd",
-        "scenes/ground_step.gd"
+        "scenes/ground_step.gd",
+        "scenes/main.gd",
+        "tests/test_combat_intent.gd"
       ],
       "note": "",
-      "updated": "2026-12-30T10:36:12+00:00"
+      "updated": "2026-12-30T10:40:55+00:00"
     }
   }
 }
