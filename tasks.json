@@ -364,10 +364,12 @@
         "scenes/arena/arena.gd",
         "core/combat_dodge.gd",
         "tests/test_story_camp.gd",
-        "scenes/levels/camp_world.gd"
+        "scenes/levels/camp_world.gd",
+        "ensemble/cast.gd",
+        "mezzotint/proof.gd"
       ],
       "note": "",
-      "updated": "2026-12-30T11:37:50+00:00"
+      "updated": "2026-12-30T11:42:37+00:00"
     }
   }
 }
