@@ -332,9 +332,10 @@
         "wash/afterglow.gdshader"
       ],
       "note": "2a89cdca, GUT 2727/2727, профиль 105/105, запуск прошёл, ожидаю CI",
-      "updated": "2026-12-30T15:41:59+00:00",
+      "updated": "2026-12-30T16:03:30+00:00",
       "slot": true,
-      "pr": 735
+      "pr": 735,
+      "merging": true
     }
   }
 }
