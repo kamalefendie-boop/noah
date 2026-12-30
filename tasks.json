@@ -361,10 +361,11 @@
         "scenes/ground_step.gd",
         "scenes/main.gd",
         "tests/test_combat_intent.gd",
-        "scenes/arena/arena.gd"
+        "scenes/arena/arena.gd",
+        "core/combat_dodge.gd"
       ],
       "note": "",
-      "updated": "2026-12-30T10:41:50+00:00"
+      "updated": "2026-12-30T10:59:35+00:00"
     }
   }
 }
