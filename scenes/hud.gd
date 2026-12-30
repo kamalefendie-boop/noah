@@ -490,7 +490,8 @@ func _fight_buttons() -> Array[Dictionary]:
 		out.append({"id": "cgrab:free", "label": "Вырваться · силы −%d" % CombatForce.free_cost()})
 		out.append({"id": "cgrab:hold", "label": "Не вырываться: пусть держит"})
 	elif CombatDodge.is_asking():
-		out.append({"id": "cdodge:no", "label": "Принять удар: сил не тратить"})
+		var dies: bool = CombatDodge.kills(c, CombatDodge.striker())
+		out.append({"id": "cdodge:no", "label": "Принять удар: %s" % ("смерть" if dies else "сил не тратить")})
 	elif Combat.is_noah_turn():
 		if CombatForce.can_rest():
 			out.append({"id": "crest", "label": "Отдышаться · действие, силы +%d" % CombatForce.rest_gain(c)})
@@ -824,7 +825,7 @@ func pushed(view: WorldView) -> String:
 func _dress_action(b: Button, id: String, label: String) -> void:
 	var digit: String = b.text.get_slice(" ", 0) if b.text.left(1).is_valid_int() else ""
 	b.tooltip_text = label
-	var icon := UiSigns.tex(_action_sign(id))
+	var icon := UiSigns.tex("death" if id == "cdodge:no" and CombatDodge.kills(WorldState.combat, CombatDodge.striker()) else _action_sign(id))
 	if id == "chide":
 		icon = CardArt.combat_icon("stealth", icon)
 		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

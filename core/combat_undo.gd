@@ -45,6 +45,8 @@ static var _unseen: Dictionary = {}
 ## Снимок перед первым шагом: {world, head, mark, watchers}. Пусто — отменять нечего.
 static var _start: Dictionary = {}
 static var _closed: String = ""
+## Кто провожал Ноя взглядом после снимка (CombatWatch): боец -> куда смотрит. Это не ответ врага.
+static var _followed: Dictionary[String, int] = {}
 ## Место текущей команды в записи жизни и бой до неё (только у трат).
 static var _mark: int = 0
 static var _was: Dictionary = {}
@@ -104,7 +106,13 @@ static func leave() -> void:
 	if _start.is_empty():
 		_survey(_fight)
 		_closed = ""
+		_followed.clear()
 		_start = {"world": WorldState.snapshot(), "head": _memory(), "mark": _mark, "watchers": _watchers(_fight)}
+
+
+## Враг повернулся вслед за Ноем: шаг это не закрывает, отмена вернёт и его взгляд.
+static func followed(uid: String, dir: int) -> void:
+	_followed[uid] = dir
 
 
 ## Ной встал на следующую клетку пути, а был на from.
@@ -208,6 +216,8 @@ static func _reacted(c: Dictionary) -> bool:
 		if now.erase("watching_bush") and not then.has("watching_bush"):
 			return true
 		then.erase("watching_bush")
+		if then.has("dir") and int(now["dir"]) == _followed.get(uid, -1):
+			then["dir"] = now["dir"]
 		if now != then:
 			return true
 	return false

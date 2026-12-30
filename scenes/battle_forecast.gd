@@ -144,6 +144,9 @@ static func movement(path: Array[Vector2i]) -> Dictionary:
 	var dashes: int = dashes_for_path(c, path)
 	var cost := 0
 	var reactors: Array[String] = _known_reactors(c)
+	var looks: Dictionary = {}  # куда каждый смотрит после шагов Ноя
+	for uid: String in reactors:
+		looks[uid] = CombatWatch.walk(c, uid, path)
 	var risks: Dictionary = {}
 	var before: Vector2i = CombatGrid.noah()
 	var steps: Array[Vector2i] = []
@@ -154,10 +157,11 @@ static func movement(path: Array[Vector2i]) -> Dictionary:
 		# Удар при уходе — на старой клетке, при входе в зону — на новой.
 		for uid: String in reactors.duplicate():
 			var from: Vector2i = Combat.pos(c, uid)
-			if CombatStrikes.threatens(c, uid, Combat.NOAH, before) and not CombatStrikes.busy(c, uid, Combat.NOAH):
+			var done: int = steps.size()
+			if CombatStrikes.threatens(c, uid, Combat.NOAH, before, looks[uid][done - 1] if done > 0 else -1) and not CombatStrikes.busy(c, uid, Combat.NOAH):
 				risks[from] = before
 			elif CombatStrikes._has_zone(c, uid) and Rules.dist(from, before) > CombatStrikes.reach(c, uid) \
-					and CombatStrikes.threatens(c, uid, Combat.NOAH, cell):
+					and CombatStrikes.threatens(c, uid, Combat.NOAH, cell, looks[uid][done]):
 				risks[from] = cell
 			else:
 				continue

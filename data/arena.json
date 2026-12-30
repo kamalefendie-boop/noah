@@ -657,6 +657,7 @@
 						"power": 1,
 						"traits": [],
 						"range": 7,
+						"weapon": "heavy",
 						"style": "skirmisher"
 					}
 				],

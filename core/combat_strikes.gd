@@ -28,7 +28,7 @@ static func armor_of(c: Dictionary, id: String) -> String:
 static func _armor_vs(c: Dictionary, target: String, attacker: String, from: Vector2i = CombatOpen.NONE) -> String:
 	if target != Combat.NOAH and bool(c["units"][target]["armor_front"]):
 		var at: Vector2i = Combat.pos(c, attacker) if from == CombatOpen.NONE else from
-		if side_of(Combat.pos(c, target), Combat.unit_dir(c, target), at) != "front" or CombatOpen.why(c, target, attacker, at) != "":
+		if side_of(Combat.pos(c, target), CombatOpen.facing(c, target, attacker, at), at) != "front" or CombatOpen.why(c, target, attacker, at) != "":
 			return "none"
 	return armor_of(c, target)
 
@@ -491,8 +491,8 @@ static func nearest_reach(c: Dictionary, a: String) -> int:
 	return 1 if a == Combat.NOAH or str(c["units"][a]["style"]) != "keep_distance" else mini(2, reach(c, a))
 
 
-## a держит b под ударом: противники, b в досягаемости a, и a его видит.
-static func threatens(c: Dictionary, a: String, b: String, b_cell: Vector2i = Vector2i(-99, -99)) -> bool:
+## a держит b под ударом: противники, b в досягаемости a, и a его видит. dir — куда a смотрит (-1 — как сейчас).
+static func threatens(c: Dictionary, a: String, b: String, b_cell: Vector2i = Vector2i(-99, -99), dir: int = -1) -> bool:
 	if a == b or not Combat.opponents(c, a, b):
 		return false
 	var at: Vector2i = Combat.pos(c, b) if b_cell == Vector2i(-99, -99) else b_cell
@@ -504,7 +504,7 @@ static func threatens(c: Dictionary, a: String, b: String, b_cell: Vector2i = Ve
 		return false
 	if b == Combat.NOAH and WorldState.hidden and d > CombatGrid.cells(Senses.hidden_view(), c):
 		return false
-	return Combat.see(c, Combat.pos(c, a), Combat.unit_dir(c, a), at)
+	return Combat.see(c, Combat.pos(c, a), Combat.unit_dir(c, a) if dir < 0 else dir, at)
 
 
 ## a занят: кроме b у него в досягаемости есть ещё противник, который дерётся.
@@ -613,7 +613,19 @@ static func zone_cost(c: Dictionary, uid: String, from: Vector2i, cell: Vector2i
 static func would_wound(c: Dictionary, a: String, t: String, from: Vector2i = CombatOpen.NONE) -> int:
 	if a == Combat.NOAH:
 		return noah_blow(c, t, from)
-	return CombatOpen.wounds(str(c["units"][a]["weapon"]), _armor_vs(c, t, a, from), CombatOpen.why(c, t, a, from) != "")
+	return CombatOpen.wounds(str(c["units"][a]["weapon"]), _armor_vs(c, t, a, from), CombatOpen.why(c, t, a, from) != "") * _might(c, a)
+
+
+## Очень сильный наносит вдвое больше ран (damage в данных: Сивый; решение автора 30.12.2026, #732). В драке
+## до первой раны не калечит: бьёт, как все.
+static func _might(c: Dictionary, a: String) -> int:
+	return 1 if bool(c["until_wound"]) else int((c["units"][a] as Dictionary).get("damage", 1))
+
+
+static func check_damage(d: Dictionary, who: String, errors: Array[String]) -> void:
+	var v: Variant = d.get("damage", 1)
+	if not (v is int or v is float) or int(v) != v or int(v) < 1 or int(v) > 3:
+		errors.append("%s — damage: во сколько раз больше ран, целое от 1 до 3" % who)
 
 
 # --- ход остальных ----------------------------------------------------------
@@ -627,13 +639,19 @@ static func face_and_strike(c: Dictionary, uid: String, target: String) -> void:
 		strike(c, uid, target)
 
 
+## Прикроет ли кто Ноя от смертельного удара этого врага.
+static func guarded(c: Dictionary, attacker: String) -> bool:
+	var guard: String = str(c.get("noah_guard", ""))
+	return guard != "" and guard != Combat.NOAH and guard != attacker and Combat.active(c, guard) \
+			and Combat.unit_side(c, guard) == Combat.OURS and not Combat.down(c, guard)
+
+
 ## Перехват до раны: ни яд, ни падение от отменённого удара не применяются.
 ## Ответ происходит сразу, без отдельного хода и повторного расчёта удара.
 static func _intercept(c: Dictionary, attacker: String) -> bool:
-	var guard: String = str(c.get("noah_guard", ""))
-	if guard == "" or guard == Combat.NOAH or guard == attacker or not Combat.active(c, guard) \
-			or Combat.unit_side(c, guard) != Combat.OURS or Combat.down(c, guard):
+	if not guarded(c, attacker):
 		return false
+	var guard: String = str(c["noah_guard"])
 	CombatLessons.note_spared(c)
 	WorldState.noah_wounds = Combat.NOAH_WOUNDS_MAX - 1
 	Combat.show({"k": "hit", "who": guard, "target": attacker})
@@ -746,7 +764,7 @@ static func land(c: Dictionary, uid: String, target: String, cause: String = "",
 		Combat.tell("%s: оружие ломается. Цель — %s" % [att["name"], Combat.unit_name(c, target)], uid, "сломалось")
 		return
 	var n: int = would_wound(c, uid, target)
-	var heavy: bool = str(c["units"][uid]["weapon"]) == "heavy"
+	var heavy: bool = str(c["units"][uid]["weapon"]) == "heavy" and str(c["units"][uid]["ai"]) != "ranged"  # болт не гремит
 	c["units"][uid]["hidden"] = false
 	if heavy:
 		_loud(c, Combat.pos(c, target), uid)

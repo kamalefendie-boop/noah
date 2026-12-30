@@ -43,6 +43,17 @@ static func opens(c: Dictionary, uid: String) -> bool:
 	return known(c, uid) and not bool(c["blow"].get("parting", false)) and target_of(c) == Combat.NOAH
 
 
+## Уйдёт от этого удара последними силами: останется открыт, пока не отдышится (#732).
+static func drains(c: Dictionary, uid: String) -> bool:
+	return CombatForce.left(c) <= cost(c, uid)
+
+
+## Принять этот удар — смерть.
+static func kills(c: Dictionary, uid: String) -> bool:
+	return target_of(c) == Combat.NOAH and not CombatStrikes.guarded(c, uid) \
+			and CombatStrikes.would_wound(c, uid, Combat.NOAH) >= Combat.wounds_left(c, Combat.NOAH)
+
+
 ## В кого метит удар, о котором спрашивают.
 static func target_of(c: Dictionary) -> String:
 	return str((c.get("blow", {}) as Dictionary).get("target", Combat.NOAH))
