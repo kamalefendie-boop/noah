@@ -5,26 +5,33 @@ render_mode unshaded, cull_disabled;
 uniform bool boiling;
 uniform vec3 lip;
 uniform float seconds;
-uniform vec4 timing;
+uniform vec4 stream[13];
 varying float shade;
+varying vec2 flow;
 
 void vertex() {
-	float t = seconds;
-	float head = clamp((t-timing.x)/(timing.y-timing.x),0.,1.);
-	float tail = smoothstep(timing.z,timing.w,t);
-	float u = mix(tail, head, .5-VERTEX.y);
-	float flow = smoothstep(timing.x,timing.x+.12,t)*(1.-smoothstep(timing.z-.08,timing.w-.02,t));
-	float reach = max(-lip.x+.12,mix(.78,1.08,smoothstep(timing.y-.06,timing.z,t)));
-	vec3 center = vec3(mix(lip.x,-reach,u),mix(lip.y,.027,u*u),.012*sin(14.*u-31.*t)*u);
-	vec3 n = normalize(vec3(2.*lip.y*max(u,.001),-lip.x-reach,0.));
+	// Кольца следуют за выпущенными порциями, от края до земли.
+	int i = int(round(clamp(.5 - VERTEX.y,0.,1.)*12.));
+	float u = float(i)/12.;
+	vec3 center = stream[i].xyz;
+	if (i == 0 && distance(center,lip)<.006) center = lip;
+	vec3 dir = stream[min(i+1,12)].xyz - stream[max(i-1,0)].xyz;
+	vec3 n = normalize(vec3(-dir.y,dir.x,0.)+vec3(.00001,0.,0.));
 	vec3 side = n*VERTEX.x+vec3(0.,0.,VERTEX.z);
-	float radius = (.092-.019*u)*flow*(1.+.1*sin(22.*u-40.*t));
-	shade = .79+.34*side.y+.13*sin(26.*u-40.*t+6.28318*UV.x);
-	VERTEX = center+side*radius*vec3(.84,.84,1.+u*.94);
+	float arc = UV.x * 6.28318;
+	flow = vec2(arc,u);
+	float radius = stream[i].w*(1.+.045*sin(3.*arc+5.*u-17.*seconds));
+	shade = .68+.28*side.y+.10*side.z;
+	VERTEX = center+side*radius*vec3(.57,.57,1.+u*.86);
 }
 
 void fragment() {
 	if (boiling) {
-		ALBEDO = mix(vec3(.066,.053,.043),vec3(.53,.44,.31),smoothstep(.63,1.17,shade))*shade;
+		// Отсветы вытянуты по течению, как на поверхности воды в чаше.
+		float ripple = sin(7.*flow.x+.8*sin(5.*flow.y-19.*seconds+flow.x));
+		float glint = smoothstep(.53,.99,ripple)*smoothstep(.52,.83,shade);
+		float edge = smoothstep(.79,.97,cos(3.*flow.x+.42*sin(6.*flow.y-16.*seconds)));
+		ALBEDO = mix(vec3(.035,.028,.021),vec3(.26,.22,.16),smoothstep(.36,.98,shade));
+		ALBEDO += vec3(.35,.31,.24)*(glint+.36*edge);
 	} else ALBEDO = mix(vec3(.26,.064,.016),vec3(.81,.41,.10),smoothstep(.51,1.,shade))*shade;
 }

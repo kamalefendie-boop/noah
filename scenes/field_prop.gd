@@ -19,6 +19,8 @@ const TETHER_POST: float = 0.7
 var _id: String = ""
 var _visual: String = ""
 var _boiling := false
+var _earlier: Dictionary = {}
+var _steam: Dictionary = {}
 var _view: WorldView
 var _shown: String = "?"
 ## Где сработает, относительно предмета, метры.
@@ -38,6 +40,8 @@ func _ready() -> void:
 
 func _restored(_info: Dictionary) -> void:
 	if _id != "":
+		if _view == null or not _view.held:
+			_release_steam()
 		_shown = "?"
 		_motion = null
 		# В игре смена мира пересоздаёт весь WorldView. Не разбираем свет
@@ -47,6 +51,7 @@ func _restored(_info: Dictionary) -> void:
 
 
 func setup(item: Dictionary) -> void:
+	_release_steam()
 	_shown = "?"
 	_id = str(item["id"])
 	_visual = str(item["visual"])
@@ -86,6 +91,8 @@ func _process(delta: float) -> void:
 		_aim_tether(get_child(1))
 	elif _glow != null:
 		_glow.light_energy = 1.4 + 0.2 * sin(Time.get_ticks_msec() * 0.004)
+	if _boiling and _view != null and _view.wash != null:
+		_steam_frame()
 	if _visual == "brazier" and _motion != null:
 		_shade_bowl(get_child(0))
 	if _awning != null and is_visible_in_tree():
@@ -307,3 +314,57 @@ func _stew_side() -> float:
 		if Vector2(away.x, away.z).length() < 2.5:
 			return atan2(away.z, -away.x)
 	return 0.0
+
+
+## У Wash уже есть дым в игровых клетках. При проливе задерживаем только
+## новые клубы именно этого котла. Расчёт обзора и чужой дым остаются прежними.
+func _steam_frame() -> void:
+	var areas: Dictionary = _view.wash.areas
+	if _shown == "full" and WorldState.objects.get(_id) == "full":
+		if not _steam.is_empty(): _release_steam()
+		_earlier.clear()
+		for key: String in areas:
+			if key.begins_with("smoke/"):
+				_earlier[areas[key].get_instance_id()] = true
+		return
+	var pending: bool = _shown == "full" and WorldState.objects.get(_id) == "spilled" and is_visible_in_tree()
+	var seconds := _motion.elapsed if _motion != null else 0.
+	if (_motion == null and not pending) or _skip_motion() or seconds >= Motion.Kettle.LAND+.24:
+		if not _steam.is_empty() or not _earlier.is_empty(): _release_steam()
+		return
+	if _steam.is_empty() and not areas.is_empty() and Actions.object_cells.has(_id) and Combat.is_active():
+		var c := WorldState.combat
+		var at := CombatGrid.from_world(Actions.object_cells[_id],c)
+		_catch_steam(areas,at,c)
+	_time_steam(seconds)
+
+
+func _time_steam(seconds: float) -> void:
+	# Собственный tween клубов привязан к их узлам. Пока вода летит,
+	# приостанавливаем и его, иначе пар сразу появится в полном объёме.
+	for cloud: Variant in _steam:
+		if not is_instance_valid(cloud): continue
+		var ready_now: bool = seconds >= _steam[cloud]
+		var mode := Node.PROCESS_MODE_INHERIT if ready_now else Node.PROCESS_MODE_DISABLED
+		if ready_now == cloud.visible and cloud.process_mode == mode: continue
+		cloud.process_mode = mode
+		cloud.visible = ready_now
+
+
+func _catch_steam(areas: Dictionary, at: Vector2i, c: Dictionary) -> void:
+	# Как в Combat.area: клубы появляются и над непроходимыми клетками.
+	for spot: Vector2i in CombatGrid.area(at,c):
+		var cloud: Node3D = areas.get("smoke/%d/%d/0" % [spot.x,spot.y])
+		if cloud == null or not cloud.visible or _earlier.has(cloud.get_instance_id()): continue
+		if cloud.process_mode == Node.PROCESS_MODE_INHERIT:
+			_steam[cloud] = Motion.Kettle.LAND+minf(.16,at.distance_to(spot)*.075)
+
+
+func _exit_tree() -> void:
+	_release_steam()
+
+
+func _release_steam() -> void:
+	_time_steam(INF)
+	_steam.clear()
+	_earlier.clear()

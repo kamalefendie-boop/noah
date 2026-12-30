@@ -55,7 +55,7 @@ func bind(view: WorldView) -> void:
 		if kind == "fire":
 			_lift_cauldron(view, body)
 		if kind not in ["cask", "butt", "lance"] or not body.has_node("Appearance"):
-			body.layers = 0
+			LastSight.switch_layer(body, 0)
 			body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if body.has_node("Appearance"):
 				body.get_node("Appearance").hide()
