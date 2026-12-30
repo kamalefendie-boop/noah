@@ -352,10 +352,16 @@
         "data/arc1/snapshots",
         "data/grey/paths",
         "data/grey/snapshots",
-        "data/srok/snapshots"
+        "data/srok/snapshots",
+        "scenes/combat_cells.gd",
+        "tests/test_combat_cells.gd",
+        "wash/licks.gdshader",
+        "wash/licks.gdshader.uid",
+        "scenes/cast_equipment.gd",
+        "scenes/ground_step.gd"
       ],
       "note": "",
-      "updated": "2026-12-30T10:31:56+00:00"
+      "updated": "2026-12-30T10:36:12+00:00"
     }
   }
 }
