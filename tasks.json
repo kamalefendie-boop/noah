@@ -307,35 +307,6 @@
       "updated": "2026-12-30T15:29:42+00:00",
       "slot": true,
       "pr": 734
-    },
-    "NO-733": {
-      "title": "Согласовать горящее масло, жаровню и котёл с эффектами окружения (Codex)",
-      "issue": 733,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-b2c7d5e605c46149",
-      "areas": [
-        "wash/licks.gdshader",
-        "wash/spill.gdshader",
-        "wash/oil_fire.gd",
-        "wash/cinders.gd",
-        "scenes/field_motion.gd",
-        "scenes/field_prop.gd",
-        "scenes/field_tip.gd",
-        "scenes/field_kettle.gd",
-        "scenes/field_serving.gd",
-        "scenes/field_pour.gdshader",
-        "tests/test_field_motion.gd",
-        "tests/test_oil_fire.gd",
-        "wash/bank.gdshader",
-        "wash/afterglow.gdshader"
-      ],
-      "note": "2a89cdca, GUT 2727/2727, профиль 105/105, запуск прошёл, ожидаю CI",
-      "updated": "2026-12-30T16:03:30+00:00",
-      "slot": true,
-      "pr": 735,
-      "merging": true
     }
   }
 }
