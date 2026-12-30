@@ -112,7 +112,7 @@
       "manual": false,
       "state": "active",
       "note": "Согласованные анимации вошли в #731 main 8ba50a56, GUT 2718/2718. Дальше по сигналу автора.",
-      "updated": "2026-12-30T14:55:40+00:00",
+      "updated": "2026-12-30T15:05:05+00:00",
       "owner": "codex-acec9c4146206888",
       "areas": [
         "scenes/combat_footwork.gd",
@@ -130,7 +130,8 @@
         "tests/test_combat_motion.gd",
         "tests/test_person_figure.gd",
         "scenes/fallen_view.gd",
-        "scenes/world_view.gd"
+        "scenes/world_view.gd",
+        "scenes/fall_limb.gd"
       ]
     },
     "NO-516": {
