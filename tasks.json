@@ -111,9 +111,9 @@
       "after": [],
       "manual": false,
       "state": "active",
-      "note": "NO-730, только NO-500-Playtest.patch 5B361C7D от b045c674. Проверки продолжаю. Оставить открытой.",
-      "updated": "2026-12-30T11:04:42+00:00",
-      "owner": "codex-b8aeec422a390123",
+      "note": "Согласованные анимации вошли в #731 main 8ba50a56, GUT 2718/2718. Дальше по сигналу автора.",
+      "updated": "2026-12-30T12:44:22+00:00",
+      "owner": "codex-acec9c4146206888",
       "areas": [
         "scenes/combat_footwork.gd",
         "duel/two_hand.gd",
