@@ -112,7 +112,7 @@
       "manual": false,
       "state": "active",
       "note": "",
-      "updated": "2026-12-30T10:27:11+00:00",
+      "updated": "2026-12-30T10:30:25+00:00",
       "owner": "codex-acec9c4146206888",
       "areas": [
         "scenes/combat_footwork.gd",
@@ -128,7 +128,8 @@
         "scenes/person_figure.gd",
         "tests/test_fall_space.gd",
         "tests/test_combat_motion.gd",
-        "tests/test_person_figure.gd"
+        "tests/test_person_figure.gd",
+        "scenes/fallen_view.gd"
       ]
     },
     "NO-516": {
