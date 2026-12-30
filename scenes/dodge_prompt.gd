@@ -2,7 +2,7 @@ class_name DodgePrompt
 extends Control
 ## Уворот (#641): показ встал на ударе по Ною. Видно, кто и куда бьёт, и куда можно уйти; щелчок по клетке —
 ## ответ. Клетка, где от кого-то из остальных уже не уйти, — красная, со знаком почему (#679). Знак «открыт» над
-## врагом — промахнётся и откроется, над Ноем — уйдёт последними силами и откроется сам (#732). Принять удар —
+## врагом — промахнётся и откроется, на клетке под мышью — уйдёт туда последними силами и откроется сам (#732). Принять удар —
 ## кнопкой в ряду (Hud). Мышь берёт только на своих клетках, поле под ней живёт как жило.
 
 signal command(cmd: String)
@@ -97,12 +97,12 @@ func _draw() -> void:
 			UiSigns.stamp(self, _danger[cell], _middle(cell), 24.0, BLOW)
 	if hover.x >= 0:
 		UiSigns.arrow(self, me, _middle(hover), tint(hover))
+		# Последние силы: уйдёт — и до передышки открыт сам.
+		if CombatDodge.drains(c, by) and _danger.get(hover, "") == "":
+			UiSigns.stamp(self, "open", _middle(hover), 24.0, BLOW)
 	# Знакомый удар: промахнётся — и открыт.
 	if CombatDodge.opens(c, by):
 		UiSigns.stamp(self, "open", from + Vector2.UP * 92.0, 26.0, FREE)
-	# Последние силы: уйдёт — и открыт уже сам Ной.
-	if CombatDodge.drains(c, by):
-		UiSigns.stamp(self, "open", me + Vector2.UP * 92.0, 26.0, BLOW)
 
 
 func tint(cell: Vector2i) -> Color:
