@@ -308,7 +308,26 @@
       "issue": 733,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-b2c7d5e605c46149",
+      "areas": [
+        "wash/licks.gdshader",
+        "wash/spill.gdshader",
+        "wash/oil_fire.gd",
+        "wash/cinders.gd",
+        "scenes/field_motion.gd",
+        "scenes/field_prop.gd",
+        "scenes/field_tip.gd",
+        "scenes/field_kettle.gd",
+        "scenes/field_serving.gd",
+        "scenes/field_pour.gdshader",
+        "scenes/levels/camp_world.gd",
+        "scenes/environment_signs.gd",
+        "tests/test_field_motion.gd",
+        "tests/test_oil_fire.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-30T14:48:48+00:00"
     }
   }
 }
