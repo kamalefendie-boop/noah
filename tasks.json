@@ -313,7 +313,7 @@
       "issue": 733,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b2c7d5e605c46149",
       "areas": [
         "wash/licks.gdshader",
@@ -331,9 +331,10 @@
         "wash/bank.gdshader",
         "wash/afterglow.gdshader"
       ],
-      "note": "",
-      "updated": "2026-12-30T15:40:57+00:00",
-      "slot": true
+      "note": "2a89cdca, GUT 2727/2727, профиль 105/105, запуск прошёл, ожидаю CI",
+      "updated": "2026-12-30T15:41:59+00:00",
+      "slot": true,
+      "pr": 735
     }
   }
 }
