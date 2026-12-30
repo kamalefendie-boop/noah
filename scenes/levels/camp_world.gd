@@ -19,21 +19,32 @@ var _bounce_step := -1
 # Два небольших очага делят атлас локальных теней. На солнце и луну
 # этот лимит не распространяется. При смене сцены возвращаем исходный размер.
 const FIRE_ATLAS := 1024
-var _previous_atlas := -1
+const ATLAS_STATE := &"_noah_fire_atlas"
 
 
 func _enter_tree() -> void:
 	var screen := get_viewport()
-	if screen.positional_shadow_atlas_size > FIRE_ATLAS:
-		_previous_atlas = screen.positional_shadow_atlas_size
-		screen.positional_shadow_atlas_size = FIRE_ATLAS
+	# Старый вид уходит через queue_free уже после добавления нового.
+	# Исходный размер принадлежит окну и возвращается с последним видом.
+	if screen.has_meta(ATLAS_STATE):
+		var state: Dictionary = screen.get_meta(ATLAS_STATE)
+		state.users += 1
+	else:
+		screen.set_meta(ATLAS_STATE, {"users": 1, "original": screen.positional_shadow_atlas_size})
+		if screen.positional_shadow_atlas_size > FIRE_ATLAS:
+			screen.positional_shadow_atlas_size = FIRE_ATLAS
 
 
 func _exit_tree() -> void:
 	var screen := get_viewport()
-	if _previous_atlas > 0 and screen.positional_shadow_atlas_size == FIRE_ATLAS:
-		screen.positional_shadow_atlas_size = _previous_atlas
-	_previous_atlas = -1
+	if not screen.has_meta(ATLAS_STATE):
+		return
+	var state: Dictionary = screen.get_meta(ATLAS_STATE)
+	state.users -= 1
+	if state.users == 0:
+		if state.original > FIRE_ATLAS and screen.positional_shadow_atlas_size == FIRE_ATLAS:
+			screen.positional_shadow_atlas_size = state.original
+		screen.remove_meta(ATLAS_STATE)
 
 
 func _ready() -> void:

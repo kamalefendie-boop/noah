@@ -1,7 +1,14 @@
 extends Node3D
 ## Эффекты №179. Не участвуют в выборе исхода боя или движении.
 const Mark = preload("res://wash/mark.gd")
+const Painted = preload("res://scenes/levels/camp_objects.gd")
+const SPILL := preload("res://wash/spill.gdshader")
 const SETTINGS := "res://wash/wash.json"
+const Cinders := preload("res://wash/cinders.gd")
+const Turning := preload("res://wash/turning_point.gd")
+var cinders := Cinders.new()
+var footing := preload("res://wash/underfoot.gd").new()
+var scene_cue := Turning.new()
 var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS))
 var view: Variant
 var camp: Node3D
@@ -17,16 +24,23 @@ var night := false
 var echo := preload("res://wash/echo.gd").new()
 var basins: Basins
 const Basins := preload("res://weather/basins.gd")
-var glows: Array[MeshInstance3D] = []
+var flare := preload("res://wash/flare.gd").new()
 var age := 0.
 var neighbours := 0.
 var formation := preload("res://watch/formation.gd").new()
+
+
+func _init() -> void:
+	add_child(scene_cue)
 
 
 func _ready() -> void:
 	view = get_parent()
 	if view is WorldView:
 		view.contact_shown.connect(_contact)
+		Combat.combat_ended.connect(scene_cue.finish)
+		LoopManager.world_restored.connect(_clear_presentation)
+		_clear_presentation({})
 	night = not Clock.is_daylight(WorldState.step)
 
 
@@ -56,12 +70,65 @@ static func hot(pos: Vector3, sources: Array[Vector3], distance: float) -> bool:
 
 static func collect(combat: Dictionary, sources: Array[Vector3], radius: float) -> Dictionary:
 	var wanted := {}
+	var burnt: Array = combat.get("oil_fire",{}).get("tiles",[])
 	for kind: String in ["oil", "smoke", "embers"]:
 		for cell: Array in combat.get(kind, []):
-			var pos := CombatGrid.center(Vector2i(cell[0], cell[1]), combat)
-			var lit := kind == "oil" and hot(pos, sources, radius)
-			wanted["%s/%d/%d/%d" % [kind, cell[0], cell[1], int(lit)]] = [pos, kind, lit]
+			var tile := Vector2i(cell[0], cell[1])
+			var pos := CombatGrid.center(tile, combat)
+			if kind == "embers" and [tile.x,tile.y] in burnt:
+				# Держим прежнюю поверхность до конца горения. Общий огонь
+				# ведёт CaskFall, на этих местах нет вторых отдельных костров.
+				wanted["oil/%d/%d/0" % [tile.x,tile.y]] = [pos,"oil",false,tile]
+				continue
+			var lit := kind == "oil" and hot(pos, sources, radius) and not Combat.slick(combat,tile)
+			wanted["%s/%d/%d/%d" % [kind, cell[0], cell[1], int(lit)]] = [pos, kind, lit, tile]
 	return wanted
+
+
+## Только бой задаёт мокрые клетки. Пустая бочка подсказывает цвет в пределах
+## своего разлива, в остальных местах (например, бросок) остаётся масло.
+static func spill_cells(combat: Dictionary) -> Dictionary[Vector2i, Color]:
+	var wet: Dictionary[Vector2i, Color] = {}
+	for cell: Array in combat.get("oil_fire",{}).get("tiles",[]):
+		wet[Vector2i(cell[0],cell[1])] = Painted.OIL
+	for cell: Array in combat.get("oil", []):
+		wet[Vector2i(cell[0], cell[1])] = Painted.OIL
+	if wet.is_empty():
+		return wet
+	for item: Dictionary in ArcData.objects():
+		if WorldState.objects.get(item.id) != "empty" or not Actions.object_cells.has(item.id):
+			continue
+		for action: Dictionary in item.get("combat_actions", []):
+			if action.get("area") != "oil":
+				continue
+			var at := CombatGrid.from_world(Actions.object_cells[item.id], combat)
+			for tile: Vector2i in CombatGrid.area(at, combat):
+				if wet.has(tile):
+					wet[tile] = Painted.liquid(item)
+	return wet
+
+
+## Один квадрат ровно на клетку. Кромка только у сухих соседей, в том числе
+## у непроходимой клетки самой бочки. После нового разлива стыки обновляются.
+static func paint_spill(face: MeshInstance3D, tile: Vector2i, wet: Dictionary[Vector2i, Color], side: float) -> void:
+	var mat := face.material_override as ShaderMaterial
+	if mat == null:
+		mat = ShaderMaterial.new()
+		mat.shader = SPILL
+		face.material_override = mat
+		face.set_meta(&"spill_face",true)
+		face.mesh = PlaneMesh.new()
+		face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var plane := face.mesh as PlaneMesh
+	if plane.size != Vector2.ONE * side:
+		plane.size = Vector2.ONE * side
+	mat.set_shader_parameter("pigment", wet[tile])
+	mat.set_shader_parameter("edges", Vector4(
+			float(wet.has(tile + Vector2i.LEFT)), float(wet.has(tile + Vector2i.RIGHT)),
+			float(wet.has(tile + Vector2i.UP)), float(wet.has(tile + Vector2i.DOWN))))
+	mat.set_shader_parameter("corners", Vector4(
+			float(wet.has(tile + Vector2i(-1, -1))), float(wet.has(tile + Vector2i(1, -1))),
+			float(wet.has(tile + Vector2i(-1, 1))), float(wet.has(tile + Vector2i(1, 1)))))
 
 
 func _plume(parent: Node3D, at: Vector3, key: String, size: float, phase: int) -> void:
@@ -69,13 +136,6 @@ func _plume(parent: Node3D, at: Vector3, key: String, size: float, phase: int) -
 	fx.dress(size, Color(cfg.smoke_night if night else cfg.smoke_day), phase)
 	fx._mat.set_shader_parameter("mirror", phase % 2 == 1)
 	plumes.append(fx)
-
-
-func _flame(parent: Node3D, at: Vector3, key: String, size: float, phase: int) -> void:
-	var fx := InkFx.fly(parent, "fire_loop", at + Vector3.UP * size * .342, Vector3.ZERO, key)
-	fx.dress(size, Color.WHITE, phase)
-	fx._mat.render_priority = Hearth.TONGUES
-	fx._mat.set_shader_parameter("mirror", phase % 2 == 1)
 
 
 func _glow(parent: Node3D, at: Vector3, size: float) -> MeshInstance3D:
@@ -105,16 +165,64 @@ func hearth(stage: Node3D, at: Vector3, key: String) -> void:
 	hearths.append(effect)
 
 
+## Границы считаются при смене состава разлива. Маска отдельных опор
+## по-прежнему ограничивает ручейки у стен и вокруг сухих островов.
+static func pool_bounds(fields: Dictionary, side: float) -> void:
+	var waiting:Dictionary={}
+	for key:String in fields:
+		var face:Variant=fields[key]
+		if not key.begins_with("oil/") or not face is MeshInstance3D: continue
+		var xy:=key.split("/")
+		waiting[Vector2i(int(xy[1]),int(xy[2]))]=face
+	while not waiting.is_empty():
+		var queue:Array[Vector2i]=[waiting.keys()[0]]
+		var pieces:Array[MeshInstance3D]=[]
+		var lo:=Vector2.INF
+		var hi:=-lo
+		while not queue.is_empty():
+			var at:Vector2i=queue.pop_back()
+			if not waiting.has(at): continue
+			var piece:MeshInstance3D=waiting[at]
+			waiting.erase(at)
+			pieces.append(piece)
+			var p:=Vector2(piece.global_position.x,piece.global_position.z)
+			lo=lo.min(p)
+			hi=hi.max(p)
+			for d:Vector2i in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+				if waiting.has(at+d): queue.append(at+d)
+		var hub:=(lo+hi)*.5
+		var extent:=(hi-lo+Vector2.ONE*side)*.5
+		for piece:MeshInstance3D in pieces:
+			piece.material_override.set_shader_parameter("sheet_bounds",Vector4(hub.x,hub.y,extent.x,extent.y))
+
+
 func sync(combat: Dictionary) -> void:
+	if view is WorldView and view.held: return
 	var wanted := collect(combat, fires, cfg.heat_m)
+	var wet := spill_cells(combat)
+	cinders.sync(self, combat, wanted)
+	var changed:=false
 	for key: String in areas.keys():
 		if not wanted.has(key):
 			areas[key].queue_free()
 			areas.erase(key)
+			changed=true
 	for key: String in wanted:
+		var point: Vector3 = wanted[key][0]
+		if wanted[key][1] == "oil":
+			var face: MeshInstance3D = areas.get(key)
+			if face == null:
+				changed=true
+				face = MeshInstance3D.new()
+				add_child(face)
+				areas[key] = face
+				face.global_position = point + Vector3.UP * .014
+				if wanted[key][2]:
+					flare.ignite(self,face,point,key,fires,CombatGrid.size(combat))
+			paint_spill(face, wanted[key][3], wet, CombatGrid.size(combat))
+			continue
 		if areas.has(key):
 			continue
-		var point: Vector3 = wanted[key][0]
 		var phase := int(key.sha256_buffer()[0])
 		if wanted[key][1] == "smoke":
 			var cloud := Node3D.new()
@@ -124,38 +232,47 @@ func sync(combat: Dictionary) -> void:
 				_plume(cloud, point + spread, key, cfg.smoke_m * (.83 + i * .12), phase + i * 3)
 			areas[key] = cloud
 		elif wanted[key][1] == "embers":
-			areas[key] = _embers(point, key, phase)
-		else:
-			var oil := Mark.new()
-			add_child(oil)
-			oil.draw("oil_puddle", point, key, Color(cfg.oil), cfg.oil_m, 1., camp != null)
-			areas[key] = oil
-			oil.rotation.y = float(phase % 8) * PI / 4.
-			if wanted[key][2]:
-				glows.append(_glow(oil, point, 2.8))
-				var i := 0
-				for f: Array in cfg.flames:
-					_flame(oil, oil.to_global(Vector3(f[0], .04, f[1])), key, f[2], phase + i * 3)
-					i += 1
-				var light := OmniLight3D.new()
-				light.light_color = Color("ffa34b")
-				light.omni_range = 1.8
-				light.light_energy = 1.4
-				light.position.y = .43
-				oil.add_child(light)
+			continue
 
 
-## Угли из опрокинутой жаровни (#609): россыпь, жар по земле и пара язычков — клетка читается опасной.
-func _embers(at: Vector3, key: String, phase: int) -> Node3D:
-	var patch := Node3D.new()
-	add_child(patch)
-	glows.append(_glow(patch, at, 1.5))
-	var coals := Kit.make("embers")
-	patch.add_child(coals)
-	coals.global_position = at
-	coals.rotation.y = phase * .7
-	_flame(patch, at + Vector3(.1, .03, -.06), key, .34 + .02 * (phase % 6), phase)
-	return patch
+	if changed and not wet.is_empty(): pool_bounds(areas,CombatGrid.size(combat))
+
+
+## Синхронизация пропускает знакомые клетки. При откате времени сбрасываем и
+## сами прогретые пятна, иначе у восстановленного разлива пропадёт пламя.
+func _reset_flare() -> void:
+	flare.reset()
+	for key:String in areas.keys():
+		if key.begins_with("oil/") and key.ends_with("/1"):
+			if is_instance_valid(areas[key]): areas[key].queue_free()
+			areas.erase(key)
+
+
+func _freeze_contact() -> void:
+	steps.clear()
+	footing.reset()
+	scene_cue.stop()
+
+
+func _clear_presentation(_info: Dictionary) -> void:
+	_freeze_contact()
+	# Пока камера держит момент смерти, данные уже из следующей жизни.
+	# Старая сцена сохраняет свои угли и кровь до конца показа.
+	if view is WorldView and view.held: return
+	for mark:Mark in tracks+pools:
+		if is_instance_valid(mark):
+			mark.hide()
+			mark.queue_free()
+	tracks.clear()
+	pools.clear()
+	echo.reset()
+	echo.last_step=WorldState.step
+	cinders.reset()
+	_reset_flare()
+	scene_cue.reset()
+	if not WorldState.combat.is_empty():
+		scene_cue.resume(WorldState.combat)
+
 
 
 func spill(pos: Vector3, key: String, death: bool = false, outline: int = -1) -> Mark:
@@ -253,6 +370,17 @@ static func blood_step(model: Node3D, water: bool, step: bool) -> int:
 	return left
 
 
+func _wind() -> Vector4:
+	return basins.wind if basins!=null else Vector4.ZERO
+
+
+func landing(at: Vector3) -> float:
+	var floor_id:=Senses.floor_at(Vector2i(floori(at.x),floori(at.z)))
+	if floor_id=="water" or (camp!=null and camp.get("floor_view").on_ford(Vector2(at.x,at.z))): return 1.
+	if basins==null or floor_id=="snow": return 0.
+	return basins.level(at)
+
+
 func _print_step(contact: Dictionary, key: String, quiet: bool, model: Node3D) -> void:
 	var at: Vector3 = contact.at
 	var dir: Vector3 = contact.dir
@@ -260,14 +388,20 @@ func _print_step(contact: Dictionary, key: String, quiet: bool, model: Node3D) -
 	var floor_id := Senses.floor_at(cell)
 	var ford: bool = camp != null and camp.get("floor_view").on_ford(Vector2(at.x,at.z))
 	var earth := surface_ok(floor_id,camp != null,ford)
-	var fresh := blood_step(model, ford or floor_id == "water", earth and not contact.pivot)
+	var pool:=footing._nearest(at)
+	if pool!=null:
+		if (pool is MeshInstance3D and pool.has_meta(&"spill_face") or pool is Mark and pool.spread_seconds==0.) and not contact.pivot:
+			var strength:=clampf(contact.speed/3.,.55,1.12)*(.56 if quiet else 1.)
+			footing.stir(at,contact.side,strength)
+		return
+	var depth:=0.
+	var damp:=basins.wet if basins != null else 0.
+	if not ford and floor_id not in ["water","snow"] and damp>.01 and (earth or basins.level(at)>.075):
+		depth=basins.contact(self,model,contact,key,quiet)
+	var fresh:=blood_step(model,ford or floor_id=="water" or depth>.68,earth and not contact.pivot)
 	if not earth: return
 	if not WorldState.combat.is_empty():
 		echo.press(at,.43,.78)
-	var damp := basins.wet if basins != null else 0.
-	var depth := 0.
-	if damp > .01 and floor_id != "snow":
-		depth = basins.contact(self,model,contact,key,quiet)
 	var running: bool = contact.speed > 3.75
 	if not contact.pivot:
 		var mark := Mark.new()
@@ -286,16 +420,18 @@ func _print_step(contact: Dictionary, key: String, quiet: bool, model: Node3D) -
 			var old: Variant = tracks.pop_front()
 			if is_instance_valid(old): old.queue_free()
 	if quiet or damp > .31 or (basins != null and basins.rain > .27) or floor_id in ["mud","snow"]: return
-	var strength := .64 if contact.pivot else (1. if running else .61)
+	var strength := .44 if contact.pivot else (1. if running else .49)
 	var tint := Color(cfg.dust_dark if night else cfg.dust_sun)
 	tint.a *= strength
 	var plume := InkFx.fly(self,"dust_run",at+Vector3.UP*.096,-dir,key)
 	if plume == null: return
 	dust_count += 1
-	plume.dress(float(cfg.dust_m)*(.59+strength*.48),tint)
+	plume.lift(8)
+	plume.dress(float(cfg.dust_m)*(.45+strength*.48),tint)
 	plume._mat.set_shader_parameter("mirror",contact.side==1)
 	plume._fps = 15. if running else 12.
-	var wind := -dir*.16*strength + Vector3.UP*.095
+	var flow:=_wind()
+	var wind := -dir*.18*strength + Vector3.UP*.108 + Vector3(flow.x,0.,flow.y)*.34
 	plume.create_tween().tween_property(plume,"position",plume.position+wind,.54).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _nearby() -> void:
@@ -329,6 +465,7 @@ func _actor(actor: Node3D, rig: Skeleton3D, hero: bool, delta: float, outdoors: 
 	state.last_seen=age
 	var quiet: bool = hero and WorldState.sneak
 	var contact := state.sample(actor,rig,delta,float(cfg.step_m),quiet)
+	footing.follow(self,actor,rig,state)
 	var attack: bool = view.motion.attacker==actor and view.motion.event.get("k","")=="hit"
 	if attack: state.effort = maxf(state.effort,.84)
 	if outdoors and not contact.is_empty():
@@ -356,7 +493,8 @@ func exhale(actor: Node3D, sk: Skeleton3D, key: String, effort: float = 0.) -> v
 	var tint := Color(cfg.breath)
 	tint.a *= .75+.25*effort
 	fx.dress(float(cfg.breath_size)*(.86+.31*effort),tint)
-	fx._fps = 9.+3.*effort
+	fx.lift(9)
+	fx._fps = 7.6+2.7*effort
 	var drift := dir*(.12+.15*effort)+Vector3.UP*.16
 	fx.create_tween().tween_property(fx,"position",fx.position+drift,.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	fx._mat.set_shader_parameter("directed", true)
@@ -364,36 +502,51 @@ func exhale(actor: Node3D, sk: Skeleton3D, key: String, effort: float = 0.) -> v
 
 
 func _process(delta: float) -> void:
+	if view is WorldView and view.held:
+		echo.advance(delta,true)
+		_freeze_contact()
+		return
 	if view != null:
 		if WorldState.step < echo.last_step:
 			echo.reset()
+			cinders.reset()
+			_reset_flare()
+			if InkFx.can_show() and not WorldState.combat.is_empty(): sync(WorldState.combat)
+			scene_cue.reset()
 		echo.last_step = WorldState.step
 		var recall: bool = view.memory != null and not view.memory.active.is_empty()
 		echo.advance(delta,view.held,recall)
 		if not view.held and (not echo.resting.is_empty() or not WorldState.combat.is_empty() or not echo.carried.is_empty()):
 			echo.follow(view)
 	if view == null or not view.is_visible_in_tree() or view.held:
+		scene_cue.stop()
+		if not footing.sheets.is_empty() or not footing.surfaces.is_empty(): footing.reset()
 		steps.clear()
 		return
 	var dark := not Clock.is_daylight(WorldState.step)
 	for i: int in range(plumes.size() - 1, -1, -1):
 		if not is_instance_valid(plumes[i]):
 			plumes.remove_at(i)
-		elif dark != night:
+			continue
+		if plumes[i]._ink_smoke: plumes[i]._mat.set_shader_parameter("wind",Vector2(_wind().x,_wind().y))
+		if dark != night:
 			plumes[i]._mat.set_shader_parameter("tint", Color(cfg.smoke_night if dark else cfg.smoke_day))
+	if dark!=night:
+		for area: Variant in areas.values():
+			if is_instance_valid(area) and area is Mark and area.coat!=null:
+				area.coat.set_shader_parameter("night",float(dark))
 	night = dark
 	age += delta
 	formation.update(view, delta)
+	scene_cue.advance(view,delta)
+	if cinders.busy():
+		cinders.advance(delta,basins.rain if basins != null else 0.,night,_wind())
 	for effect: Hearth in hearths:
 		var burn := 1. if basins == null else Basins.flame(basins.soaked,basins.rain,effect.small)
 		effect.update_heat(age,night,burn)
-	for i: int in range(glows.size() - 1, -1, -1):
-		if not is_instance_valid(glows[i]):
-			glows.remove_at(i)
-			continue
-		var strength := (.74 if night else .23) * (1. + sin(age * 8. + i) * .084 + sin(age * 15.) * .05)
-		glows[i].material_override.set_shader_parameter("strength", strength)
+	flare.tick(delta,_wind(),float(night),basins.rain if basins!=null else 0.)
 	var outdoors: bool = camp==null or not camp.get("fill").visible
+	footing.begin(self,outdoors)
 	_actor(view.noah,view.figure._noah_skeleton,true,delta,outdoors)
 	neighbours -= delta
 	if neighbours<=0.:
@@ -404,3 +557,4 @@ func _process(delta: float) -> void:
 	for i: int in actors.size():
 		if is_instance_valid(actors[i]) and is_instance_valid(rigs[i]):
 			_actor(actors[i],rigs[i],false,delta,outdoors)
+	footing.finish()

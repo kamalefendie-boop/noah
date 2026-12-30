@@ -62,21 +62,26 @@ static func outcome(c: Dictionary, uid: String, from: Vector2i = CombatOpen.NONE
 	var path: Array[Vector2i] = [behind]
 	if way.x != 0 and way.y != 0:
 		path = [Vector2i(at.x, behind.y), Vector2i(behind.x, at.y), behind]
+	# Для Ноя угли проходимы. Житель на той же клетке всё равно занимает место.
+	var taken: Array[Vector2i] = Combat.occupied(c, Combat.NOAH)
 	for cell: Vector2i in path:
 		out["other"] = _fighter_at(c, cell, uid)
 		if out["other"] != "":
 			out["kind"] = UNIT
 			break
+		if taken.has(cell) or (cell != behind and not CombatGrid.walkable(cell, c)):
+			out["kind"] = WALL
+			break
+	# О неподвижную жаровню можно обжечься, оставшись на месте.
 	if out["kind"] == MOVED and fire_at(c, behind):
 		out["kind"] = FIRE
 		out["burns"] = true
-	elif out["kind"] == MOVED and path.any(func(cell: Vector2i) -> bool: return not CombatGrid.walkable(cell, c)) \
-			or out["kind"] == MOVED and _taken(c, uid).has(behind):
+	elif out["kind"] == MOVED and not CombatGrid.walkable(behind, c):
 		out["kind"] = WALL
 	if out["kind"] != MOVED and not (out["kind"] == FIRE and CombatGrid.walkable(behind, c)):
 		out["to"] = at
 	out["lost"] = out["kind"] != MOVED
-	out["open"] = out["lost"] or Combat.oil_at(c, behind)
+	out["open"] = out["lost"] or Combat.oil_at(c, behind) or Combat.slick(c,at)
 	out["free"] = out["lost"] and not bool(c["acted"]) and int(c.get("shoved", -1)) != int(c["turn"])
 	return out
 
@@ -86,11 +91,6 @@ static func _fighter_at(c: Dictionary, cell: Vector2i, except: String) -> String
 		if id != except and Combat.active(c, id) and Combat.pos(c, id) == cell:
 			return id
 	return ""
-
-
-## Занято тем, кто не дерётся: спящий, пленный. Угли — не помеха: на них и толкают.
-static func _taken(c: Dictionary, uid: String) -> Array[Vector2i]:
-	return Combat.occupied(c, uid).filter(func(cell: Vector2i) -> bool: return not Combat.embers_at(c, cell))
 
 
 ## Огонь в клетке: рассыпанные угли, жаровня, в которой ещё горит, или костёр.
@@ -138,6 +138,7 @@ static func noah_push(uid: String) -> void:
 	Combat._show_begin(c)
 	Combat.show({"k": "hit", "who": Combat.NOAH, "target": uid, "fx": "push", "kind": out["kind"]})
 	var to: Vector2i = out["to"]
+	var from := Combat.pos(c,uid)
 	if to != Combat.pos(c, uid):
 		u["x"] = to.x
 		u["y"] = to.y
@@ -160,12 +161,17 @@ static func noah_push(uid: String) -> void:
 		FIRE:
 			CombatOpen.expose(c, uid, REASON)
 			CombatStrikes.burn(c, uid)
-			if u.out=="dead" and is_same(c,WorldState.combat) and Combat.noah_sees(uid):
-				Head.life_pages.episode(str(u.npc),"killed")
+			# Для именного бойца Growth.on_kill уже проверил, видел ли Ной его гибель.
+			if u.out == "dead" and u.npc == "" and is_same(c, WorldState.combat) \
+					and not Body.asleep() and Combat.noah_sees(uid):
+				Head.life_pages.episode("", "killed")
 		_:
 			Combat.tell("%s отступил" % u["name"], uid, "отступил")
-	if to == out["behind"] and Combat.active(c, uid) and Combat.oil_at(c, to):
-		Combat.slip(c, uid)
+	if to == out["behind"] and Combat.active(c, uid):
+		if Combat.slick(c,from) or Combat.slick(c,to):
+			Combat.lose_footing(c,uid,Rules.dir_towards(from,to))
+		elif Combat.oil_at(c,to):
+			Combat.slip(c, uid)
 	Combat.sync(c, uid)
 	Combat.showing = false
 

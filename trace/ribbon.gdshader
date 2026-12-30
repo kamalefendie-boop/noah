@@ -10,6 +10,7 @@ void fragment(){
 	float u=UV.x;
 	float v=UV.y;
 	float t=1.-min(u,1.);
+	float far_view=1.-smoothstep(68.,125.,abs(PROJECTION_MATRIX[1][1])*VIEWPORT_SIZE.y*.5);
 	float aa=clamp(.65*fwidth(v),.008,.18);
 	float tip=smoothstep(.0,.044,u);
 	float tail=1.-smoothstep(.29,1.,u);
@@ -21,7 +22,7 @@ void fragment(){
 	vec3 color=cream;
 	if(!wash){
 		float mid=.105+.07*u;
-		float w=.102*t+.013;
+		float w=(.102*t+.013)*(1.+.52*far_view);
 		body=line(v,mid,w+.09*t,aa)*.84;
 		shine=line(v,mid,w,aa);
 		float second=line(v,.61-.19*u,.057*t,aa)*(1.-smoothstep(.25,.68,u));
@@ -56,8 +57,8 @@ void fragment(){
 			color = mix(color,vec3(.63,.286,.082),.23);
 		}
 	}
-	body *= (1.-.93*broken)*(1.-.82*crack);
+	body *= (1.-(.93-.57*far_view)*broken)*(1.-(.82-.43*far_view)*crack);
 	color = mix(color,vec3(1.,.87,.57),cut*shine*.74);
 	ALBEDO=color;
-	ALPHA=clamp(opacity*body*tip*tail,0.,1.);
+	ALPHA=clamp(opacity*body*tip*tail*(1.+.29*far_view),0.,1.);
 }

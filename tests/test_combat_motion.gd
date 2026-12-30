@@ -29,6 +29,37 @@ func after_each() -> void:
 	Combat.showing = false
 
 
+func test_throw_last_frame_never_passes_through_low_guard() -> void:
+	var view := WorldView.new()
+	add_child_autofree(view)
+	view.set_process(false)
+	WorldState.combat = {"noah": true}
+	var fig := view.figure
+	var rig := fig._noah_skeleton
+	var hand := rig.find_bone("RightHand")
+	var mixer := fig._noah_anim
+	var knife := fig._held_knife
+	for key: StringName in NoahFigure.HandGear.THROWS:
+		WorldView.Motion.ready(mixer)
+		mixer.advance(.6)
+		assert_true(fig.throw_knife(1.4 if key == &"noah_throw_close" else 3.,
+				"precise" if key == &"noah_throw_precise" else "body", true))
+		assert_eq(mixer.current_animation, String(key))
+		mixer.advance(knife.release_time + .01)
+		knife._process_modification()
+		assert_true(fig.released_knife())
+		mixer.advance(knife.impact_time - knife.release_time)
+		knife._process_modification()
+		assert_false(knife.main.visible)
+		mixer.advance(mixer.current_animation_length)
+		assert_false(mixer.is_playing())
+		var end := rig.get_bone_global_pose(hand)
+		knife._process_modification()
+		assert_lt(end.origin.distance_to(rig.get_bone_global_pose(hand).origin), .005, key)
+		fig.animate(1. / 60.)
+		assert_eq(mixer.current_animation, "fight/" + WorldView.Motion.GUARD)
+
+
 func _fight(uid: String, x: int) -> WorldView:
 	var info: Dictionary = original.duplicate(true)
 	info.attacker = Combat.NOAH
@@ -708,6 +739,69 @@ func test_knife_keeps_its_glint_without_hatching_over_the_hero() -> void:
 		assert_same(mesh.material_overlay, blade._steel)
 
 
+func test_all_six_knife_clips_recover_before_the_crossfade() -> void:
+	var view := _fight("g_cutter", 5)
+	var mixer := view.figure._noah_anim
+	WorldView.Motion.ready(mixer)
+	var guard := mixer.get_animation(mixer.current_animation)
+	var clips: Array[StringName] = [&"fight/stabbing", &"fight/knife_cut", &"fight/knife_thrust"]
+	clips.append_array(NoahFigure.HandGear.THROWS.keys())
+	for key: StringName in clips:
+		var throwing := NoahFigure.HandGear.THROWS.has(key)
+		var original_clip: Animation = NoahFigure.HandGear.THROWS[key] if throwing else WorldView.Motion.library().get_animation(String(key).get_file())
+		var clip := mixer.get_animation(key)
+		var marker := &"release" if throwing else &"contact"
+		assert_true(clip.has_marker(marker), key)
+		var hit := clip.get_marker_time(marker)
+		assert_eq(hit, original_clip.get_marker_time(marker), key)
+		assert_eq(clip.length, original_clip.length, key)
+		for bone: String in ["Hips", "Chest", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand"]:
+			if throwing and bone == "Hips":
+				continue  # У бросков уже есть своя опора в _throw_from_guard.
+			var path := NodePath("%GeneralSkeleton:" + bone)
+			var i := clip.find_track(path, Animation.TYPE_ROTATION_3D)
+			var j := guard.find_track(path, Animation.TYPE_ROTATION_3D)
+			var k := original_clip.find_track(path, Animation.TYPE_ROTATION_3D)
+			assert_true(mini(i, mini(j, k)) >= 0, key + "/" + bone)
+			if mini(i, mini(j, k)) < 0:
+				continue
+			var at_hit := clip.rotation_track_interpolate(i, hit).normalized()
+			var action := original_clip.rotation_track_interpolate(k, hit).normalized()
+			assert_lt(rad_to_deg(at_hit.angle_to(action)), 1., key + "/" + bone)
+			var end := clip.rotation_track_interpolate(i, clip.length - .02).normalized()
+			var idle := guard.rotation_track_interpolate(j, 0.).normalized()
+			assert_lt(rad_to_deg(end.angle_to(idle)), 1., key + "/" + bone)
+
+
+func test_noah_recovers_from_damage_into_knife_idle() -> void:
+	var view := _fight("g_cutter", 5)
+	var mixer := view.figure._noah_anim
+	WorldView.Motion.ready(mixer)
+	var guard := mixer.get_animation(mixer.current_animation)
+	assert_eq(guard.get_meta(&"source", ""), "knife_idle")
+	for key: String in [WorldView.Motion.GUT, WorldView.Motion.FRONT, WorldView.Motion.LEFT,
+			WorldView.Motion.RIGHT, WorldView.Motion.BLOCK]:
+		var clip := mixer.get_animation("fight/" + key)
+		var source := WorldView.Motion.library().get_animation(key)
+		assert_eq(clip.length, source.length, key)
+		assert_false(is_same(clip, source), key)
+		for bone: String in ["Hips", "Chest", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+				"RightUpperArm", "RightLowerArm", "RightHand"]:
+			var path := NodePath("%GeneralSkeleton:" + bone)
+			var track := clip.find_track(path, Animation.TYPE_ROTATION_3D)
+			var idle := guard.find_track(path, Animation.TYPE_ROTATION_3D)
+			assert_true(track >= 0 and idle >= 0, key + "/" + bone)
+			if track < 0 or idle < 0:
+				continue
+			var end := clip.rotation_track_interpolate(track, clip.length)
+			var start := guard.rotation_track_interpolate(idle, 0.)
+			assert_lt(rad_to_deg(end.normalized().angle_to(start.normalized())), 1., key + "/" + bone)
+			if bone == "Chest":
+				var t := source.length * .30
+				var hit := source.rotation_track_interpolate(track, t).normalized()
+				assert_lt(rad_to_deg(clip.rotation_track_interpolate(track, t).normalized().angle_to(hit)), .1, key)
+
+
 func test_noah_does_not_snap_between_guard_and_hit_reaction() -> void:
 	var view: WorldView = _fight("g_cutter", 5)
 	var gear: NoahFigure.HandGear = view.figure._held_knife
@@ -851,6 +945,36 @@ func test_cast_hands_keep_their_grip_through_attack_and_reaction() -> void:
 				_check_relaxed_bow(gear,role)
 			assert_lt(entry, 0.13, role + " — начало " + clip)
 			assert_lt(angle, 40.0 if block else 70.0, role + " — разворот кисти " + clip)
+
+
+func test_spear_left_reaction_keeps_the_rear_elbow_from_flipping() -> void:
+	var actor := Node3D.new()
+	add_child_autofree(actor)
+	var fig := PersonFigure.new()
+	assert_true(fig.build_model(actor, "spearman"))
+	var sk := fig.skeleton
+	var mixer := fig._anim
+	var joint := sk.find_bone("RightLowerArm")
+	var worst := 0.
+	var last := Quaternion.IDENTITY
+	for frame: int in 114:
+		if frame == 45:
+			WorldView.Motion.play({"node":actor, "figure":fig}, WorldView.Motion.LEFT, .60)
+		fig.animate(1./60., false, true)
+		mixer.advance(1./60.)
+		var feet := sk.get_node_or_null("Footwork") as WorldView.Motion.Footwork
+		if frame == 45:
+			assert_not_null(feet)
+			assert_eq(mixer.current_animation, "fight/" + WorldView.Motion.LEFT)
+		if feet != null and feet.active:
+			feet._process_modification()
+		fig.equipment._process_modification()
+		var angle := sk.get_bone_pose_rotation(joint).normalized()
+		if frame >= 45:
+			worst = maxf(worst, rad_to_deg(angle.angle_to(last)))
+		last = angle
+	assert_lt(worst, 45., "Разворот правого предплечья за 1/60 с")
+	assert_eq(mixer.current_animation, "fight/" + WorldView.Motion.POLE_GUARD)
 
 
 func test_polearm_blends_in_only_on_first_guard() -> void:
@@ -1219,6 +1343,53 @@ func test_compact_guards_transfer_weight_without_moving_either_foot() -> void:
 		actor.free()
 
 
+## Ответ вбок не меняет тактическое направление. У Ноя нет записи в show_from.
+func test_noah_returns_from_side_cut_with_feet_and_torso_together() -> void:
+	var view := _fight("g_cutter", 5)
+	var node: Node3D = view._units.g_cutter.node
+	var mixer := view.figure._noah_anim
+	var sk := view.figure._noah_skeleton
+	var hips := sk.find_bone("Hips")
+	var lane := view.motion
+	WorldState.noah_heading = 4
+	for dir: int in [4, 3, 6, 0]:
+		var d := WorldState.DIRS[dir]
+		var aim := Vector3(d.x, 0., d.y)
+		node.position = view.noah.position + aim*.75
+		view.noah.rotation.y = atan2(aim.x, aim.z)
+		WorldState.noah_dir = dir
+		view._show_dir.erase(Combat.NOAH)
+		WorldView.Motion.ready(mixer)
+		mixer.advance(.45)
+		mixer.set_meta(&"last_attack", WorldView.Motion.STABBING)
+		view._begin_event(lane, {"k":"hit","who":"noah","target":"g_cutter","fx":"blood","near":true})
+		assert_eq(lane.clip, WorldView.Motion.CUT)
+		var dt := 1./30.
+		var until := lane.attack_time - dt*.5
+		view._play_on(lane, until)
+		mixer.advance(until)
+		lane.feet._process_modification()
+		var before := sk.global_basis * sk.get_bone_global_pose(hips).basis
+		view._play_on(lane, dt)
+		if dir == 4:
+			assert_true(lane.event.is_empty(), "Прямой удар не требует доворота")
+		else:
+			assert_eq(lane.event.get("k",""), "turn")
+			if lane.feet == null:
+				return
+			assert_true(lane.feet.pivoting)
+			mixer.advance(dt)
+			lane.feet._process_modification()
+			var after := sk.global_basis * sk.get_bone_global_pose(hips).basis
+			assert_lt(rad_to_deg(before.get_rotation_quaternion().angle_to(after.get_rotation_quaternion())), 15.)
+			view._play_on(lane, lane.duration)
+			assert_true(lane.event.is_empty())
+		assert_lt(absf(angle_difference(view.noah.rotation.y, -PI*.5)), .001)
+		assert_eq(WorldState.noah_heading, 4)
+		assert_eq(hits.size(), 1)
+		hits.clear()
+
+
 func test_turn_places_both_feet_before_attack_and_plays_one_contact() -> void:
 	var view := _fight("g_cutter", 5)
 	var actor: Node3D = view._units.g_cutter.node
@@ -1347,6 +1518,17 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 			var motion := view.motion
 			if i == 1 and weapon in ["bow", "shortbow"]:
 				victim.position = node.position + Vector3.BACK * 8.
+			var ankle_l := sk.find_bone("LeftFoot")
+			var ankle_r := sk.find_bone("RightFoot")
+			var widest := 0.
+			var stance: Array[Transform3D] = [sk.get_bone_global_pose(ankle_l), sk.get_bone_global_pose(ankle_r)]
+			var fore := signf(stance[0].origin.z - stance[1].origin.z)
+			var base_index := 1 if fore > 0. else 0
+			var slip := 0.
+			var roll := 0.
+			var advance := 0.
+			var reverse := 0.
+			var guard_width := absf(sk.get_bone_global_pose(ankle_l).origin.x - sk.get_bone_global_pose(ankle_r).origin.x)
 			motion.begin(view, {"k":"hit", "who":"noah" if hero else "probe",
 					"target":"probe" if hero else "noah", "fx":"blood"})
 			assert_true(WorldView.Motion.acting(mixer), id)
@@ -1386,6 +1568,24 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 						assert_true(monotone)
 						assert_lt(worst,.003,bone)
 						continue
+					if hero:
+						# До касания — исходная запись, после проводки —
+						# плавная смесь с той же стойкой, в которую вернётся игрок.
+						var idle_clip := mixer.get_animation(guard)
+						var rest_track := idle_clip.find_track(raw.track_get_path(track), Animation.TYPE_ROTATION_3D)
+						var rest := idle_clip.rotation_track_interpolate(rest_track, 0.).normalized()
+						var hit := raw.get_marker_time(&"contact")
+						var worst := 0.
+						for frame: int in clip.track_get_key_count(track):
+							var t := clip.track_get_key_time(track, frame)
+							if motion.clip == WorldView.Motion.STABBING and t < .18:
+								continue
+							var mix := smoothstep(lerpf(hit, raw.length, .22), lerpf(hit, raw.length, .88), t)
+							var expected := raw.rotation_track_interpolate(track, t).normalized().slerp(rest, mix)
+							var actual: Quaternion = clip.track_get_key_value(track, frame)
+							worst = maxf(worst, expected.angle_to(actual.normalized()))
+						assert_lt(worst, .003, bone)
+						continue
 					assert_eq(clip.track_get_key_count(track), raw.track_get_key_count(track), id)
 					for tick: int in 8:
 						var at := raw.length * tick / 8.
@@ -1424,6 +1624,18 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 					blade_path.append(motion.hand.main.global_basis.y.normalized())
 				if id == "knight" and motion.alternate and frame == frames - 2:
 					before_cut = fig.equipment.main.to_global(Vector3.UP * .66)
+				var width := sk.get_bone_global_pose(ankle_l).origin.x - sk.get_bone_global_pose(ankle_r).origin.x
+				widest = maxf(widest, absf(width))
+				if motion.feet.recorded:
+					var left := sk.get_bone_global_pose(ankle_l)
+					var right := sk.get_bone_global_pose(ankle_r)
+					var pair: Array[Transform3D] = [left, right]
+					slip = maxf(slip, pair[base_index].origin.distance_to(stance[base_index].origin))
+					reverse = maxf(reverse, fore * (right.origin.z - left.origin.z))
+					for j: int in 2:
+						var angle := stance[j].basis.get_rotation_quaternion().angle_to(pair[j].basis.get_rotation_quaternion())
+						roll = maxf(roll, angle)
+						advance = maxf(advance, pair[j].origin.distance_to(stance[j].origin))
 				if frame < 3:
 					prev = _check_join(prev,sk,id+" вход " +str(frame))
 				var skeleton: Skeleton3D = sk
@@ -1436,6 +1648,11 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 					var middle := WorldView.Motion.Gear.Pose.point(skeleton, side+"MiddleProximal")
 					elbow_max = maxf(elbow_max, rad_to_deg((elbow-shoulder).angle_to(wrist-elbow)))
 					wrist_max = maxf(wrist_max, rad_to_deg((wrist-elbow).angle_to(middle-wrist)))
+			assert_lt(slip, .005, id + " — опорная стопа при замахе и ударе")
+			assert_lt(roll, deg_to_rad(12.), id + " — заворот стопы")
+			assert_lt(advance, .20, id + " — длина подшага")
+			assert_lt(reverse, .005, id + " — смена передней ноги")
+			assert_lt(widest, guard_width + .115, id + " — ширина шага при атаке")
 			assert_lt(elbow_max, 151., id+" локоть")
 			assert_lt(wrist_max, 50., id+" запястье")
 			# Выпад записи глубже стойки: таз опускается вместе с шагом (#540).

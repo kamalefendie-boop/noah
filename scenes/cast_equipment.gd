@@ -43,6 +43,9 @@ var offhand: Node3D
 var quiver: Node3D
 var _accessories: Array[GeometryInstance3D] = []
 var _draw_alpha := 1.
+var _shaft_meshes: Array[GeometryInstance3D] = []
+var _arm_pose: Dictionary[int, Quaternion] = {}
+var _arm_clip := ""
 var arrow: Node3D
 var strings: Array[MeshInstance3D] = []
 var _blade: MeshInstance3D
@@ -83,6 +86,9 @@ func is_bow() -> bool:
 
 
 func equip(mixer: AnimationPlayer, item: String, shield: bool = false) -> void:
+	_arm_pose.clear()
+	_arm_clip = ""
+	_shaft_meshes.clear()
 	assist = null
 	player = mixer
 	weapon = item
@@ -123,6 +129,9 @@ func equip(mixer: AnimationPlayer, item: String, shield: bool = false) -> void:
 			add_child(segment)
 			strings.append(segment)
 	var extra := quiver if is_bow() else offhand
+	if item == "spear":
+		for piece: GeometryInstance3D in main.find_children("*","GeometryInstance3D",true,false):
+			_shaft_meshes.append(piece)
 	if extra != null:
 		if extra is GeometryInstance3D:
 			_accessories.append(extra)
@@ -166,7 +175,23 @@ func _blade_visible_to(limit: float) -> void:
 
 ## Видимость оружия и обеих половин тетивы меняется в тот же кадр,
 ## когда кисть доходит до рукояти. Вне вступления оружием управляет фигура.
+func _show_shaft(alpha: float) -> void:
+	main.visible = alpha > 0.
+	if is_equal_approx(alpha, _draw_alpha):
+		return
+	_draw_alpha = alpha
+	for mesh: GeometryInstance3D in _shaft_meshes:
+		mesh.transparency = 1. - alpha
+
+
 func sync_draw() -> void:
+	# Реакция, удар или падение могут прервать вход в стойку
+	# до последнего кадра появления древка.
+	if weapon == "spear" and player != null and player.assigned_animation.get_file() != POLE_IDLE:
+		if player.has_meta(&"pole_enter"):
+			player.remove_meta(&"pole_enter")
+		if _draw_alpha < 1.:
+			_show_shaft(1.)
 	var pulling := player != null and player.current_animation.begins_with("draw/")
 	if not _accessories.is_empty():
 		var fade := smoothstep(.06, .30, player.current_animation_position) if pulling else 1.
@@ -191,6 +216,24 @@ func sync_draw() -> void:
 		arrow.hide()
 
 
+## AnimationPlayer не видит наложенной поверх записи позы хвата.
+## Сохраняем её в локальных осях, чтобы она следовала за корпусом.
+func _remember_arms(sk: Skeleton3D) -> void:
+	if _arm_pose.is_empty():
+		for key: String in ["LeftUpperArm","LeftLowerArm","LeftHand","RightUpperArm","RightLowerArm","RightHand"]:
+			var id := sk.find_bone(key)
+			if id >= 0:
+				_arm_pose[id] = Quaternion.IDENTITY
+	for id: int in _arm_pose:
+		_arm_pose[id] = sk.get_bone_pose_rotation(id)
+	_arm_clip = player.assigned_animation
+
+
+func _release_arms(sk: Skeleton3D, weight: float) -> void:
+	for id: int in _arm_pose:
+		sk.set_bone_pose_rotation(id, _arm_pose[id].slerp(sk.get_bone_pose_rotation(id), weight))
+
+
 func _process_modification() -> void:
 	var sk: Skeleton3D = get_skeleton()
 	if sk == null or main == null:
@@ -200,9 +243,18 @@ func _process_modification() -> void:
 	if weapon == "falchion" and player != null and player.get_meta(&"cast_style","") == "goblin_chief":
 		_clear_mantle(sk)
 	if not visible:
+		if player != null and player.current_animation == "idle" and (weapon == "spear" or offhand != null or is_bow()):
+			_remember_arms(sk)
+		else:
+			_arm_clip = ""
 		return
 	sync_draw()
 	var pulling := player != null and player.assigned_animation.begins_with("draw/")
+	var falling := player != null and Fall.SECONDS.has(player.assigned_animation)
+	if falling and _arm_clip != "" and player.is_playing() and not preserve_free_pose:
+		var elapsed := player.current_animation_position / maxf(.001, absf(player.get_playing_speed()))
+		if elapsed < .16:
+			_release_arms(sk, smoothstep(0., .16, elapsed))
 	if pulling and (is_bow() or offhand != null) and player.current_animation_position < .20:
 		# В начале записи рука ещё свободна. Подводим кисти к скобе и
 		# рукояти до маркера захвата, сохраняя исходные плечи и локти.
@@ -214,9 +266,16 @@ func _process_modification() -> void:
 		var mix := smoothstep(0., .20, player.current_animation_position)
 		sk.set_bone_pose_rotation(left, a.slerp(sk.get_bone_pose_rotation(left), mix))
 		sk.set_bone_pose_rotation(right, b.slerp(sk.get_bone_pose_rotation(right), mix))
+		if _arm_clip == "idle":
+			var wrist := Pose.point(sk, "LeftHand")
+			_release_arms(sk, mix)
+			if offhand != null:
+				offhand.position += Pose.point(sk, "LeftHand") - wrist
 		return
 	_apply_equipment(sk, pulling)
 	_guide(sk)
+	if not falling and player != null and not player.get_meta(&"pole_enter",false):
+		_remember_arms(sk)
 
 
 func _guide(sk: Skeleton3D) -> void:
@@ -389,19 +448,20 @@ func _apply_equipment(sk: Skeleton3D, pulling: bool) -> void:
 		var mix := 1.0
 		var initial: Dictionary[int, Quaternion] = {}
 		if entering:
-			mix = smoothstep(0., .24, time / maxf(.001, absf(player.get_playing_speed())))
+			mix = smoothstep(0., .34, time / maxf(.001, absf(player.get_playing_speed())))
 			if mix < 1.:
 				for limb: String in ["RightUpperArm","RightLowerArm","RightHand","LeftUpperArm","LeftLowerArm","LeftHand"]:
 					var bone := sk.find_bone(limb)
 					if bone >= 0:
-						initial[bone] = sk.get_bone_pose_rotation(bone)
+						initial[bone] = _arm_pose.get(bone, sk.get_bone_pose_rotation(bone)) if _arm_clip == "idle" else sk.get_bone_pose_rotation(bone)
 			else:
 				player.remove_meta(&"pole_enter")
 		var shaft := _polearm(sk, motion, time / motion.length)
 		for bone: int in initial:
 			sk.set_bone_pose_rotation(bone, initial[bone].slerp(sk.get_bone_pose_rotation(bone), mix))
-		if mix < .96:
-			main.visible = false
+		# Древко появляется в ладонях на последних сантиметрах захвата.
+		if entering or _draw_alpha < 1.:
+			_show_shaft(smoothstep(.84, 1., mix))
 		main.transform = shaft.scaled_local(Vector3.ONE * item_scale)
 		return
 	if not recorded and offhand != null and not preserve_free_pose and (player == null or not Fall.SECONDS.has(player.assigned_animation)):

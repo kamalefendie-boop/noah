@@ -18,7 +18,7 @@ void vertex(){
 	vec2 n=vec2(-d.y,d.x)*(d.x<0.?-1.:1.);
 	vec2 local=mat2(d,n)*VERTEX.xy;
 	p.z+=min(.43,max(0.,-p.z-.28));
-	VERTEX=p+vec3(local*clamp(-p.z/1.35,.2,1.),VERTEX.z);
+	VERTEX=p+vec3(local*.72*clamp(-p.z/1.35,.2,1.),VERTEX.z);
 	NORMAL=vec3(0.,0.,1.);
 }
 void fragment(){
@@ -40,10 +40,10 @@ static func play(parent: Node3D, result: String, aim: Vector3, d: Vector3) -> vo
 	effect.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	effect.extra_cull_margin=1.
 	parent.add_child(effect)
-	effect.global_position=aim-d.normalized()*(.405 if result=="armor" else .16)+Vector3.UP*(-.11 if result=="blood" else .0)
+	effect.global_position=aim
+	effect.set_instance_shader_parameter("heading",d.normalized())
 	effect.prepare(result)
 	effect._process(0.)
-	effect.set_instance_shader_parameter("heading",d.normalized())
 
 func prepare(result: String) -> void:
 	if stock==null:

@@ -11,6 +11,7 @@ var wet := 0.
 var rain := 0.
 var soaked := 0.
 var night := 0.
+var wind := Vector4.ZERO
 
 
 # Влажность поленьев нарастает медленнее дождя и спадает после него.
@@ -27,6 +28,12 @@ func setup(extent: Vector2i, paint: ShaderMaterial) -> void:
 	noise.frequency = .056
 	noise.fractal_octaves = 4
 	noise.fractal_gain = .48
+	# Сдвиг русла в метрах сохраняет рисунок во всех масштабах камеры.
+	noise.domain_warp_enabled = true
+	noise.domain_warp_amplitude = 3.8
+	noise.domain_warp_frequency = .073
+	noise.domain_warp_fractal_octaves = 3
+	noise.domain_warp_fractal_gain = .43
 	bed = noise.get_image(extent.x*SCALE,extent.y*SCALE)
 	bed.convert(Image.FORMAT_R8)
 	# Исключаем непроходимые клетки. Плавная кромка скрывает границы сетки.
@@ -35,15 +42,43 @@ func setup(extent: Vector2i, paint: ShaderMaterial) -> void:
 		for x: int in extent.x:
 			if not Grid.is_walkable(Vector2i(x,y)):
 				mask.set_pixel(x,y,Color.WHITE)
-	mask.resize(bed.get_width(),bed.get_height(),Image.INTERPOLATE_CUBIC)
-	var values := bed.get_data()
-	var blocks := mask.get_data()
-	for i: int in values.size():
-		if blocks[i] > 0:
-			values[i] = maxi(0,values[i]-blocks[i])
-	bed.set_data(bed.get_width(),bed.get_height(),false,Image.FORMAT_R8,values)
+	cut_banks(bed,mask)
 	relief = ImageTexture.create_from_image(bed)
 	paint.set_shader_parameter("basin",relief)
+
+
+## Под строениями сухо. Размытый берег изгибается с рельефом, без длинных
+## отрезков по границе клеток. Один и тот же результат у воды, следов и масла.
+static func cut_banks(terrain: Image, mask: Image) -> void:
+	var width:=terrain.get_width()
+	var height:=terrain.get_height()
+	mask.resize(width,height,Image.INTERPOLATE_CUBIC)
+	var coast:=mask.duplicate() as Image
+	coast.resize(maxi(1,floori(width/8.)),maxi(1,floori(height/8.)),Image.INTERPOLATE_LANCZOS)
+	coast.resize(width,height,Image.INTERPOLATE_CUBIC)
+	var values:=terrain.get_data()
+	var base_depth:=values.duplicate()
+	var blocks:=mask.get_data()
+	var lip:=coast.get_data()
+	for i:int in values.size():
+		if blocks[i]==0 and lip[i]<4: continue
+		if blocks[i]>=234:
+			values[i]=0
+			continue
+		var x:=i%width
+		var y:=floori(float(i)/width)
+		# Разная ширина берега у одинаково прямых стен. Высоту читаем
+		# в двух соседних местах из исходной карты, до её осушения.
+		var near:=mini(x+3,width-1)+maxi(y-4,0)*width
+		var far:=maxi(x-10,0)+mini(y+7,height-1)*width
+		var tooth:=sin(.51*x+.95*y+.033*base_depth[near])
+		var soil:=clampf(.53+.0056*(int(base_depth[far])-int(base_depth[near]))+.19*tooth,.0,1.)
+		var w:=float(blocks[i])*.00123+float(lip[i])*.00284
+		var fringe:=smoothstep(.0,.12,w)
+		var shore:=smoothstep(.015,.84,w+fringe*(soil*.59-.18))
+		var fall:=roundi(shore*201.)
+		values[i]=maxi(0,values[i]-fall)
+	terrain.set_data(width,height,false,Image.FORMAT_R8,values)
 
 
 func level(at: Vector3) -> float:
@@ -84,12 +119,12 @@ func contact(parent: Node3D, model: Node3D, step: Dictionary, key: String, quiet
 		if fx != null:
 			var tint := Color("b2c1bc").lerp(Color("6f8799"),night)
 			tint.a = .37+.45*force
-			fx.dress(.38+.4*force,tint)
+			fx.dress(.42+.5*force,tint)
 			fx._fps = 19.
 			fx.lift(9)
 			var surface := fx.get_node("StepRing") as MeshInstance3D
 			surface.position.y = -.087
-			surface.scale = Vector3.ONE*(.49+.35*force)
+			surface.scale = Vector3.ONE*(.58+.49*force)
 			fx._ring.shader = preload("res://weather/ring.gdshader")
 			fx._ring.render_priority = 8
 			fx._ring.set_shader_parameter("basin",relief)

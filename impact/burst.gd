@@ -53,9 +53,13 @@ static func specs(hit: Dictionary, weapon: String, key: String) -> Array[Diction
 		if blood and style == "thrust" and i >= count - 2:
 			delay += .115
 			velocity = -axis * (.65 + q) + Vector3.UP * .30 + side * b * .33
-		var radius := (.008 + .013 * q) if blood else ((.009 + .015 * q) if wood else (.004 + .008 * q))
+		var radius := (.008 + .013 * q) if blood else ((.006 + .011 * q) if wood else (.004 + .008 * q))
 		lines.append({"v":velocity, "r":radius,"spin":b * 17., "a":a, "delay":delay, "landed":false})
 	return lines
+
+static func cooling(t: float, phase: float) -> float:
+	return 1.-smoothstep(.04,.28+.11*sin(phase),t)
+
 
 static func flight(start: Vector3, v: Vector3, t: float) -> Vector3:
 	return start + v*t - Vector3.UP*(.5*G*t*t)
@@ -101,12 +105,18 @@ func _drop(at: Vector3, size: float) -> void:
 		old[0].remove_from_group(&"ink_flecks")
 		old[0].queue_free()
 	var mark := Mark.new()
-	get_parent().add_child(mark)
+	var stage:=get_parent()
+	stage.add_child(mark)
 	mark.add_to_group(&"ink_flecks")
 	var spot := global_position + at
 	spot.y = 0.
-	mark.draw("blood_drip",spot,seed_key+str(stains),Color("631111ef"),size*16.,.48,
-			get_parent().has_meta(&"painted_soil"),-1,float(cfg.stain_seconds))
+	var wash:Variant=stage.get("wash")
+	var water:float=wash.landing(spot) if wash!=null and wash.has_method("landing") else 0.
+	# В мелкой воде капля растекается и расплывается за секунду.
+	var pigment:=Color("631111ef")
+	pigment.a*=1.-.51*water
+	mark.draw("blood_drip",spot,seed_key+str(stains),pigment,size*lerpf(16.,21.,water),.48,
+			stage.has_meta(&"painted_soil"),-1,lerpf(float(cfg.stain_seconds),.86,water))
 	mark.rotation.y = float(stains)*2.1
 	stains += 1
 
@@ -195,10 +205,16 @@ func _draw_frame() -> void:
 			_nib(p,x,y,Color("55270e").darkened(1.-light),Color("e29449").darkened(1.-light))
 			_tri(p-x*.72,p+y*.69,p+x*.13,Color("ffcf83").darkened(1.-light))
 		else:
-			var hot := 1.-smoothstep(.025,.43,t)
-			var color := Color("a54414").lerp(Color("ffce59"),hot)
-			var len_m := r*(2.+hot*10.*reach)*smoothstep(.0,.038,t)
+			var hot:=cooling(t,float(item.a))
+			r*=1.-smoothstep(.25,.52,t)
+			if r<.0001: continue
+			var color := Color("ab3912").lerp(Color("ffcd65"),hot)
+			var len_m := r*(1.7+hot*8.7*reach)*smoothstep(.0,.038,t)
 			_nib(p,forward*len_m,across*r,color.darkened(.24),color)
+			if hot>.34:
+				var old_v:=travel+Vector3.UP*minf(t,.038)*G
+				var prior:=old_v.slide(eye).normalized()
+				_tri(p-forward*len_m*.39-across*r*.57,p-forward*len_m*.36+across*r*.57,p-prior*len_m*1.55,color.darkened(.28))
 			if hot > .2: _nib(p+forward*len_m*.24,forward*len_m*.53,across*r*.53,color,Color("ffedac"))
 		any = true
 	if not any: _tri(Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Color.BLACK)

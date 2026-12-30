@@ -11,6 +11,7 @@ var _turn: int = 0
 var _knives: int = 0
 var _said: Array[String] = []
 var _ending: bool = false
+var _preparing_fight := false
 var _dying: bool = false
 var _hidden_layers: Array[CanvasLayer] = []
 var _back: bool
@@ -58,15 +59,28 @@ func play(id: String) -> void:
 			layer.show()
 	_hidden_layers.clear()
 	_freeze(false)
+	# Выход из паузы к списку минует resumed. Панель общая для всех боёв.
+	_hud.set_process(true)
+	# Прерванный прицел нельзя завершать командой по цели из предыдущего боя.
+	_hud.minigame.hide()
+	_hud.minigame.target = ""
+	_hud.minigame.part = "body"
+	_hud.melee_only = false
+	_hud.precise = false
+	_hud.throw_item = Combat.KNIFE_ITEM
 	fight = id
 	_turn = 0
 	_said.clear()
 	_ending = false
 	Clock.paused = false
+	# В set_up новая игра вызывает world_restored до расстановки бойцов.
+	# Сброс интерфейса нужен сразу, вид и первый кадр — только после begin.
+	_preparing_fight = true
 	for e: String in ArenaSession.set_up(id):
 		push_error(e)
 	_knives = int(WorldState.items["knives"])
 	ArenaSession.begin(id)
+	_preparing_fight = false
 	_rebuild_view()
 	_camera.position = _view.noah.position + _camera.global_basis.z * CAMERA_DISTANCE
 	_on_ticked()
@@ -78,8 +92,13 @@ func _leave() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
+func _rebuild_view() -> void:
+	if not _preparing_fight:
+		super()
+
+
 func _on_ticked() -> void:
-	if _dying:
+	if _dying or _preparing_fight:
 		return
 	super()
 	if Combat.is_active():

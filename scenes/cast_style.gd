@@ -273,7 +273,7 @@ static func _jab(base: Animation, contact: float) -> Animation:
 
 ## Стопы ставим один раз, отдельно для каждой модели. При переносе веса
 ## меняется высота и положение таза, а не длина голеней или шаг по карте.
-static func balanced(player: AnimationPlayer, source: AnimationLibrary, guard: String) -> AnimationLibrary:
+static func balanced(player: AnimationPlayer, source: AnimationLibrary, guard: String, reactions: Array[String]) -> AnimationLibrary:
 	var id: String = player.get_meta(&"cast_style", "noah")
 	if not data.balance.has(id):
 		return source
@@ -323,9 +323,99 @@ static func balanced(player: AnimationPlayer, source: AnimationLibrary, guard: S
 		if data.recordings.has(id):
 			idle.set_meta(&"source", data.recordings[id].idle)
 		idle.loop_mode = Animation.LOOP_LINEAR
+		if id == "spearman":
+			# Замах из реакции с топором разворачивает локоть через ось
+			# древка. Сохраняем направление отдачи, смягчая её стойкой копейщика.
+			for reaction: String in reactions:
+				if reaction.ends_with("react_large_from_left"):
+					_replace(lib, reaction, _layer(lib.get_animation(reaction), idle, .58, -1., .5, true))
+		if id == "noah":
+			for move: String in ["stabbing", "knife_cut", "knife_thrust"]:
+				var strike := lib.get_animation(move)
+				if strike.has_marker(&"contact"):
+					_replace(lib, move, knife_finish(strike, idle, &"contact"))
+			for name: String in reactions:
+				_replace(lib, name, _knife_reaction(lib.get_animation(name), idle))
 		_replace(lib, guard, idle)
 		_sets[key] = lib
 	return _sets[key]
+
+
+## Возвращаем таз и верх тела в Knife Idle ещё внутри записи. Иначе после
+## отключения опоры AnimationPlayer снова примешивает широкую конечную позу.
+## Дорожки и метки до контакта, включая выпуск ножа, остаются исходными.
+static func knife_finish(source: Animation, guard: Animation, marker: StringName) -> Animation:
+	var clip := source.duplicate() as Animation
+	var hit := source.get_marker_time(marker)
+	var tail := source.length - hit
+	var begin := hit + tail * (.12 if marker == &"release" else .22)
+	var end := hit + tail * .88
+	if end <= begin:
+		return clip
+	for track: int in source.get_track_count():
+		if source.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var path := source.track_get_path(track)
+		var bone := String(path.get_subname(0))
+		if not (bone.ends_with("Arm") or bone.ends_with("Hand") or bone.ends_with("Shoulder")
+				or (marker == &"contact" and bone == "Hips")
+				or bone in ["Spine", "Chest", "UpperChest", "Neck", "Head"]):
+			continue
+		var rest := guard.find_track(path, Animation.TYPE_ROTATION_3D)
+		if rest < 0:
+			continue
+		var target := guard.rotation_track_interpolate(rest, 0.).normalized()
+		for j: int in range(clip.track_get_key_count(track) - 1, -1, -1):
+			if clip.track_get_key_time(track, j) <= begin:
+				break
+			clip.track_remove_key(track, j)
+		var count := ceili((end - begin) * 60.)
+		for j: int in count + 1:
+			var t := lerpf(begin, end, float(j) / count)
+			var q := source.rotation_track_interpolate(track, t).normalized()
+			clip.rotation_track_insert_key(track, t, q.slerp(target, smoothstep(begin, end, t)).normalized())
+		clip.rotation_track_insert_key(track, clip.length, target)
+	return clip
+
+
+## Реакции Pro Melee Axe заканчиваются широким хватом топора.
+## К концу записи возвращаем Ноя в первый кадр его Knife Idle.
+## Во время отдачи оставляем часть ножевого хвата на руках.
+static func _knife_reaction(raw: Animation, guard: Animation) -> Animation:
+	var clip := raw.duplicate() as Animation
+	for i: int in clip.get_track_count():
+		var kind := clip.track_get_type(i)
+		if kind not in [Animation.TYPE_ROTATION_3D, Animation.TYPE_POSITION_3D]:
+			continue
+		var path := clip.track_get_path(i)
+		var rest := guard.find_track(path, kind)
+		if rest < 0:
+			continue
+		var bone := String(path.get_subname(0))
+		var arm := bone.ends_with("Shoulder") or bone.ends_with("Arm") or bone.ends_with("Hand")
+		# У сжатых дорожек последний ключ может быть задолго до конца.
+		# Добавляем отсчёты исходника для плавного перехода даже на паузе.
+		for sample: int in range(0 if arm else 12, 31):
+			var at := raw.length * sample / 30.
+			if kind == Animation.TYPE_ROTATION_3D:
+				clip.rotation_track_insert_key(i, at, raw.rotation_track_interpolate(i, at))
+			else:
+				clip.position_track_insert_key(i, at, raw.position_track_interpolate(i, at))
+		for j: int in clip.track_get_key_count(i):
+			var t := clip.track_get_key_time(i, j) / clip.length
+			if not arm and t <= .40:
+				continue
+			var recoil := 1. - smoothstep(.40, .98, t)
+			if arm:
+				recoil *= .28 * smoothstep(0., .29, t)
+			if kind == Animation.TYPE_ROTATION_3D:
+				var q: Quaternion = clip.track_get_key_value(i, j)
+				var idle := guard.rotation_track_interpolate(rest, 0.).normalized()
+				clip.track_set_key_value(i, j, idle.slerp(q.normalized(), recoil).normalized())
+			else:
+				var p: Vector3 = clip.track_get_key_value(i, j)
+				clip.track_set_key_value(i, j, guard.position_track_interpolate(rest, 0.).lerp(p, recoil))
+	return clip
 
 
 ## Читаем исходную запись медленнее в самой быстрой части дуги.

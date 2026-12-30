@@ -240,24 +240,28 @@ void fragment() {
 		if (floor_mask*damp > .001) {
 			// Крупные углубления остаются тёмными дольше земли вокруг них.
 			float hollow = texture(basin,foot/land_size).r;
-			float relief = hollow + .072*(grain-.5);
+			// Кромка повторяет разводы на земле. Скорость дождя меняет только воду внутри.
+			float fibre = wash(foot*.28+vec2(.33,-.28)*grain);
+			float relief = hollow+.072*(grain-.5)+.088*(fibre-.5);
 			float margin = .94-.39*damp;
 			float fill = smoothstep(.12,.51,damp);
 			float edge = relief-margin;
-			float pool = smoothstep(-.011,.023,edge)*fill;
+			float pool = smoothstep(-.016,.026,edge)*fill;
 			float rim_wet = smoothstep(-.118,-.025,edge)*(1.-pool)*fill;
 			float wick = smoothstep(-.024,-.006,edge)*(1.-pool)*fill;
 			float bed_wet = smoothstep(.06,.8,damp+.54*(hollow-.5))*smoothstep(.0,.2,damp);
 			// Широкий след неба, полутон низких веток и прерывистый край тушью.
 			vec2 along = vec2(dot(foot,vec2(.7071,-.7071)),dot(foot,vec2(.7071)));
 			float riffle = wash(along*vec2(.11,1.02)-vec2(.006,.105)*t);
-			float streak = smoothstep(.56,.73,.73*riffle+.27*grain);
+			float streak = smoothstep(.55,.76,.73*riffle+.27*grain);
 			float branch = wash(along*vec2(.24,.036)+vec2(.0,riffle*.12));
 			float shade_tree = smoothstep(.32,.63,branch+woods*.19);
 			float flash = smoothstep(.59,.76,riffle)*smoothstep(.44,.61,grain);
 			float border = 1.-smoothstep(.004,.013,abs(edge-.014));
-			float silver = fill*border*smoothstep(.44,.71,grain)*(.4+.6*streak);
-			shine = floor_mask*(.029*bed_wet*streak+pool*(.38+.16*streak+.14*flash)+.27*silver);
+			float silver = fill*border*smoothstep(.36,.70,grain)*(.3+.7*streak);
+			float shore = smoothstep(-.028,.004,edge)*(1.-smoothstep(.004,.031,edge));
+			cast += floor_mask*fill*shore*(.08+.16*fibre);
+			shine = floor_mask*(.029*bed_wet*streak+pool*(.405+.16*streak+.14*flash)+.27*silver);
 			vec3 water = mix(vec3(.085,.103,.109),vec3(.021,.033,.056),night);
 			water *= .88-.53*shade_tree+.42*streak;
 			water += mix(vec3(.105,.121,.109),vec3(.042,.052,.061),night)*(.8*silver+.61*flash);

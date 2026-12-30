@@ -22,16 +22,16 @@ func scatter(pos: Vector3, direction: Vector3, key: String, wood: bool, arrow: b
 	var phase := float(key.hash()%317)*.113
 	var back := -direction.slide(Vector3.UP).normalized()
 	if back.is_zero_approx(): back = Vector3.RIGHT
-	var planks := 6 if wood else 0
+	var planks := 4 if wood else 0
 	for i: int in planks+(2 if arrow else 0):
 		var tip := i>=planks
 		var spin := sin(phase+float(i)*3.61)
 		var k := .5+.5*cos(phase+float(i)*5.02)
-		var v := back.rotated(Vector3.UP,spin*1.58)*(1.06+1.72*k)+Vector3.UP*(.38+.65*spin)
-		var fall := (v.y+sqrt(v.y*v.y+2.*G*maxf(.0,pos.y-.035)))/G
-		var length := (.36 if i==planks else .24) if tip else (.13+.23*k)
+		var v := back.rotated(Vector3.UP,spin*1.58)*(.73+1.16*k)+Vector3.UP*(.38+.65*spin)
+		var fall := (v.y+sqrt(v.y*v.y+2.*G*maxf(.0,pos.y-.022)))/G
+		var length := (.36 if i==planks else .24) if tip else (.072+.092*k)
 		parts.append({"p":pos,"v":v,"age":0.,"fall":fall,"angle":phase+i*2.13,"spin":spin,
-			"len":length,"width":.019 if tip else .022+.052*k,"tip":tip,"feather":i==planks})
+			"len":length,"width":.019 if tip else .012+.017*k,"tip":tip,"feather":i==planks})
 	while parts.size()>LIMIT: parts.pop_front()
 	set_process(true)
 
@@ -49,7 +49,7 @@ func _process(delta: float) -> void:
 		var hop := clampf((piece.age-stop)/.18,0.,1.)
 		var roll := sin(hop*PI)
 		p += vel.slide(Vector3.UP)*hop*.06
-		p.y = maxf(.038,p.y)+.045*roll
+		p.y = maxf(.022,p.y)+.032*roll
 		var angle: float = piece.angle+piece.spin*(t*9.+hop)
 		var pitch := sin(t*12.+angle)*smoothstep(0.,.19,stop-t)+.22*roll
 		var x: Vector3 = Vector3(cos(angle),pitch,sin(angle)).normalized()*piece.len*.5

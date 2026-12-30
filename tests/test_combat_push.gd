@@ -94,6 +94,53 @@ func test_fire_behind_wounds_and_opens() -> void:
 	assert_eq(CombatOpen.state(c, "g"), CombatPush.REASON)
 
 
+func test_wall_stops_a_diagonal_push_before_the_fire() -> void:
+	_fight({"cell": [10, 17]})
+	var corner := Vector2i(11, 17)
+	var graph := CombatGrid.graph(c)
+	var solid := graph.is_point_solid(corner)
+	graph.set_point_solid(corner, true)
+	c.embers = [[11, 16, 9]]
+	var plan := _push()
+	graph.set_point_solid(corner, solid)
+	assert_eq(plan.kind, CombatPush.WALL)
+	assert_false(plan.burns)
+	assert_eq(Combat.pos(c, "g"), Vector2i(10, 17))
+	assert_eq(c.units.g.wounds, 0)
+
+
+func test_bystander_still_occupies_the_cell_with_embers() -> void:
+	_fight()
+	WorldState.npcs.horst.x = BEHIND.x
+	WorldState.npcs.horst.y = BEHIND.y
+	WorldState.npcs.horst.out = ""
+	WorldState.npcs.horst.states.awake = 0
+	c.embers = [[BEHIND.x, BEHIND.y, 9]]
+	assert_has(Combat.occupied(c, Combat.NOAH), BEHIND)
+	var plan := _push()
+	assert_eq(plan.kind, CombatPush.WALL)
+	assert_false(plan.burns)
+	assert_eq(Combat.pos(c, "g"), FOE)
+	assert_eq(c.units.g.wounds, 0)
+
+
+func test_lethal_push_remembers_only_the_death_seen_beyond_the_smoke() -> void:
+	for named: bool in [false, true]:
+		for hidden: bool in [false, true]:
+			TestKit.reset()
+			_fight({"wounds_max": 1})
+			if named:
+				Head.faces["horst"] = {}
+				c.units.g.npc = "horst"
+			c.embers = [[BEHIND.x, BEHIND.y, 9]]
+			if hidden:
+				c.smoke = [[BEHIND.x, BEHIND.y, 9]]
+			CombatPush.noah_push("g")
+			assert_eq(c.units.g.out, "dead")
+			assert_eq(InkRecord.in_this_life("", "killed"), not named and not hidden)
+			assert_eq(InkRecord.in_this_life("horst", "killed"), named and not hidden)
+
+
 func test_oil_behind_makes_him_fall() -> void:
 	_fight()
 	c["oil"] = [[BEHIND.x, BEHIND.y]]

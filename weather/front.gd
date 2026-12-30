@@ -163,3 +163,4 @@ func update(t: float, night: float, outdoors: float) -> void:
 			rain.set_shader_parameter("lantern",lamps.points[0])
 		rain.set_shader_parameter("hearth", layer.get_shader_parameter("hearth_a"))
 	last_flow = flow * Vector4(outdoors,outdoors,1.,1.)
+	if basins!=null: basins.wind=last_flow

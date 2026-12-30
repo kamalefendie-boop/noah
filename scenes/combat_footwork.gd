@@ -19,6 +19,11 @@ class Leg:
 	var guard_toe: Quaternion
 	var pole: Vector3
 	var guard_pole: Vector3
+	var knee_pole: Vector3
+	var thigh_axis: Vector3
+	var shin_axis: Vector3
+	var thigh_pose: Quaternion
+	var shin_pose: Quaternion
 	var upper: float
 	var lower: float
 
@@ -37,6 +42,11 @@ class Leg:
 		var a: Vector3 = sk.get_bone_global_pose(thigh).origin
 		var b: Vector3 = sk.get_bone_global_pose(shin).origin
 		var c: Vector3 = sk.get_bone_global_pose(foot).origin
+		knee_pole = frame.basis * (b-a).slide(a.direction_to(c)).normalized()
+		thigh_axis = a.direction_to(b)
+		shin_axis = b.direction_to(c)
+		thigh_pose = sk.get_bone_global_pose(thigh).basis.orthonormalized().get_rotation_quaternion()
+		shin_pose = sk.get_bone_global_pose(shin).basis.orthonormalized().get_rotation_quaternion()
 		upper = a.distance_to(b)
 		lower = b.distance_to(c)
 		var forward: Vector3 = sk.get_bone_global_pose(toe).origin - c
@@ -54,18 +64,32 @@ class Leg:
 			target = target.interpolate_with(sk.get_bone_global_pose(foot), release)
 		sk.set_bone_pose_rotation(toe, toe_rotation.slerp(sk.get_bone_pose_rotation(toe), release))
 
-	func solve(sk: Skeleton3D) -> void:
+	## Сохраняем скручивание бедра и голени из опорной позы. Поворот
+	## вокруг оси кости из другого выпада разворачивал наколенник.
+	func _align(sk: Skeleton3D, joint: int, axis: Vector3, guard: Quaternion, direction: Vector3) -> void:
+		var parent := sk.get_bone_global_pose(sk.get_bone_parent(joint)).basis.orthonormalized()
+		var desired := Quaternion(axis, direction) * guard
+		sk.set_bone_pose_rotation(joint, (parent.get_rotation_quaternion().inverse() * desired).normalized())
+
+	func solve(sk: Skeleton3D, planted: bool = false) -> void:
 		var a: Vector3 = sk.get_bone_global_pose(thigh).origin
 		var axis: Vector3 = a.direction_to(target.origin)
 		var d: float = maxf(0.001, a.distance_to(target.origin))
 		var along: float = (upper * upper + d * d - lower * lower) / (2.0 * d)
 		var bend: float = sqrt(maxf(0.0, upper * upper - along * along))
-		var knee: Vector3 = a + axis * along + (sk.global_basis.inverse() * pole).slide(axis).normalized() * bend
+		var guide := knee_pole if planted and not knee_pole.is_zero_approx() else pole
+		var knee: Vector3 = a + axis * along + (sk.global_basis.inverse() * guide).slide(axis).normalized() * bend
 		var old: Vector3 = sk.get_bone_global_pose(shin).origin
-		Pose.turn(sk, thigh, Quaternion(a.direction_to(old), a.direction_to(knee)))
+		if planted:
+			_align(sk, thigh, thigh_axis, thigh_pose, a.direction_to(knee))
+		else:
+			Pose.turn(sk, thigh, Quaternion(a.direction_to(old), a.direction_to(knee)))
 		var b: Vector3 = sk.get_bone_global_pose(shin).origin
 		var c: Vector3 = sk.get_bone_global_pose(foot).origin
-		Pose.turn(sk, shin, Quaternion(b.direction_to(c), b.direction_to(target.origin)))
+		if planted:
+			_align(sk, shin, shin_axis, shin_pose, b.direction_to(target.origin))
+		else:
+			Pose.turn(sk, shin, Quaternion(b.direction_to(c), b.direction_to(target.origin)))
 		var local: Basis = sk.get_bone_global_pose(shin).basis.inverse() * target.basis
 		sk.set_bone_pose_rotation(foot, local.get_rotation_quaternion())
 
@@ -87,12 +111,10 @@ var start_height := 0.
 var last_height := 0.
 ## Удар, в котором ноги идут по записи (#540).
 var recorded := false
-var ordered := false
-var lead_in := 0
-var last_out := 0
-## Секунды на перестановку одной стопы и высота шага.
-const SHIFT := .16
-const SHIFT_LIFT := .05
+var front := -1
+## Полный перенос стопы занимает около четверти секунды при обычной скорости.
+const STRIDE_TIME := .24
+const SHIFT_LIFT := .047
 
 
 ## Мягкие края записанного удара. Входим из текущей фазы стойки, а
@@ -218,7 +240,7 @@ func plant(sk: Skeleton3D, mixer: AnimationPlayer, key: String, origin: Vector3)
 	phase = 0.0
 	first = 0
 	recorded = key.begins_with("fight/") and key.get_file().trim_prefix("alt_").trim_prefix("close_") in STRIKES
-	ordered = false
+	front = -1
 	active = true
 
 
@@ -238,42 +260,6 @@ func _draw_step(sk: Skeleton3D, key: String) -> void:
 	displayed.clear()
 	for leg: Leg in legs:
 		displayed.append(sk.global_transform * sk.get_bone_global_pose(leg.foot))
-
-
-## Насколько нога уже отдана записи: 0 — стоит, как в стойке, 1 — целиком по записи.
-func _given(i: int, key: String) -> float:
-	if key != action:
-		return 0.
-	var rate := maxf(.01, _rate)
-	var t := player.current_animation_position / rate
-	var left := player.current_animation_length / rate - t
-	var enter := SHIFT * (0. if i == lead_in else 1.)
-	var leave := SHIFT * (0. if i == last_out else 1.)
-	return smoothstep(enter, enter + SHIFT, t) * smoothstep(leave, leave + SHIFT, left)
-
-
-## Стопы переставляем по одной. Пока одна в воздухе, вторая должна стоять и в записи,
-## поэтому первой ставим ту, на которую запись опирается дальше, а убираем её последней.
-func _order_steps(sk: Skeleton3D, clip: Animation, path: PackedVector3Array) -> void:
-	var span := SHIFT * maxf(.01, _rate)
-	lead_in = _bearing(sk, clip, path, span, span * 2.)
-	last_out = _bearing(sk, clip, path, clip.length - span * 2., clip.length - span)
-
-
-## Какая стопа за этот отрезок записи проходит меньше.
-func _bearing(sk: Skeleton3D, clip: Animation, path: PackedVector3Array, from: float, to: float) -> int:
-	var way: Array[float] = [0., 0.]
-	var last: Array[Vector3] = []
-	for k: int in 9:
-		var t := clampf(lerpf(from, to, k / 8.), 0., clip.length)
-		var now: Array[Vector3] = []
-		for leg: Leg in legs:
-			now.append(NoahFigure.bone_pose_at(clip, sk, leg.foot, t).origin + travel_at(path, t))
-		if k > 0:
-			for i: int in 2:
-				way[i] += now[i].distance_to(last[i])
-		last = now
-	return 0 if way[0] <= way[1] else 1
 
 
 static func travel_at(path: PackedVector3Array, t: float) -> Vector3:
@@ -315,46 +301,83 @@ static func root_path(clip: Animation, sk: Skeleton3D, feet: Array[int], center:
 	return path
 
 
+## Подгоняем длину шага записи к текущей стойке. Если в клипе впереди
+## другая нога, берём размах, но не меняем местами уже стоящие стопы.
+func _strike_landing(sk: Skeleton3D, clip: Animation, at: float, stands: Array[Transform3D]) -> void:
+	front = 0 if stands[0].origin.z >= stands[1].origin.z else 1
+	var span := stands[front].origin - stands[1-front].origin
+	var a := NoahFigure.bone_pose_at(clip, sk, legs[0].foot, at).origin
+	var b := NoahFigure.bone_pose_at(clip, sk, legs[1].foot, at).origin
+	var step := Vector3.ZERO
+	var reach := .18 if action.get_file().trim_prefix("alt_") == "polearm_thrust" else .115
+	var length := absf(a.z-b.z) - span.z
+	step.z = reach * tanh(maxf(0.,length) / reach)
+	step.x = signf(span.x) * .045 * tanh((absf(a.x-b.x) - absf(span.x)) / .20)
+	# В коротком ударе из своей стойки обе подошвы остаются на земле.
+	if step.length() >= .025:
+		legs[front].landing.origin += sk.global_basis * step
+
+
+## После замаха в длинных записях боец иногда делает ещё один шаг.
+## При закреплённой ноге останавливаем таз до полного разгибания колена.
+func _balance(sk: Skeleton3D, weight: float) -> void:
+	var back := legs[1-front]
+	var delta := sk.get_bone_global_pose(back.thigh).origin - back.target.origin
+	var reach := back.upper + back.lower - .012
+	var radius := sqrt(maxf(.01, reach * reach - pow(maxf(0., delta.y - .018), 2.)))
+	var across := delta.slide(Vector3.UP)
+	var edge := radius - .065
+	if across.length() > edge:
+		var limit := edge + .065 * tanh((across.length() - edge) / .065)
+		var root := sk.get_bone_global_pose(hips)
+		root.origin -= across.normalized() * (across.length() - limit) * weight
+		sk.set_bone_global_pose(hips, root)
+
+
 func _recorded_step(sk: Skeleton3D, key: String) -> void:
 	var into := sk.global_transform.affine_inverse()
 	var clip := player.get_animation(action)
 	var t := player.current_animation_position if key == action else clip.length
 	var stands: Array[Transform3D] = [into * legs[0].base, into * legs[1].base]
-	var impact: float = clip.get_marker_time(&"contact") if clip.has_marker(&"contact") else clip.length * .4
-	var path := root_path(clip, sk, [legs[0].foot, legs[1].foot], (stands[0].origin + stands[1].origin) * .5, impact)
-	if not ordered:
-		_order_steps(sk, clip, path)
-		ordered = true
-	var weights: Array[float] = [_given(0, key), _given(1, key)]
-	var body := (weights[0] + weights[1]) * .5
-	var root := sk.get_bone_global_pose(hips)
-	var travel := travel_at(path, t)
+	var impact := clip.get_marker_time(&"contact") if clip.has_marker(&"contact") else clip.length * .4
+	if front < 0:
+		_strike_landing(sk, clip, impact, stands)
+	var center := (stands[0].origin + stands[1].origin) * .5
+	var path := root_path(clip, sk, [legs[0].foot, legs[1].foot], center, impact)
+	var scale_time := maxf(.01, _rate)
+	var lead := minf(STRIDE_TIME * scale_time, impact * .78)
+	var tail := minf(STRIDE_TIME * scale_time, (clip.length - impact) * .78)
+	var land := impact - minf(.075 * scale_time, .14 * impact)
+	var step := smoothstep(land - lead, land, t) * smoothstep(0., tail, clip.length-t)
+	var body := smoothstep(0., lead, t) * smoothstep(0., tail, clip.length-t)
+	# Путь записи нужен для переноса веса. Обрезаем только выход таза
+	# за опору и сглаживаем смену ведущей ноги в исходном клипе.
+	var window := minf(.065 * scale_time, clip.length * .08)
+	var travel := travel_at(path, t) * .5 + .25 * (travel_at(path, t-window) + travel_at(path, t+window))
 	var taken := NoahFigure.bone_pose_at(clip, sk, hips, t).origin + travel
-	root.origin.x = lerpf(root.origin.x, taken.x, body)
-	root.origin.z = lerpf(root.origin.z, taken.z, body)
-	if rest_height > .0:
-		root.origin.y = lerpf(rest_height, root.origin.y, body)
+	var root := sk.get_bone_global_pose(hips)
+	var bias := taken - _from
+	var stride := .26 if bias.z > 0. else .095
+	root.origin.x = lerpf(root.origin.x, _from.x + .125 * tanh(bias.x / .125), body)
+	root.origin.z = lerpf(root.origin.z, _from.z + stride * tanh(bias.z / stride), body)
+	if rest_height > 0.:
+		root.origin.y = rest_height + .115 * tanh((root.origin.y - rest_height) / .115) * body
 	sk.set_bone_global_pose(hips, root)
 	for i: int in 2:
 		var leg := legs[i]
-		var w := weights[i]
-		var thigh := sk.get_bone_global_pose(leg.thigh).origin
-		var knee := sk.get_bone_global_pose(leg.shin).origin
-		var bent := (knee - thigh).slide(thigh.direction_to(sk.get_bone_global_pose(leg.foot).origin))
-		var foot := NoahFigure.bone_pose_at(clip, sk, leg.foot, t)
-		foot.origin += travel
-		leg.target = stands[i].interpolate_with(foot, w)
-		leg.target.origin.y += sin(PI * w) * minf(SHIFT_LIFT, stands[i].origin.distance_to(foot.origin) * .3)
-		if bent.length_squared() > .0001:
-			leg.pole = leg.guard_pole.slerp((sk.global_basis * bent).normalized(), w)
-		sk.set_bone_pose_rotation(leg.toe, leg.toe_rotation.slerp(sk.get_bone_pose_rotation(leg.toe), w))
-	support(sk, hips, legs)
-	for leg: Leg in legs:
+		var weight := step if i == front else 0.
+		var target := leg.base.interpolate_with(leg.landing, weight)
+		target.origin.y += sin(PI*weight) * minf(SHIFT_LIFT, leg.base.origin.distance_to(leg.landing.origin)*.39)
+		leg.target = into * target
 		leg.pole = leg.guard_pole
+		sk.set_bone_pose_rotation(leg.toe, leg.toe_rotation)
+	_balance(sk, body)
+	support(sk, hips, legs, true)
 	last_height = sk.get_bone_global_pose(hips).origin.y
 	displayed.clear()
 	for leg: Leg in legs:
 		displayed.append(sk.global_transform * sk.get_bone_global_pose(leg.foot))
+
 
 
 func begin_pivot(sk: Skeleton3D, angle: float) -> void:
@@ -445,20 +468,25 @@ func _process_modification() -> void:
 				leg.target = (sk.global_transform.affine_inverse() * leg.arrival).interpolate_with(leg.target, settle)
 			else:
 				leg.target.origin.y += .065 * sin(PI * weight)
-	support(sk, hips, legs)
+	# Удар без оружия хранится в arms. Стопы там уже стоят, а бёдра
+	# иначе продолжают вращаться вокруг своей оси вместе с записью.
+	var punch := action.begins_with("arms/") and action.ends_with("melee_punch")
+	support(sk, hips, legs, recorded or punch)
 	last_height = sk.get_bone_global_pose(hips).origin.y
 	displayed.clear()
 	for leg: Leg in legs:
 		displayed.append(sk.global_transform * sk.get_bone_global_pose(leg.foot))
 
 
-static func support(sk: Skeleton3D, pelvis: int, pair: Array[Leg]) -> void:
+static func support(sk: Skeleton3D, pelvis: int, pair: Array[Leg], planted: bool = false) -> void:
 	# При широком шаге чуть опускаем таз до пересечения сфер досягаемости.
 	# Длины костей и масштаб скелета остаются авторскими.
 	var drop: float = 0.0
 	for leg: Leg in pair:
 		var delta: Vector3 = sk.get_bone_global_pose(leg.thigh).origin - leg.target.origin
-		var reach: float = leg.upper + leg.lower - 0.001
+		# Небольшой запас сгиба не даёт колену резко запираться
+		# при переносе веса с опорной ноги на переднюю.
+		var reach: float = (leg.upper + leg.lower) * .979 if planted else leg.upper + leg.lower - .001
 		var height: float = sqrt(maxf(0.0, reach * reach - delta.x * delta.x - delta.z * delta.z))
 		drop = maxf(drop, delta.y - height)
 	if drop > 0.0:
@@ -466,4 +494,4 @@ static func support(sk: Skeleton3D, pelvis: int, pair: Array[Leg]) -> void:
 		pose.origin.y -= minf(drop, 0.17)
 		sk.set_bone_global_pose(pelvis, pose)
 	for leg: Leg in pair:
-		leg.solve(sk)
+		leg.solve(sk, planted)

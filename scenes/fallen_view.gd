@@ -114,7 +114,7 @@ static func align_body(body: MeshInstance3D, fighter: PersonFigure) -> void:
 			(body.mesh as CapsuleMesh).height = 0.9
 		return
 	var angle: float = fighter.fall.yaw if fighter != null else 0.0
-	var forward: bool = fighter != null and fighter.fall.clip_name == PersonFigure.FallPose.FORWARD
+	var forward: bool = fighter != null and fighter.fall.falls_forward()
 	body.rotation = Vector3(PI / 2.0, angle, 0.0)
 	var center: Vector3 = Vector3(-0.2, 0.20, 0.49) if forward else Vector3(0, 0.20, -0.75)
 	body.position = center.rotated(Vector3.UP, angle)

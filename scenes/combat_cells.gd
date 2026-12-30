@@ -172,12 +172,13 @@ func _draw_edge() -> void:
 	_edge.mesh = _flat(verts)
 
 
-func _point_field(hover_cell: Vector2i) -> void:
+func _point_field(hover_cell: Vector2i, turn_changed: bool) -> void:
 	var here: Dictionary = {}
 	for fa: Dictionary in field:
 		if CombatGrid.world(hover_cell) == fa["cell"] and Combat.target_at(hover_cell) == "":
 			here = fa
-	if here == field_hover:
+	# Ной мог обойти предмет, пока курсор оставался на нём.
+	if not turn_changed and here == field_hover:
 		return
 	field_hover = here
 	field_stand = Forecast.field_stand(here, routes) if not here.is_empty() else Vector2i(-1, -1)
@@ -196,7 +197,8 @@ func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> Stri
 	overview = overview and on
 	focus = hover_cell if show_tiles else Vector2i(-1, -1)
 	var path_key: String = key + str([focus, overview]) if show_tiles or overview else ""
-	if _turn_key != key:
+	var turn_changed := _turn_key != key
+	if turn_changed:
 		_turn_key = key
 		routes = Forecast.routes() if on else {}
 		_threats.clear()
@@ -208,7 +210,7 @@ func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> Stri
 		field = Combat.field_actions() if on else ([] as Array[Dictionary])
 		_draw_edge()
 		_draw_leave(on)
-	_point_field(hover_cell)
+	_point_field(hover_cell, turn_changed)
 	if _path_key == path_key and (on or _tiles.is_empty()):
 		return _sector_uid
 	_path_key = path_key

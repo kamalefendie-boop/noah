@@ -423,6 +423,7 @@ static func _act(c: Dictionary, uid: String, hurt: bool) -> void:
 	var u: Dictionary = c["units"][uid]
 	if int(u["down"]) > 0:
 		u["down"] = int(u["down"]) - 1
+		Combat.stood(c,uid)
 		return
 	if hurt and (CombatHolds.holder_in(c) == uid or str(u["carry"]) != "") and not breaks(c, uid):
 		return  # держит, но сделать ничего не может

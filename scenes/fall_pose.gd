@@ -6,9 +6,11 @@ var space: Space
 const STOCK: AnimationLibrary = preload("res://assets/anim/reserve/mixamo.res")
 const HEAVY: StringName = &"falls/heavy"
 const ARROW: StringName = &"falls/arrow"
+const BUCKLE: StringName = &"falls/buckle"
+const PITCH: StringName = &"falls/pitch"
 const FORWARD: StringName = NoahFigure.ANIM_DEATH_FORWARD
 const BACK: StringName = NoahFigure.ANIM_DEATH_BACK
-const SECONDS: Dictionary = {BACK: 0.77, FORWARD: 0.88, HEAVY: 1.07, ARROW: 1.12}
+const SECONDS: Dictionary = {BACK: 0.77, FORWARD: 0.88, HEAVY: 1.07, ARROW: 1.12, BUCKLE: .98, PITCH: 1.04}
 static var _library: AnimationLibrary
 const ROLL: Dictionary = {"Spine": 15.0, "Chest": 17.0, "UpperChest": 14.0, "Neck": 27.0, "Head": 38.0}
 var player: AnimationPlayer
@@ -18,12 +20,25 @@ var _right: Vector3
 
 
 static func clip_for(record: Dictionary) -> StringName:
-	if int(record.get("impact_side", 0)) in [3, 4, 5]:
+	var sector := int(record.get("impact_side", 0))
+	var impact := str(record.get("impact", ""))
+	# Используем только сохранённые признаки. После извлечения ножа
+	# и загрузки у тела должна остаться та же поза.
+	if sector in [3, 4, 5]:
+		if record.has("kind") and (sector != 4 or impact in ["heavy", "arrow"]):
+			return PITCH
 		return FORWARD
-	match record.get("impact", ""):
+	match impact:
 		"heavy": return HEAVY
 		"arrow": return ARROW
-		_: return BACK
+		"knife", "light":
+			if record.get("kind", "") == "goblin" and sector in [7, 0, 1]:
+				return BUCKLE
+	return BACK
+
+
+func falls_forward() -> bool:
+	return clip_name == FORWARD or clip_name == PITCH
 
 
 func configure(record: Dictionary) -> void:
@@ -31,16 +46,18 @@ func configure(record: Dictionary) -> void:
 	_right = Vector3.ZERO
 	# Нумерация клеток идёт по часовой стрелке, положительный поворот Y — против.
 	var sector: int = int(record.get("impact_side", 0))
-	var axis: int = 4 if clip_name == FORWARD else 0
+	var axis: int = 4 if falls_forward() else 0
 	yaw = -deg_to_rad(32.0) * wrapi(sector - axis, -4, 4)
-	if clip_name in [HEAVY, ARROW] and not player.has_animation_library(&"falls"):
+	if clip_name in [HEAVY, ARROW, BUCKLE, PITCH] and not player.has_animation_library(&"falls"):
 		if _library == null:
 			_library = AnimationLibrary.new()
 			_library.add_animation(&"heavy", STOCK.get_animation(&"pro_longbow_pack_standing_death_backward_01"))
 			_library.add_animation(&"arrow", STOCK.get_animation(&"lite_sword_and_shield_pack_sword_and_shield_death"))
+			_library.add_animation(&"buckle", STOCK.get_animation(&"creature_npc_pack_mutant_dying"))
+			_library.add_animation(&"pitch", STOCK.get_animation(&"pro_longbow_pack_standing_death_forward_01"))
 		player.add_animation_library(&"falls", _library)
 	if record.has_all(["x", "y"]):
-		space.plan(clip_name, clip_name == FORWARD, yaw)
+		space.plan(clip_name, falls_forward(), yaw, str(record.get("impact", "")))
 	else:
 		space.reset()
 
@@ -52,6 +69,10 @@ func _process_modification() -> void:
 	var progress: float = player.current_animation_position / player.current_animation_length
 	var sk: Skeleton3D = get_skeleton()
 	var contact: float = 0.72 if clip_name == ARROW else (0.56 if clip_name == HEAVY else 0.40)
+	if clip_name == PITCH:
+		contact = .66
+	elif clip_name == BUCKLE:
+		contact = .49
 	if not is_zero_approx(yaw):
 		var hips: int = sk.find_bone("Hips")
 		var turn: Quaternion = Quaternion(Vector3.UP, yaw * smoothstep(0.03, contact, progress))
@@ -60,7 +81,7 @@ func _process_modification() -> void:
 	var amount: float = smoothstep(contact - 0.12, minf(contact + 0.32, 0.94), progress)
 	if amount <= 0.0:
 		return
-	if clip_name == FORWARD:
+	if falls_forward():
 		_prone(sk, amount)
 		return
 	var cam: Camera3D = get_viewport().get_camera_3d()

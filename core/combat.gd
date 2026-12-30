@@ -395,6 +395,8 @@ func recover_knives(index: int) -> void:
 
 ## Ной может сейчас сделать действие: своё ещё цело или хватит сил на второе (#640).
 func action_ready(c: Dictionary) -> bool:
+	if slipped(c, NOAH):
+		return false
 	return not bool(c["acted"]) or CombatForce.can_second(c)
 
 
@@ -711,8 +713,72 @@ static func _field_rect(raw: Variant, at: String, errors: Array[String]) -> Rect
 	return Rect2i() if (raw as Array).is_empty() else Rect2i(int(raw[0]), int(raw[1]), int(raw[2]), int(raw[3]))
 
 
-## Клетки боя, которых коснётся действие предмета, если Ной сделает его из клетки from. Угли летят
-## от Ноя, дым и лужа — вокруг, верёвка — по своему rect.
+## Первая клетка задаёт направление опрокинутой бочки. Сохраняем её,
+## чтобы после хода Ноя и загрузки горловина оставалась на месте.
+const ARENA_CASK := "arena_cask"
+
+
+func cask_axis(cell: Vector2i, tip: Vector2i, c: Dictionary) -> Vector3:
+	var base := Vector3(cell.x+.5,0.,cell.y+.5) / Grid.per_metre
+	return base.direction_to(CombatGrid.center(tip,c))
+
+
+## Не переливаем через стену. Сама бочка занимает непроходимую клетку.
+func _pour_clear(c: Dictionary, cell: Vector2i, base: Vector3, to: Vector3) -> bool:
+	var steps := ceili(base.distance_to(to)*3./CombatGrid.size(c))
+	for i: int in range(1,steps+1):
+		var at := CombatGrid.pick(base.lerp(to,float(i)/steps),c)
+		if CombatGrid.world(at,c) != cell and not CombatGrid.walkable(at,c):
+			return false
+	return true
+
+
+## Центр потока отстоит от основания примерно на длину бочки и полметра
+## свободного хода струи. Проверяем центры клеток в метрах на каждой сетке.
+func cask_cells(c: Dictionary, cell: Vector2i, tip: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = [tip]
+	var base := Vector3(cell.x+.5,0.,cell.y+.5) / Grid.per_metre
+	var axis := cask_axis(cell,tip,c)
+	var middle := CombatGrid.pick(base+axis*1.78,c)
+	var extent := ceili(1.2/CombatGrid.size(c))
+	for y: int in range(-extent,extent+1):
+		for x: int in range(-extent,extent+1):
+			var at := middle + Vector2i(x,y)
+			if at == tip or not CombatGrid.walkable(at,c):
+				continue
+			var to := CombatGrid.center(at,c)
+			var delta := to-base
+			var relative := Vector2((delta.dot(axis)-1.78)/.96,delta.dot(Vector3.UP.cross(axis))/.77)
+			if relative.length_squared() <= 1. and _pour_clear(c,cell,base,to):
+				out.append(at)
+	return out
+
+
+func _cask_pour(c: Dictionary, cell: Vector2i, from: Vector2i) -> Array[Vector2i]:
+	var base := Vector3(cell.x+.5,0.,cell.y+.5) / Grid.per_metre
+	var push := CombatGrid.center(from,c).direction_to(base)
+	var best := -INF
+	var tip := Vector2i(-1,-1)
+	var near := CombatGrid.pick(base+push*1.18,c)
+	var radius := ceili(1.25/CombatGrid.size(c))
+	for y: int in range(-radius,radius+1):
+		for x: int in range(-radius,radius+1):
+			var at := near + Vector2i(x,y)
+			var to := CombatGrid.center(at,c)
+			var length := base.distance_to(to)
+			if length < .84 or length > 1.62 or not CombatGrid.walkable(at,c):
+				continue
+			var alignment := push.dot(base.direction_to(to))
+			var score := alignment - .18*absf(length-1.2)
+			if alignment > .73 and score > best and _pour_clear(c,cell,base,to):
+				best = score
+				tip = at
+	if best == -INF:
+		return []
+	return cask_cells(c,cell,tip)
+
+
+## Клетки боя, которых коснётся действие предмета из клетки from.
 func field_cells(oid: String, aid: String, from: Vector2i) -> Array[Vector2i]:
 	var c: Dictionary = WorldState.combat
 	var at: Vector2i = CombatGrid.from_world(Actions.object_cells[oid], c)
@@ -720,6 +786,8 @@ func field_cells(oid: String, aid: String, from: Vector2i) -> Array[Vector2i]:
 	for a: Dictionary in field_actions_data.get(oid, []):
 		if a["id"] != aid or a["area"] == "":
 			continue
+		if oid == ARENA_CASK and aid == "tip" and a["area"] == "oil":
+			return _cask_pour(c,Actions.object_cells[oid],from)
 		var rect: Rect2i = a["rect"]
 		if rect.has_area():
 			for y: int in range(rect.position.y, rect.end.y):
@@ -754,8 +822,11 @@ func field_actions() -> Array[Dictionary]:
 		for a: Dictionary in field_actions_data[oid]:
 			var from: Array = a["from"]
 			if from.is_empty() or from.has(str(WorldState.objects.get(oid, ""))):
+				var near := Grid.metres(WorldState.noah_cell(), cell) <= 1
+				if near and oid == ARENA_CASK and a.id == "tip" and a.area == "oil":
+					near = not field_cells(ARENA_CASK,"tip",CombatGrid.noah()).is_empty()
 				out.append({"object": str(oid), "action": str(a["id"]), "label": str(a["label"]), "cell": cell, "area": str(a["area"]),
-						"near": Grid.metres(WorldState.noah_cell(), cell) <= 1})
+						"near": near})
 				break
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var da: int = Rules.dist(WorldState.noah_cell(), a["cell"])
@@ -775,6 +846,10 @@ func noah_use(oid: String, aid: String) -> void:
 					act = a
 	if act.is_empty():
 		return
+	var touched: Array[Vector2i] = field_cells(oid, aid, CombatGrid.noah(c))
+	var directed: bool = oid == ARENA_CASK and aid == "tip" and act["area"] == "oil"
+	if directed and touched.is_empty():
+		return
 	if not CombatNoah.face(c, Rules.dir_towards(WorldState.noah_cell(), Actions.object_cells[oid])):
 		return
 	spend_action(c)
@@ -782,16 +857,21 @@ func noah_use(oid: String, aid: String) -> void:
 	WorldState.hidden = false
 	c["ambush"] = false
 	var cell: Vector2i = Actions.object_cells[oid]
-	var touched: Array[Vector2i] = field_cells(oid, aid, CombatGrid.noah(c))
 	WorldState.objects[oid] = str(act["state"])
 	tell("Ной: %s" % act["label"])
 	if int(act["noise"]) > 0:
 		noise(c, CombatGrid.from_world(cell, c), int(act["noise"]))
 	var what: String = str(Actions.object_labels.get(oid, oid))
+	if directed:
+		c["oil_tip"] = [touched[0].x,touched[0].y]
+		# Отделяем след этой бочки от будущих бросков в том же месте.
+		c["oil_field"] = touched.map(func(p: Vector2i) -> Array: return [p.x,p.y])
+		_spill(c,touched,what,true)
+		return
 	match str(act["area"]):
 		"embers":
 			tell("Угли на земле: %s" % what)
-			CombatFire.burn(c, touched)
+			CombatFire.burn(c, touched, CombatGrid.from_world(cell,c))
 		"down":
 			if (act["rect"] as Rect2i).has_area():
 				for id: String in all(c):
@@ -808,6 +888,28 @@ func embers_at(c: Dictionary, cell: Vector2i) -> bool:
 		if int((k as Array)[0]) == cell.x and int((k as Array)[1]) == cell.y:
 			return true
 	return false
+
+
+func _spill(c: Dictionary, cells: Array[Vector2i], what: String, directed: bool) -> void:
+	var puddle: Array[Vector2i] = []
+	for cell: Vector2i in cells:
+		if CombatGrid.walkable(cell,c) and not oil_at(c,cell):
+			(c["oil"] as Array).append([cell.x,cell.y])
+		if oil_at(c,cell):
+			puddle.append(cell)
+	tell("Лужа под ногами: %s" % what)
+	if CombatFire.catches(c,puddle):
+		tell("Масло вспыхнуло: %s" % what)
+		CombatFire.burn(c,CombatFire.spread(c,puddle))
+		return
+	# Лужа у стоящего меняет опору только при следующем шаге.
+	if directed:
+		return
+	# При обычном броске сбивает сама порция, попавшая в бойца.
+	# Другие пятна на поле от повторного броска не двигаются.
+	for id: String in all(c):
+		if id != NOAH and active(c,id) and puddle.has(pos(c,id)):
+			slip(c,id)
 
 
 ## Что творится вокруг клетки: дым 3×3, лужа 3×3 (поскользнулись), или все рядом падают.
@@ -827,18 +929,7 @@ func area(c: Dictionary, kind: String, at: Vector2i, what: String) -> void:
 			CombatSmoke.watch(c)
 			tell("Дым вокруг: %s" % what)
 		"oil":
-			for cell: Vector2i in CombatGrid.area(at, c):
-				if CombatGrid.walkable(cell, c) and not oil_at(c, cell):
-					(c["oil"] as Array).append([cell.x, cell.y])
-			tell("Лужа под ногами: %s" % what)
-			var puddle: Array[Vector2i] = CombatGrid.area(at, c).filter(func(cell: Vector2i) -> bool: return oil_at(c, cell))
-			if CombatFire.catches(c, puddle):
-				tell("Масло вспыхнуло: %s" % what)
-				CombatFire.burn(c, CombatFire.spread(c, puddle))
-				return
-			for id: String in all(c):
-				if id != NOAH and active(c, id) and oil_at(c, pos(c, id)):
-					slip(c, id)
+			_spill(c,CombatGrid.area(at,c),what,false)
 		"down":
 			for id: String in all(c):
 				if id != NOAH and active(c, id) and Grid.metres(CombatGrid.world(pos(c, id), c), CombatGrid.world(at, c)) <= 1:
@@ -954,6 +1045,8 @@ func begin_turn(c: Dictionary) -> void:
 	CombatSmoke.watch(c)
 	if c.has("embers"):
 		var turn_now: int = int(c["turn"])
+		if c.has("oil_fire") and int(c.oil_fire.until) <= turn_now:
+			c.erase("oil_fire")
 		c["embers"] = (c["embers"] as Array).filter(func(k: Array) -> bool: return int(k[2]) > turn_now)
 		if (c["embers"] as Array).is_empty():
 			c.erase("embers")
@@ -1212,7 +1305,59 @@ func oil_at(c: Dictionary, cell: Vector2i) -> bool:
 	return false
 
 
-## Поскользнулся в масле: боец падает (лежит до своего следующего действия), Ной теряет шаги.
+## Масло именно опрокинутой бочки. У дёгтя, вина и брошенных вещей
+## остаются собственные правила, в том числе в старых сохранениях.
+func slick(c: Dictionary, at: Vector2i) -> bool:
+	if not c.has("oil_tip") or not oil_at(c,at) or not Actions.object_cells.has(ARENA_CASK):
+		return false
+	if c.has("oil_field"):
+		return [at.x,at.y] in c.oil_field
+	var tip: Array = c.oil_tip
+	return at in cask_cells(c,Actions.object_cells[ARENA_CASK],Vector2i(tip[0],tip[1]))
+
+
+## Цена шага в очках движения. Отрицательная цена означает потерю опоры.
+## Один шаг или крадущийся ход — осторожно. При разгоне скользит
+## как ведущая нога на входе, так и толчковая при выходе из масла.
+func footing(c: Dictionary, before: Vector2i, to: Vector2i, heading: int, running: bool) -> int:
+	var on_oil := slick(c,before)
+	if not on_oil and not slick(c,to):
+		return 1
+	var d := to-before
+	var prev: Vector2i = WorldState.DIRS[heading]
+	if running or (on_oil and prev.x*d.x+prev.y*d.y <= 0):
+		return -1
+	return 2
+
+
+func slipped(c: Dictionary, id: String) -> bool:
+	return c.get("oil_slips",{}).has(id) and down(c,id)
+
+
+func stood(c: Dictionary, id: String) -> void:
+	if c.has("oil_slips"):
+		c.oil_slips.erase(id)
+		if c.oil_slips.is_empty():
+			c.erase("oil_slips")
+
+
+func lose_footing(c: Dictionary, id: String, dir: int) -> void:
+	if down(c,id):
+		return
+	if not c.has("oil_slips"):
+		c["oil_slips"] = {}
+	c.oil_slips[id] = dir
+	if id == NOAH:
+		c["noah_down"] = 1
+		c["moves"] = 0
+		tell("Ной поскользнулся и упал")
+	else:
+		c.units[id].down = 1
+		tell("%s поскользнулся и упал" % c.units[id].name)
+		CombatHolds.release(c,id)
+
+
+## Толчок в разлив и прежние причины падения.
 func slip(c: Dictionary, id: String, how: String = "поскользнулся и упал") -> void:
 	if id == NOAH:
 		c["moves"] = 0
@@ -1507,6 +1652,7 @@ func run_queue(c: Dictionary, s: int, fresh_show: bool = true) -> void:
 			# Выдохся и сбит с ног — весь свой ход встаёт (раздел 15, «Усталость»).
 			if down(c, NOAH):
 				c["noah_down"] = int(c["noah_down"]) - 1
+				stood(c,NOAH)
 				c["qi"] = int(c["qi"]) + 1
 				tell("Ной поднимается")
 				continue
@@ -1699,6 +1845,8 @@ func blow_preview(uid: String) -> Dictionary:
 ## если кто-то из видимых врагов достанет.
 func noah_turn_spent() -> bool:
 	var c: Dictionary = WorldState.combat
+	if is_noah_turn() and slipped(c,NOAH):
+		return true
 	return is_noah_turn() and CombatNoah.noah_cells_left() == 0 and bool(c["acted"]) \
 			and not CombatHolds.can_free() and not CombatNoah.second_worth(c) \
 			and (CombatForce.dashes(c) == 0 or not CombatNoah.in_danger(c))
@@ -1769,9 +1917,15 @@ func can_step(c: Dictionary, uid: String, cell: Vector2i) -> bool:
 
 func walk(c: Dictionary, uid: String, path: Array[Vector2i], limit: int) -> void:
 	var u: Dictionary = c["units"][uid]
+	if slipped(c,uid):
+		return
 	var n: int = 0
+	var running := mini(path.size(),limit) > 1 or CombatChase.run_bonus(c,uid) > 0
 	for cell: Vector2i in path:
 		if n >= limit or not active(c, uid) or not can_step(c, uid, cell):
+			break
+		var price := footing(c,pos(c,uid),cell,int(u.dir),running)
+		if n+price > limit:
 			break
 		# Уходит из-под удара — бьют по возможности (если бьющий не занят).
 		CombatStrikes.provoke(c, uid)
@@ -1788,14 +1942,17 @@ func walk(c: Dictionary, uid: String, path: Array[Vector2i], limit: int) -> void
 			var rustle := Senses.step_noise("walk", step_at)
 			if Perception.heard_from(WorldState.noah_cell(), step_at, rustle):
 				Perception.footstep.emit(step_at, rustle - Senses.ambient_at(step_at))
-		n += 1
+		n += maxi(price,1)
 		if CombatChase.run_bonus(c, uid) > 0:
 			CombatFatigue.work(c, uid)  # в погоне бегут — и устают; шаг в бою не в счёт (#707)
 		show({"k": "step", "who": uid, "cell": cell, "dir": int(u["dir"])})
 		if has_trait(c, uid, "thief") and ["flee", "steal"].has(str((u["plan"] as Dictionary).get("way", ""))):
 			CombatNoah.pick_knife(c, uid, cell)
 		CombatStrikes.zone_check(c, uid, before)
-		if active(c, uid) and oil_at(c, cell):
+		if active(c,uid) and price < 0:
+			lose_footing(c,uid,int(u.dir))
+			break
+		if active(c, uid) and price == 1 and oil_at(c, cell):
 			slip(c, uid)
 			break
 		CombatNoah.ambush_check(c, uid)

@@ -113,6 +113,7 @@ static func resolve(arg: String, s: int) -> void:
 		Trace.write("blocked", ["cdodge", "cell"])
 		return
 	var back: String = str(c["blow"]["back"])
+	var ground_price := int(c["blow"].get("ground_price", 0))
 	var opened: bool = opens(c, by)
 	var target: String = target_of(c)
 	c.erase("blow")
@@ -128,6 +129,8 @@ static func resolve(arg: String, s: int) -> void:
 		CombatBlows.sweep(c, by, target)
 	else:
 		_evade(c, by, cell, opened)
+	if ground_price != 0 and arg == "no" and Combat.active(c, Combat.NOAH):
+		CombatNoah.finish_step(c, ground_price)
 	Combat.sync(c, by)
 	if back == "noah":
 		Combat.showing = false  # удар вслед: ход Ноя продолжается

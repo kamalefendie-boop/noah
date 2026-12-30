@@ -36,6 +36,8 @@ static func apply(fig: PersonFigure, key: String, _painted: bool=false) -> int:
 			part.set_surface_override_material(i,ink)
 			mats.append(ink)
 	var update: Callable = func() -> void:
+		if not is_instance_valid(sk) or not sk.is_inside_tree():
+			return
 		var at: Vector3 = sk.to_global(sk.get_bone_global_pose(head).origin)
 		for mat: ShaderMaterial in mats:
 			mat.set_shader_parameter("head",at)

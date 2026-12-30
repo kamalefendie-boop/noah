@@ -37,20 +37,21 @@ static func locate(receiver: Node3D, result: String, origin: Vector3, chest: Vec
 	var density := preload("res://watch/formation.gd").density(receiver) if is_instance_valid(receiver) else 0.
 	return {"point":entry, "surface":surface, "stroke":stroke, "dir":dir, "crowd":density}
 
-static func accent(parent: Node3D, victim: Node3D, result: String, at: Vector3, dir: Vector3) -> void:
+static func accent(_parent: Node3D, victim: Node3D, result: String, _at: Vector3, _dir: Vector3) -> void:
 	var kind := "blood" if result in ["wound", "death"] else result
 	if not InkFx.can_show() or kind not in Flash.PAINT:
 		return
 	if not is_instance_valid(victim) or not victim.is_visible_in_tree():
 		return
 	Flash.hit(victim.get_node_or_null("Model") as Node3D, kind)
-	Notch.play(parent, kind, at, dir)
 
 
 static func show(parent: Node3D, hit: Dictionary, key: String, weapon: String = "knife") -> void:
 	if not InkFx.can_show(): return
 	var blood: bool = hit.surface == "blood"
 	var wood: bool = hit.surface == "wood"
+	# Прорезь и разлёт начинаются на одной поверхности. У дерева нет металлического блика.
+	if not wood: Notch.play(parent,"blood" if blood else "armor",hit.point,hit.dir)
 	var dark := not Clock.is_daylight(WorldState.step)
 	if parent is WorldView and parent.wash != null and not parent.held:
 		parent.wash.echo.impact(parent.wash,hit,weapon,key)
