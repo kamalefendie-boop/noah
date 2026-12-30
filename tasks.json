@@ -294,10 +294,14 @@
         "tools/fight_sim_styles.gd",
         "tools/readme.md",
         "docs/world-system.md",
-        "docs/code-notes.md"
+        "docs/code-notes.md",
+        "core/combat_dodge.gd",
+        "scenes/hud.gd",
+        "tests/test_dodge_signs.gd",
+        "tests/test_dodge_signs.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-30T14:30:48+00:00"
+      "updated": "2026-12-30T14:37:55+00:00"
     }
   }
 }
