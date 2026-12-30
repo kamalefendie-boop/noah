@@ -3,10 +3,10 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 uniform float wet;
 uniform float phase;
 varying vec3 rock;
-varying vec3 state;
+varying vec4 state;
 
 void vertex(){
-	state = INSTANCE_CUSTOM.xyz;
+	state = INSTANCE_CUSTOM;
 	rock = VERTEX;
 	// Разлом угля остаётся на своём месте при кувырке.
 	float seed = state.y * 51.;
@@ -21,7 +21,7 @@ void fragment(){
 	float grain = sin(p.z+seed+1.17*sin(p.x+p.y))+.63*sin(p.x*2.64-p.y+seed)+.27*cos(3.*p.z-2.*p.y);
 	float seam = 1.-smoothstep(.05,.48,abs(grain));
 	float skin = smoothstep(.03,.66,grain+.27*cos(p.y-seed));
-	float fire = (state.x+air)*(1.-wet*.54);
+	float fire = (state.x+air)*(1.-wet*state.w*.54);
 	float hot = fire*(.82+.27*rock.y-.58*skin+.53*seam);
 	// Красный просвет, охристый излом, тёмные островки золы.
 	vec3 ash = vec3(.022,.011,.007) * (.72+.45*sin(2.*p.z-p.x+seed));

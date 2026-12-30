@@ -98,6 +98,8 @@ func test_pour_tips_body_and_leaves_hearth_in_place() -> void:
 	item._process(Motion.Kettle.HIT-.25+.01)
 	assert_false(pot.fill.visible)
 	assert_false(pot.find_child("Ember",true,false).visible)
+	assert_false(item.get_child(1).visible)
+	item._process(Motion.Kettle.LAND - Motion.Kettle.HIT)
 	assert_true(item.get_child(1).visible)
 	assert_lt(item.get_child(1).scale.x, 1.)
 	item._process(1.)
@@ -452,3 +454,85 @@ func test_fast_replay_never_leaves_a_live_motion_behind() -> void:
 		if kind == "stew":
 			assert_false(item.get_child(0).fill.visible)
 			assert_true(item.get_child(1).visible)
+
+
+func test_first_spill_waits_for_tilt_and_floor_contact() -> void:
+	for degrees: int in range(0,360,45):
+		var fall := Tip.new(deg_to_rad(degrees))
+		assert_gt(rad_to_deg(fall.pose(Tip.SPILL_START).basis.y.angle_to(Vector3.UP)),40.)
+		assert_lt(Tip.SPILL_START,Tip.IMPACT)
+	var prop := _make("stew","full")
+	prop.setup({"visual":"stew","id":"stew","cell":[3,3],"combat_actions":[{"id":"tip","state":"spilled","area":"smoke"}]})
+	WorldState.objects.stew = "spilled"
+	const K = Motion.Kettle
+	prop._process(K.POUR-.01)
+	var pour := prop._motion
+	assert_false(pour._jet.visible)
+	assert_false(pour._puddle.visible)
+	assert_null(pour._splash)
+	assert_gt(rad_to_deg(pour._kettle.angle(K.POUR)),40.)
+	prop._process(.02)
+	assert_true(pour._jet.visible)
+	prop._process(K.LAND-K.POUR-.02)
+	assert_false(pour._puddle.visible)
+	assert_null(pour._splash)
+	prop._process(.02)
+	assert_true(pour._puddle.visible)
+	assert_eq(pour._splash != null,InkFx.can_show() and not Settings.calm_flashback_on())
+	var first := pour._kettle.packet(K.POUR,K.LAND)
+	assert_almost_eq(first.y,.029,.001)
+	assert_almost_eq(pour._puddle.position.x,first.x,.06)
+	var a := pour._kettle.packet(.57,.64)
+	var b := pour._kettle.packet(.77,.84)
+	assert_gt(a.w,b.w)
+	assert_gt(pour._kettle.lip(.57).x-a.x,pour._kettle.lip(.77).x-b.x)
+	assert_true(pour._kettle.stream(.69)[0].w>0.)
+	assert_almost_eq(pour._kettle.stream(K.END_STREAM)[-1].w,0.,.0001)
+	prop._process(K.REST)
+	assert_null(prop._motion)
+
+
+func test_steam_covers_the_full_smoke_area_and_preserves_old_clouds() -> void:
+	var prop := FieldProp.new()
+	autofree(prop)
+	var at := Vector2i(8,8)
+	var combat := {"subdivision":4}
+	var areas := {}
+	var spots := CombatGrid.area(at,combat)
+	for spot: Vector2i in Array(spots) + [at+Vector2i(10,0)]:
+		var cloud := Node3D.new()
+		add_child_autofree(cloud)
+		areas["smoke/%d/%d/0" % [spot.x,spot.y]] = cloud
+	var old: Node3D = areas["smoke/7/7/0"]
+	prop._earlier[old.get_instance_id()] = true
+	prop._catch_steam(areas,at,combat)
+	assert_eq(prop._steam.size(),spots.size()-1)
+	assert_false(prop._steam.has(old))
+	assert_false(prop._steam.has(areas["smoke/18/8/0"]))
+	assert_eq(prop._steam[areas["smoke/8/8/0"]],Motion.Kettle.LAND)
+	assert_gt(prop._steam[areas["smoke/9/9/0"]],Motion.Kettle.LAND)
+	prop._time_steam(Motion.Kettle.LAND-.01)
+	assert_true(old.visible)
+	var center: Node3D = areas["smoke/8/8/0"]
+	assert_false(center.visible)
+	assert_eq(center.process_mode,Node.PROCESS_MODE_DISABLED)
+	prop._time_steam(Motion.Kettle.LAND)
+	assert_true(center.visible)
+	assert_eq(center.process_mode,Node.PROCESS_MODE_INHERIT)
+	assert_false(areas["smoke/9/9/0"].visible)
+	prop._release_steam()
+	for cloud: Node3D in areas.values():
+		assert_true(cloud.visible)
+		assert_eq(cloud.process_mode,Node.PROCESS_MODE_INHERIT)
+
+
+func test_rain_cools_each_coal_only_after_its_first_landing() -> void:
+	const Ash = preload("res://wash/cinders.gd")
+	var bit := {"delay":.02,"span":.35,"salt":.4,"spin":2.,"spark":false}
+	var later := bit.duplicate()
+	later.delay += .22
+	assert_eq(Ash.ember_data(bit,.30,1.).a,0.)
+	assert_almost_eq(Ash.ember_data(bit,.54,1.).a,.5,.01)
+	assert_eq(Ash.ember_data(later,.54,1.).a,0.)
+	assert_eq(Ash.ember_data(bit,2.46,1.).a,1.)
+	assert_eq(Ash.ember_data(later,2.46,1.).a,1.)

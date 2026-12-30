@@ -104,13 +104,12 @@ func pour(pot: Painted, pool: MeshInstance3D, boiling: bool = false) -> void:
 	_broth = ShaderMaterial.new()
 	_broth.shader = preload("res://scenes/field_pour.gdshader")
 	_broth.set_shader_parameter("boiling",_boiling)
-	_broth.set_shader_parameter("timing",Vector4(Kettle.POUR,Kettle.LAND,Kettle.EMPTY,Kettle.END_STREAM))
 	var tube := CylinderMesh.new()
 	tube.top_radius = 1.0
 	tube.bottom_radius = 1.0
 	tube.height = 1.0
 	tube.radial_segments = 9
-	tube.rings = 10
+	tube.rings = Kettle.RINGS-2
 	tube.cap_top = false
 	tube.cap_bottom = false
 	var mesh := ArrayMesh.new()
@@ -136,20 +135,22 @@ func _pour_frame(when: float) -> void:
 		surface.set_shader_parameter("section",Vector3(cos(angle),sin(angle),level))
 	else:
 		_pot.fill.basis = _kettle.spin
-		var empty: float = smoothstep(Kettle.POUR-.04,Kettle.HIT,elapsed)
+		var empty: float = smoothstep(Kettle.POUR-.08,Kettle.HIT,elapsed)
 		_pot.fill.visible = empty < 1.
 		_pot.fill.scale = Vector3(1. - .9 * empty, 1., 1. - .78 * empty)
 		# Уровень похлёбки остаётся горизонтальным, пока чаша поворачивается под ним.
 		_pot.fill.position = tilt * Vector3(-.32*empty, .628 + .043*empty, 0.) - Vector3.UP * .628
 	var lip: Vector3 = tilt * Vector3(-.35, .685, 0.)
-	var spread: float = smoothstep(Kettle.LAND,Kettle.END_STREAM+.065,elapsed)
-	spread += .095*sin(PI*spread)
+	var progress := clampf((elapsed-Kettle.LAND)/(Kettle.END_STREAM+.065-Kettle.LAND),0.,1.)
+	var spread := progress*(2.-progress)
 	_puddle.visible = spread > 0.
 	_puddle.scale = Vector3(maxf(.001, sqrt(spread)), 1., maxf(.001, spread))
-	_puddle.position = _pot.basis * Vector3(-.76 - .26 * sqrt(spread), .0, 0.)
+	_puddle.position = _pot.basis * Vector3(lerpf(_kettle.packet(Kettle.POUR,Kettle.LAND).x,-1.02,spread),0.,0.)
 	if elapsed > Kettle.HIT-.06:
 		_ember.hide()
 	_jet.visible = elapsed > Kettle.POUR and elapsed < Kettle.END_STREAM
+	if _jet.visible:
+		_broth.set_shader_parameter("stream",_kettle.stream(elapsed))
 	_broth.set_shader_parameter("lip", lip)
 	_broth.set_shader_parameter("seconds", elapsed)
 
@@ -267,15 +268,25 @@ func _splash_frame(water: bool=false) -> void:
 			_splash.multimesh.set_instance_transform(i,Transform3D(slope,loc))
 			_splash.multimesh.set_instance_color(i,Color("73978e").lerp(Color("fff3c9"),r))
 			continue
+		if i>=29:
+			# Три отдельные капли отделяются от обода после основной струи.
+			var start := Kettle.EMPTY-.026+.064*(i-29)
+			var drop := _kettle.packet(start,elapsed)
+			var amount := .026*(1.-smoothstep(.09,.15,elapsed-start)) if elapsed>start else 0.
+			var shape := Basis.IDENTITY.scaled(Vector3(1.,1.65,1.)*amount)
+			var at := Vector3(drop.x-.064*(elapsed-start),drop.y,(i-30)*.045)
+			_splash.multimesh.set_instance_transform(i,Transform3D(shape,at))
+			_splash.multimesh.set_instance_color(i,Color("ded2b8") if _boiling else Color("bd612c"))
+			continue
 		var a := sin(i*4.9)*1.39
 		var v := Vector3(-cos(a),0.,sin(a))
-		var t := elapsed-Kettle.LAND-.18*s
-		var flight := .18+.27*r
+		var t := elapsed-Kettle.LAND-.14*s
+		var flight := .12+.19*r
 		var u := clampf(t/flight,0.,1.)
 		var flat := maxf(.0,t-flight)
-		var p := Vector3(-.72-.15*s,.037,0.)+v*(.22+.59*r+.16*sin(i*3.1))*(u+minf(.11,flat))
+		var p := Vector3(-1.11-.08*s,.037,0.)+v*(.14+.36*r+.09*sin(i*3.1))*(u+minf(.11,flat))
 		p.y+=4.905*flight*flight*u*(1.-u)
-		var radius := (.026+.047*s)*(1.-smoothstep(.0,.16,flat)) if t>0. else .0
+		var radius := (.022+.032*s)*(1.-.48*s)*(1.-smoothstep(.0,.16,flat)) if t>0. else .0
 		var basis := Basis(Vector3.UP,a).scaled_local(Vector3(radius*1.66,radius*lerpf(.51,.13,smoothstep(.0,.04,flat)),radius))
 		_splash.multimesh.set_instance_transform(i,Transform3D(basis,p))
 		var tint := Color("8b8271").lerp(Color("efdcbb"),s) if _boiling else Color("873713").lerp(Color("ffd587"),s)
