@@ -46,6 +46,8 @@ var _id: Array[int] = []
 var _push: Vector3
 var _roll: Vector3
 var _tight: bool
+var _spread := .18
+var _takeover := .44
 var _slide: Vector3
 var _floor: float
 var _key: Array = []
@@ -69,9 +71,9 @@ func _exit_tree() -> void:
 	contact.restore()
 
 
-func start(anim: StringName, limits: Rect2, facing: Basis, direction: Vector3, tight: bool) -> void:
+func start(anim: StringName, limits: Rect2, facing: Basis, direction: Vector3, tight: bool, impact: String = "") -> void:
 	var sk: Skeleton3D = get_skeleton()
-	var key: Array = [anim, limits, facing, direction, tight]
+	var key: Array = [anim, limits, facing, direction, tight, impact]
 	if active and key == _key:
 		return
 	_key = key
@@ -107,7 +109,42 @@ func start(anim: StringName, limits: Rect2, facing: Basis, direction: Vector3, t
 		var open: float = _slide.dot(Vector3(room.x, 0, room.y))
 		if open < -0.01 or (absf(open) <= 0.01 and _slide.dot(_push) > 0):
 			_slide = -_slide
-	var speed: float = 2.45 if anim == &"falls/heavy" else (1.65 if anim == &"falls/arrow" else 1.94)
+	# Угол задаёт направление импульса. Удар с плеча разворачивает
+	# верх тела сильнее ножа, а у стены руки и корпус уходят вдоль неё.
+	var speed := 1.94
+	_spread = .18
+	_takeover = .44
+	match impact:
+		"heavy":
+			speed = 2.45
+			_spread = .56
+		"arrow":
+			speed = 1.65
+			_spread = .24
+		"light":
+			speed = 2.12
+			_spread = .38
+		"knife":
+			# Для прямого попадания сохраняем откалиброванную опору на колено.
+			if anim in [&"falls/buckle", &"falls/pitch"]:
+				speed = 1.71
+				_spread = .12
+	if anim == &"falls/buckle":
+		_takeover = .54
+	elif anim == &"falls/pitch":
+		_takeover = .62
+	var side := direction.dot(axes.x)
+	var along_wall := 0.
+	if tight:
+		_takeover = .44
+		# В узком тупике нет места ни для доворота плеч, ни для
+		# дополнительного скольжения. Работает продольное ограничение _slide.
+		if minf(bounds.size.x, bounds.size.y) < 1.25:
+			side = 0.
+		else:
+			_spread = minf(_spread, .23)
+			var free := Vector2(_roll.x, _roll.z).dot(room)
+			along_wall = .52 * smoothstep(.08, .85, free)
 	for i: int in JOINTS.size():
 		var bone: int = sk.find_bone(JOINTS[i])
 		_id.append(bone)
@@ -116,13 +153,16 @@ func start(anim: StringName, limits: Rect2, facing: Basis, direction: Vector3, t
 		_radius.append(r)
 		_point.append(_contact(pos, r))
 		var lever: float = clampf(pos.y / sk.motion_scale - 0.42, -0.5, 1.0)
-		var velocity: Vector3 = direction * (speed * lever) + lateral * ((0.98 if tight else 0.24) * lever)
+		var velocity: Vector3 = direction * (speed * lever) + lateral * ((.98 + along_wall if tight else .24) * lever)
+		if i in [3, 4, 5, 6, 7, 8]:
+			velocity += direction * (side * (.48 if i < 6 else -.48))
 		if i == 10 or i == 13:
 			velocity += axes.z * 1.4
 		if i == 5 or i == 8:
-			velocity += axes.x * (0.65 if i == 5 else -0.65)
+			var opening := .65 if tight else .47 + _spread
+			velocity += axes.x * (opening if i == 5 else -opening)
 		_old.append(_point[i] - velocity * STEP)
-	_kneel = anim == &"death_forward" or anim == &"falls/arrow"
+	_kneel = anim in [&"death_forward", &"falls/arrow", &"falls/pitch", &"falls/buckle"]
 	_limbs.clear()
 	for i: int in [3, 6, 9, 12]:
 		_limbs.append(Limb.new(sk, _id[i], _id[i + 1], _id[i + 2], i < 9, _kneel))
@@ -178,8 +218,7 @@ func _choose_pose(along: Vector3, left: Vector3) -> void:
 			error += (target - _point[link.y]).slide(Vector3.UP).length_squared()
 			if i in [1, 3]:
 				# При сильном ударе руки чаще разлетаются, при слабом остаются ближе.
-				var spread: float = 0.56 if clip == &"falls/heavy" else 0.18
-				error += absf(offset.x - (spread if i == 1 else -spread)) * 0.55
+				error += absf(offset.x - (_spread if i == 1 else -_spread)) * .55
 		if error < best:
 			best = error
 			rest_pose = name_key
@@ -295,7 +334,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		goal = maxi(goal, frame + maxi(1, roundi(delta / STEP)))
 	while frame < mini(goal, STEPS):
 		_step()
-	var weight: float = smoothstep(0.0, 0.44, t)
+	var weight: float = smoothstep(0.0, _takeover, t)
 	_apply(sk, weight, delta)
 	# Частицы уже замерли, но кости догоняют их с ограниченной скоростью: позу запоминаем в конце записи.
 	if frame == STEPS and (t >= 0.999 or not _was_live):

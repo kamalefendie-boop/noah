@@ -167,6 +167,10 @@ func _process_modification() -> void:
 	if throwing():
 		_throw_pose()
 		return
+	# Между последней выборкой броска и ready() имя current_animation
+	# уже пустое. Оставляем кисть в конце записи и нож в точке попадания.
+	if player != null and not player.is_playing() and THROWS.has(player.assigned_animation):
+		return
 	var sk: Skeleton3D = get_skeleton()
 	if not visible or sk == null or main == null:
 		return

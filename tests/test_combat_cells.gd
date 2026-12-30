@@ -41,6 +41,34 @@ func test_nothing_while_others_play() -> void:
 	assert_eq(cells._sector_root.get_child_count(), 0)
 
 
+func test_stationary_cursor_follows_the_new_side_of_the_brazier() -> void:
+	TestKit.reset(12345, true)
+	assert_eq(ArenaSession.set_up("chief"), [] as Array[String])
+	ArenaSession.begin("chief")
+	var fight := WorldState.combat
+	fight["phase"] = "noah"
+	fight["acted"] = false
+	fight["moves"] = Combat.NOAH_MOVES
+	var brazier: Vector2i = Actions.object_cells["arena_brazier"]
+	var hover := CombatGrid.from_world(brazier, fight)
+	var previous: Array[Vector2i] = []
+	for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT]:
+		var stand := CombatGrid.from_world(brazier + side, fight)
+		CombatGrid.move_noah(fight, stand)
+		var expected := Combat.field_cells("arena_brazier", "kick", stand)
+		assert_false(expected.is_empty())
+		assert_ne(expected, previous, "при смене стороны меняется направление углей")
+		cells.update(hover, false)
+		assert_eq(cells.field_stand, stand)
+		assert_eq(cells.field_cells, expected, "направление должно обновиться без движения мыши")
+		previous = expected
+	cells.update(hover, true)
+	assert_true(cells.field_hover.is_empty())
+	assert_true(cells.field_cells.is_empty())
+	assert_eq(cells.field_stand, Vector2i(-1, -1))
+	ArenaSession.leave()
+
+
 func _tiles() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for layer: Node3D in [cells._turn_root, cells._sector_root]:

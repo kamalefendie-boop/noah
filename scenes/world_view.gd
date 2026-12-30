@@ -1259,14 +1259,19 @@ func _play_on(lane: Motion, delta: float) -> float:
 		# направления. Если цель падает, разворачиваемся одновременно
 		# с падением, пока жертва остаётся в кадре.
 		var uid: String = lane.event.who
+		# В show_from нет Ноя. После бокового ответа ему тоже нужно
+		# переставить стопы до возврата к тактическому направлению тела.
+		var return_dir: int = int(_show_dir.get(uid, -1))
+		if uid == Combat.NOAH and WorldState.combat.get("noah", false) and not facing_locked:
+			return_dir = WorldState.noah_heading
 		if lane.event.k in ["hit", "grab"] and lane.elapsed >= lane.attack_time-.00001 \
-				and _show_dir.has(uid) and is_instance_valid(lane.attacker):
+				and return_dir >= 0 and is_instance_valid(lane.attacker):
 			var turn: Dictionary = _take_turn(lane, uid)
 			var next_turn: bool = not turn.is_empty()
 			if next_turn:
 				lane.numbers.append(int(turn.get("n", -1)))
 			else:
-				turn = {"k":"turn", "who":uid, "dir":_show_dir[uid], "near":lane.event.get("near", false), "slow":lane.event.get("slow", false)}
+				turn = {"k":"turn", "who":uid, "dir":return_dir, "near":lane.event.get("near", false), "slow":lane.event.get("slow", false)}
 			var d: Vector2i = WorldState.DIRS[turn.dir]
 			if next_turn or absf(angle_difference(lane.goal, atan2(d.x,d.y))) > .10:
 				var target: String = lane.event.target
@@ -1375,10 +1380,11 @@ func _ink_hit(lane: Motion) -> void:
 			Patina.strike(lane.hand, victim, lane.hit_weapon, hit, key)
 		Strike.show(self, hit, key, lane.hit_weapon)
 		if seen and lane == motion and _foresight != null and not held:
-			_foresight.impact(lane, hit.point, material == "armor")
+			_foresight.impact(lane, hit.point, hit.surface in ["steel", "rim"])
 		if fx != "armor":
 			b = hit.point + dir.normalized() * .14
 	elif material == "blunt":
+		Strike.Notch.play(self, "blunt", b, dir)
 		InkFx.fly(self, "blunt_hit", b, dir, key)
 		if seen and lane == motion and _foresight != null and not held:
 			_foresight.impact(lane, b, false)
@@ -1404,8 +1410,7 @@ func _dust_at_landing(actor: Node3D, target: String, dir: Vector3, key: String, 
 	var at := Vector3(chest.x,.16,chest.z)
 	InkFx.fly(self, "dust_fall", at, dir, key + ":fall")
 	if spread.length_squared() > .15:
-		var wisp := InkFx.fly(self, "dust_fall", at-spread*.79, dir, key + ":leg")
-		if wisp != null: wisp.dress(.92,Color("c5a77d7e"),1)
+		InkFx.fly(self, "dust_fall", at-spread*.79, dir, key + ":leg", true)
 
 
 ## Удары и стрелы оставляют отдельные раны. У метательного ножа источник

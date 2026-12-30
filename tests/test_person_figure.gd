@@ -4,6 +4,74 @@ extends GutTest
 const GREY_NPCS: String = "res://data/grey/npcs.json"
 
 
+func test_running_knee_extension_is_continuous() -> void:
+	for key: String in ["yon", "goblin_scavenger", "goblin_chief"]:
+		var actor := Node3D.new()
+		add_child(actor)
+		var fig := PersonFigure.new()
+		assert_true(fig.build_model(actor, key, 0, true, key))
+		fig.show_gear(false)
+		fig.settle()
+		var sk := fig.skeleton
+		var last: Array[float] = [-1., -1.]
+		var peak := 0.
+		for frame: int in 300:
+			actor.position.z += (0. if frame < 50 else (1.72 if frame < 187 else 4.65)) / 60.
+			fig.animate(1./60., false)
+			fig._anim.advance(1./60.)
+			if fig._ground.active:
+				fig._ground._process_modification()
+			for i: int in 2:
+				var leg := fig._ground.legs[i]
+				var knee := sk.get_bone_global_pose(leg.shin).origin
+				var angle := (knee - sk.get_bone_global_pose(leg.thigh).origin).angle_to(sk.get_bone_global_pose(leg.foot).origin - knee)
+				if frame >= 187:
+					peak = maxf(peak, absf(last[i] - angle))
+				last[i] = angle
+		assert_lt(rad_to_deg(peak), 35., key)
+		actor.free()
+
+
+func test_armed_idle_keeps_grip_through_draw_and_start_of_fall() -> void:
+	for role: String in ["spearman","knight","sivy"]:
+		var actor := Node3D.new()
+		add_child(actor)
+		var fig := PersonFigure.new()
+		assert_true(fig.build_model(actor,role,0,true,role))
+		var gear := fig.equipment
+		var sk := fig.skeleton
+		var hand := sk.find_bone("LeftHand")
+		var mixer := fig._anim
+		mixer.advance(.15)
+		gear._process_modification()
+		var at := sk.get_bone_global_pose(hand).origin
+		if not fig.draw_weapon():
+			fig.animate(1./60., false, true)
+		mixer.advance(1./60.)
+		gear._process_modification()
+		assert_lt(at.distance_to(sk.get_bone_global_pose(hand).origin), .13, role)
+		if role == "spearman":
+			assert_false(gear.main.visible)
+		WorldView.Motion.ready(mixer, false, gear.weapon)
+		# При одном большом advance() AnimationPlayer отдаёт ещё позу
+		# доставания. Даём закончиться переходу и пересчитываем хват в каждом кадре.
+		for frame: int in 33:
+			mixer.advance(1./60.)
+			gear._process_modification()
+		assert_true(gear.main.visible)
+		var before := sk.get_bone_global_pose(hand).origin
+		if role == "spearman":
+			gear._show_shaft(.3)
+		var duration := fig.begin_fall({"impact":"heavy"})
+		assert_almost_eq(mixer.current_animation_length / mixer.get_playing_speed(), duration, .001)
+		mixer.advance(1./60.)
+		gear._process_modification()
+		assert_lt(before.distance_to(sk.get_bone_global_pose(hand).origin), .07, role)
+		for mesh: GeometryInstance3D in gear._shaft_meshes:
+			assert_almost_eq(mesh.transparency, 0., .001)
+		actor.free()
+
+
 func test_table_models_load_and_people_exist() -> void:
 	var people: Dictionary = PersonFigure.table()
 	assert_gt(people.size(), 0, "таблица data/figures.json не пуста")

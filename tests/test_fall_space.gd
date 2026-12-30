@@ -60,6 +60,30 @@ func test_landing_uses_fall_direction_and_repeats_on_reload() -> void:
 	assert_gte(poses.size(), 3)
 
 
+func test_impact_changes_fall_and_rest_without_randomness_on_load() -> void:
+	var space := _fighter.fall.space
+	var clips := {}
+	var poses := {}
+	for entry: Array in [["knife",0],["knife",2],["knife",3],["knife",4],["arrow",0],["heavy",0]]:
+		var record := {"x":4, "y":4, "kind":"goblin", "impact":entry[0], "impact_side":entry[1]}
+		space.reset()
+		_fighter.freeze_fall(record)
+		space.ragdoll._process_modification_with_delta(1./60.)
+		var clip := _fighter.current_anim()
+		var pose := space.ragdoll.rest_pose
+		assert_false(pose.is_empty())
+		clips[clip] = true
+		poses[pose] = true
+		var points := space.ragdoll._point.duplicate()
+		space.reset()
+		_fighter.freeze_fall(JSON.parse_string(JSON.stringify(record)))
+		space.ragdoll._process_modification_with_delta(1./60.)
+		assert_eq(_fighter.current_anim(), clip)
+		assert_eq(space.ragdoll._point, points)
+	assert_eq(clips.size(), 6)
+	assert_gte(poses.size(), 3)
+
+
 func test_open_ground_preserves_clip_and_wall_beyond_feet_does_not_stop_fall() -> void:
 	var record: Dictionary = {"x":4, "y":4, "impact_side":0, "impact":"heavy"}
 	_fighter.freeze_fall(record)
@@ -289,14 +313,14 @@ func _support_height(sk: Skeleton3D) -> float:
 
 ## Лежащая на пятке стопа может быть поднята носком вверх и наоборот.
 ## Допускаем толщину ладони, обуви и небольшой зазор у поверхности.
-func _check_ground_contact(sk: Skeleton3D) -> void:
+func _check_ground_contact(sk: Skeleton3D, label: String = "") -> void:
 	for side: String in ["Left", "Right"]:
 		var wrist: float = sk.to_global(sk.get_bone_global_pose(sk.find_bone(side + "Hand")).origin).y
 		var palm: float = sk.to_global(sk.get_bone_global_pose(sk.find_bone(side + "MiddleProximal")).origin).y
 		var heel: float = sk.to_global(sk.get_bone_global_pose(sk.find_bone(side + "Foot")).origin).y
 		var toes: float = sk.to_global(sk.get_bone_global_pose(sk.find_bone(side + "Toes")).origin).y
-		assert_lt(minf(wrist - 0.043, palm - 0.023), 0.02, side + " кисть без опоры")
-		assert_lt(minf(heel - 0.065, toes - 0.028), 0.02, side + " стопа без опоры")
+		assert_lt(minf(wrist - 0.043, palm - 0.023), 0.02, label + side + " кисть без опоры")
+		assert_lt(minf(heel - 0.065, toes - 0.028), 0.02, label + side + " стопа без опоры")
 		assert_gte(minf(palm, toes), 0.0, side + " ниже пола")
 
 
@@ -311,14 +335,17 @@ func test_joint_axes_through_impact_collapse_and_rest() -> void:
 		var space: PersonFigure.FallPose.Space = fighter.fall.space
 		var worst: Vector4 = Vector4.ZERO
 		var lowest: float = INF
-		# Удар спереди повторяем и на площадке, и в тупике.
-		for i: int in 5:
+		# Прямой удар, потеря опоры и попадание сзади по диагонали.
+		for i: int in 8:
 			space.reset()
 			for wall: Vector2i in [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT]:
-				Grid.astar.set_point_solid(CELL + wall, i > 0)
+				Grid.astar.set_point_solid(CELL + wall, i in [1,2,3,4] or (i == 7 and wall == Vector2i.UP))
 			root.rotation.y = PI if i == 1 else 0.0
-			var duration: float = fighter.begin_fall({"x":4,"y":4,"impact_side":[0,4,1,7,0][i],
-					"impact":["knife","knife","heavy","arrow","knife"][i]})
+			var record := {"x":4, "y":4, "impact_side":[0,4,1,7,0,0,5,1][i],
+					"impact":["knife","knife","heavy","arrow","knife","knife","knife","heavy"][i]}
+			if i >= 5:
+				record.kind = "goblin" if key.begins_with("goblin") else "human"
+			var duration := fighter.begin_fall(record)
 			var player: AnimationPlayer = fighter._anim
 			for tick: int in (ceili(duration * 60) + 24):
 				sk.reset_bone_poses()
@@ -330,7 +357,7 @@ func test_joint_axes_through_impact_collapse_and_rest() -> void:
 				worst = worst.max(_check_joints(sk))
 				lowest = minf(lowest, _support_height(sk))
 			assert_eq(space.ragdoll.frame, space.ragdoll.STEPS)
-			_check_ground_contact(sk)
+			_check_ground_contact(sk, "%s/%d " % [key, i])
 		assert_gte(lowest, -0.0001, key + " опора")
 		assert_lt(worst.x, 0.0001, key + " боковой сгиб")
 		assert_lt(worst.y, 0.01, key + " обратный и чрезмерный сгиб")

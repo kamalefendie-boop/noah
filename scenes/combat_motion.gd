@@ -190,9 +190,10 @@ static func _install(mixer: AnimationPlayer) -> void:
 			attack = STAB
 			at = library().get_animation(STAB).get_marker_time(&"contact") / library().get_animation(STAB).length
 		"": attack = ""
-	var base := Style.battle(mixer,library(),stance,attack,at,[GUT,FRONT,LEFT,RIGHT,BLOCK])
+	var reactions: Array[String] = [GUT, FRONT, LEFT, RIGHT, BLOCK]
+	var base := Style.battle(mixer, library(), stance, attack, at, reactions)
 	var repertoire := Style.repertoire(mixer, base, attack, at)
-	mixer.add_animation_library(&"fight", _set_back(mixer, Style.balanced(mixer, repertoire, stance)))
+	mixer.add_animation_library(&"fight", _set_back(mixer, Style.balanced(mixer, repertoire, stance, reactions)))
 
 
 ## Та же библиотека, но таз во всех клипах на STAND_OFF дальше от противника.
@@ -223,7 +224,7 @@ static func set_back(source: Animation, sk: Skeleton3D, metres: float) -> Animat
 	return anim
 
 
-static func ready(mixer: AnimationPlayer, archer: bool = false, weapon: String = "") -> void:
+static func ready(mixer: AnimationPlayer, archer: bool = false, weapon: String = "", settled: bool = false) -> void:
 	_install(mixer)
 	var key: String = "fight/" + _guard(archer,weapon)
 	mixer.set_meta(&"guard_key", key)
@@ -237,7 +238,7 @@ static func ready(mixer: AnimationPlayer, archer: bool = false, weapon: String =
 			blend = .42 if archer else .32
 		if weapon == "spear":
 			mixer.set_meta(&"pole_enter", not mixer.assigned_animation.begins_with("fight/"))
-		mixer.play(key, blend, pace)
+		mixer.play(key, 0. if settled else blend, pace)
 
 
 static func acting(mixer: AnimationPlayer) -> bool:
@@ -453,8 +454,16 @@ func _pivot(data: Dictionary) -> void:
 	var fig: Variant = data.figure
 	var sk: Skeleton3D = fig._noah_skeleton if fig is NoahFigure else fig.skeleton
 	var gear: Gear = sk.get_node_or_null("Equipment") as Gear
-	ready(mixer, gear != null and gear.is_bow(), gear.weapon if gear != null else "")
 	feet = _support(sk)
+	# К концу пореза Footwork уже свёл корпус и кисти со стойкой.
+	# Повторное смешивание вернуло бы на экран сырую позу конца удара.
+	var settled: bool = event.k == "turn" and feet.active and feet.recorded and feet.action == mixer.assigned_animation \
+			and feet.action.get_file() in [STABBING, STAB, CUT]
+	ready(mixer, gear != null and gear.is_bow(), gear.weapon if gear != null else "", settled)
+	if settled:
+		# Если запись уже кончилась, до следующего такта на скелете ещё
+		# осталась кисть обратного хвата. Сразу считываем первую позу стойки.
+		mixer.advance(0.)
 	feet.plant(sk, mixer, mixer.current_animation, attacker.global_position)
 	if fig._ground != null and fig._ground.active:
 		fig._ground.hand_over(feet)

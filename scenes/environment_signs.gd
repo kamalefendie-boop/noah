@@ -2,6 +2,10 @@ extends Node
 ## Показывает только наблюдаемые изменения. Цель наведения и её материал остаются у WorldView.
 const Props = preload("res://scenes/levels/camp_utensils.gd")
 const Painted = preload("res://scenes/levels/camp_objects.gd")
+const CaskFall = preload("res://wash/cask_fall.gd")
+const Slip = preload("res://scenes/oil_slip.gd")
+var _hot := false
+var _held_frame := false
 const SPEAR: PackedScene = preload("res://assets/weapons/spear.glb")
 ## Что меняется → событие звука (data/sounds.json).
 const EVENTS: Dictionary[String, String] = {"butt": "pour_water", "cask": "empty_cask", "pots": "pots_fall",
@@ -13,6 +17,8 @@ var _bodies: Dictionary[String, MeshInstance3D] = {}
 var _kinds: Dictionary[String, String] = {}
 var _shown: Dictionary[String, String] = {}
 var _sound: Dictionary[String, AudioStreamWAV] = {}
+var _standing: Dictionary[Node3D, float] = {}
+var _slides: Dictionary[String, Dictionary] = {}
 
 
 static func kind_of(item: Dictionary) -> String:
@@ -75,6 +81,15 @@ func _process(_delta: float) -> void:
 
 
 func _sync(feedback: bool) -> void:
+	var owner_view := get_parent() as WorldView
+	# Во время смерти мир уже откатился, но камера ещё здесь. Не заменяем
+	# опрокинутую бочку полной и не снимаем с неё разлив на старом кадре.
+	if owner_view != null and owner_view.held:
+		_held_frame = true
+		return
+	if _held_frame:
+		feedback = false
+		_held_frame = false
 	for id: String in _bodies:
 		var kind: String = _kinds[id]
 		if not Actions.object_cells.has(id):
@@ -92,10 +107,173 @@ func _sync(feedback: bool) -> void:
 		model.name = "State"
 		model.position.y = -.45
 		body.add_child(model)
-		_build(model, kind, state, body.get_node_or_null("Appearance"))
-		if feedback and _shown.has(id) and kind != "lance" and body.is_visible_in_tree():
+		var live := feedback and _shown.has(id) and body.is_visible_in_tree()
+		var original := body.get_node_or_null("Appearance") as Node3D
+		if kind == "cask":
+			var cask := _painted(model, original, "wine_cask")
+			if id == Combat.ARENA_CASK and state == "full":
+				CaskFall.prepare_oil(cask)
+			cask.show_full(state != "empty")
+			var view := get_parent() as WorldView
+			if state == "empty" and view != null and view.wash != null:
+				var fall := CaskFall.new()
+				model.add_child(fall)
+				fall.setup(cask, view.wash, Actions.object_cells[id], live, id)
+				if live and not fall.coats.is_empty():
+					_brace(view, fall)
+					if not fall.directed:
+						_start_slip(view, fall, Actions.object_cells[id])
+		else:
+			_build(model, kind, state, original)
+		if live and kind != "lance":
 			_respond(model, kind, state)
 		_shown[id] = state
+	_follow_slips(get_parent() as WorldView, feedback)
+	_kick_brazier(get_parent() as WorldView, feedback)
+
+
+func _kick_brazier(view: WorldView, live: bool) -> void:
+	var c := WorldState.combat
+	var lit: bool = WorldState.objects.get("arena_brazier","") == "lit"
+	if _hot and not lit and live and view != null and not view.held and c.has("oil_fire") \
+			and view.figure != null and is_instance_valid(view.figure._noah_skeleton):
+		var at: Vector2i = Actions.object_cells.arena_brazier
+		var dir := (Vector3(at.x+.5,0.,at.y+.5)/Grid.per_metre - view.noah.global_position).slide(Vector3.UP)
+		Slip.new().attach(view.figure._noah_skeleton,view.noah,dir)
+	_hot = lit
+
+
+## Короткая опора свободной рукой на ближний край бочки. Скелет каждый
+## кадр получает исходную стойку. Модификатор не двигает героя на карте.
+class Brace extends SkeletonModifier3D:
+	const Pose = preload("res://scenes/cast_pose.gd")
+	const Motion = preload("res://scenes/levels/camp_motion.gd")
+	const PREP := .34
+	var fall: CaskFall
+	var view: WorldView
+	var start: Vector3
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		if not is_instance_valid(fall) or not is_instance_valid(view) or view.held \
+				or view.is_playing() or view.noah.global_position.distance_to(start) > .12 or fall.age >= .54:
+			active = false
+			queue_free()
+			return
+		var sk := get_skeleton()
+		var t := fall.age
+		var reach := smoothstep(-PREP,.045,t) * (1.-smoothstep(.11,.54,t))
+		var step := smoothstep(-PREP,-.06,t) * (1.-smoothstep(.19,.54,t))
+		var into := sk.global_transform.affine_inverse()
+		var push := start.direction_to(fall.global_position).slide(Vector3.UP).normalized()
+		var f := (into.basis * push).normalized()
+		var left := Vector3.UP.cross(f)
+		var stretch := clampf((start.distance_to(fall.global_position)-.83)/.80,.15,1.)
+		var foot := Pose.point(sk,"LeftFoot")
+		var rear := Pose.point(sk,"RightFoot")
+		var id := sk.find_bone("Hips")
+		var hips := sk.get_bone_global_pose(id)
+		hips.origin += (f*(.39*stretch) - Vector3.UP*(.09+.115*stretch))*reach
+		sk.set_bone_global_pose(id, hips)
+		var yaw := clampf(atan2(f.x,f.z),-.95,.95) - .26
+		Pose.turn(sk,sk.find_bone("Spine"),Quaternion(Vector3.UP,yaw),reach)
+		Pose.turn(sk,sk.find_bone("Spine"),Quaternion(left,.54*stretch),reach)
+		Pose.turn(sk,sk.find_bone("Chest"),Quaternion(left,.38*stretch),reach)
+		Pose.turn(sk,sk.find_bone("Neck"),Quaternion(left,-.48*stretch),reach)
+		var rim := CaskFall.pose(fall.direction,clampf(t,0.,.08)) * (Vector3.UP*.86 - push*.36)
+		var aim := into * (fall.global_position + rim)
+		var contact := smoothstep(-PREP,.0,t) * (1.-smoothstep(.065,.41,t))
+		# Шаг покрывает нехватку длины руки. После отрыва ладони
+		# правое плечо и обе стопы возвращаются к исходной стойке.
+		var shoulder := Pose.point(sk,"LeftUpperArm")
+		var elbow := Pose.point(sk,"LeftLowerArm")
+		var arm := shoulder.distance_to(elbow) + elbow.distance_to(Pose.point(sk,"LeftHand"))
+		var shortfall := clampf(shoulder.distance_to(aim) - arm + .045,0.,.43)
+		hips.origin += f * shortfall * reach
+		sk.set_bone_global_pose(id, hips)
+		foot += f*(.76*stretch*step) + Vector3.UP*(.085*sin(PI*step))
+		var follow := smoothstep(-.20,.045,t) * (1.-smoothstep(.13,.40,t))
+		rear += f*(.39*stretch*follow) + Vector3.UP*(.067*sin(PI*follow))
+		for side: String in ["Left","Right"]:
+			var ankle := sk.find_bone(side+"Foot")
+			var foot_basis := sk.get_bone_global_pose(ankle).basis
+			var front := side == "Left"
+			Motion._limb(sk, side, "Leg", foot if front else rear, f + left*(.28 if front else -.35))
+			var local := sk.get_bone_global_pose(sk.get_bone_parent(ankle)).basis.inverse() * foot_basis
+			sk.set_bone_pose_rotation(ankle,local.get_rotation_quaternion())
+		var hand := Pose.point(sk,"LeftHand")
+		Motion._limb(sk,"Left","Arm",hand.lerp(aim,contact),left*.65 + Vector3.DOWN)
+		Pose.turn(sk,sk.find_bone("LeftHand"),Quaternion(Pose.axes(sk,"Left").z, f),contact)
+
+
+func _brace(view: WorldView, fall: CaskFall) -> void:
+	if view.figure == null or not is_instance_valid(view.figure._noah_skeleton) or view.is_playing() or view.held:
+		return
+	var at := view.noah.global_position
+	if at.distance_to(fall.global_position) > 1.85:
+		return
+	var brace := Brace.new()
+	brace.fall = fall
+	brace.view = view
+	brace.start = at
+	fall.age = -Brace.PREP
+	var sk := view.figure._noah_skeleton
+	sk.add_child(brace)
+	# Сначала наклон вместе с обеими руками, потом обычная привязка
+	# ножа и одежды к позе текущего кадра.
+	if is_instance_valid(view.figure._held_knife) and view.figure._held_knife.get_parent() == sk:
+		sk.move_child(brace, view.figure._held_knife.get_index())
+
+
+## Мир уже вычислил результат. Даём разливу добежать только до тех,
+## кто в предыдущем кадре стоял и виден сейчас. Мишени остаются на месте.
+func _start_slip(view: WorldView, fall: CaskFall, cell: Vector2i) -> void:
+	var fight := WorldState.combat
+	if fight.is_empty() or view.held:
+		return
+	var tiles := fall.tiles if not fall.tiles.is_empty() else CombatGrid.area(CombatGrid.from_world(cell))
+	for uid: String in view._units:
+		var row: Dictionary = view._units[uid]
+		var node: Node3D = row.node
+		if not _standing.has(node) or not Combat.noah_sees(uid) or not Combat.down(fight, uid):
+			continue
+		var at := Combat.pos(fight, uid)
+		if at in tiles and Combat.oil_at(fight, at):
+			_slides[uid] = {"node": node, "start": _standing[node], "fall": fall,
+					"at": at, "delay": fall.arrival(CombatGrid.center(at))}
+
+
+func _follow_slips(view: WorldView, live: bool) -> void:
+	_standing.clear()
+	var fight := WorldState.combat
+	if view == null or view.held or fight.is_empty() or not live:
+		_slides.clear()
+		return
+	for uid: String in view._units:
+		var row: Dictionary = view._units[uid]
+		var node: Node3D = row.node
+		var fig: PersonFigure = row.get("figure")
+		if fig == null or not fight.units.has(uid) or not node.is_visible_in_tree() or row.has("sight_fade"):
+			continue
+		if not Combat.down(fight, uid) and fight.units[uid].out == "":
+			_standing[node] = fig.model.rotation.x
+	for uid: String in _slides.keys():
+		var show := _slides[uid]
+		var row: Dictionary = view._units.get(uid, {})
+		var fig: PersonFigure = row.get("figure")
+		if fig == null or not is_instance_valid(show.node) or row.node != show.node \
+				or not fight.units.has(uid) or not Combat.down(fight, uid) or fight.units[uid].out != "":
+			_slides.erase(uid)
+			continue
+		var fall: CaskFall = show.fall
+		if not is_instance_valid(fall) or fall.coats.is_empty() or not row.node.is_visible_in_tree() \
+				or row.has("sight_fade") or not Combat.noah_sees(uid) or Combat.pos(fight, uid) != show.at:
+			_slides.erase(uid)
+			continue
+		var slide := smoothstep(0., .37, fall.age - float(show.delay))
+		# Абсолютный угол от исходной позы, без накопления между кадрами.
+		fig.model.rotation.x = lerpf(show.start, -WorldView.DOWN_TILT, slide)
+		if slide >= 1.:
+			_slides.erase(uid)
 
 
 func _build(model: Props, kind: String, state: String, original: Node3D) -> void:
@@ -114,8 +292,6 @@ func _build(model: Props, kind: String, state: String, original: Node3D) -> void
 			model._put(model, "flap_closed" if state == "closed" else "flap_open")
 		"butt":
 			_painted(model, original, "water_butt").show_low(state == "empty")
-		"cask":
-			_painted(model, original, "wine_cask").show_full(state != "empty")
 		"lance":
 			if original == null:
 				var spear: Node3D = SPEAR.instantiate()

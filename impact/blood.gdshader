@@ -21,7 +21,7 @@ void vertex(){
 	d=normalize(d+.37*s);
 	if (fan < .7) d = -d;
 	vec2 up=vec2(-d.y,d.x)*(d.x<0.?-1.:1.);
-	float t=frame/7.;
+	float t=min(1.,frame/7.);
 	v.y *= fan;
 	v.x *= mix(1.09,.94,clamp(fan-.45,0.,1.));
 	vec2 local=mat2(d,up)*v;
@@ -33,7 +33,7 @@ void vertex(){
 	NORMAL=vec3(0.,0.,1.);
 }
 void fragment(){
-	vec4 print_color=texture(impression,vec2((clamp(UV.x,.002,.998)+floor(frame))/8.,UV.y));
+	vec4 print_color=texture(impression,vec2((clamp(UV.x,.013,.987)+floor(frame))/8.,UV.y));
 	float k=print_color.r;
 	ALBEDO=mix(mix(deep,red,smoothstep(.04,.51,k)),glint,smoothstep(.56,.975,k));
 	ROUGHNESS=.79;

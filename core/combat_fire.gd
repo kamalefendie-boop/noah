@@ -26,7 +26,21 @@ static func catches(c: Dictionary, cells: Array[Vector2i]) -> bool:
 
 
 ## Клетки горят EMBER_TURNS ходов, кто в них — рана, свои тоже (#609).
-static func burn(c: Dictionary, cells: Array[Vector2i]) -> void:
+static func burn(c: Dictionary, cells: Array[Vector2i], source: Vector2i = Vector2i(-1,-1)) -> void:
+	# После поджога масло исчезает из расчёта. Для показа и загрузки
+	# помним, какие именно угли получились из разлива бочки.
+	if c.has("oil_tip") and not c.has("oil_fire"):
+		var from := cells.front() as Vector2i if source.x < 0 and not cells.is_empty() else source
+		var zone: Array = []
+		var near := Vector2i(-1,-1)
+		for at: Vector2i in cells:
+			if Combat.slick(c,at):
+				zone.append([at.x,at.y])
+				if near.x < 0 or from.distance_squared_to(at) < from.distance_squared_to(near):
+					near = at
+		if not zone.is_empty():
+			c["oil_field"] = []
+			c["oil_fire"] = {"until":int(c.turn)+Combat.EMBER_TURNS,"x":near.x,"y":near.y,"tiles":zone}
 	c["oil"] = (c["oil"] as Array).filter(func(k: Array) -> bool: return not cells.has(Vector2i(int(k[0]), int(k[1]))))
 	var list: Array = c.get("embers", [])
 	for cell: Vector2i in cells:

@@ -8,6 +8,7 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform float size = 1.0;
 uniform bool mirror = false;
 uniform bool wisp = false;
+uniform vec2 wind = vec2(0.);
 uniform bool battle = false;
 uniform vec3 swirl = vec3(1.,0.,0.);
 uniform vec2 gather = vec2(0.);
@@ -32,7 +33,9 @@ void vertex() {
 		vec2 start = gather * cell_size * (1. - appear);
 		center += (VIEW_MATRIX * vec4(start.x, 0., start.y, 0.)).xyz;
 		// Воздух у земли неподвижнее. Ветер сносит верхушки сильнее основания.
-		xy.x += cell_size * lift * ((.19 + breeze) * (.45 + VERTEX.y) + .31 * break_up);
+		vec2 drift=wind*(.16+.26*appear+.21*break_up);
+		center+=(VIEW_MATRIX*vec4(drift.x,0.,drift.y,0.)).xyz*lift;
+		xy.x += cell_size * lift * ((.09 + breeze) * (.45 + VERTEX.y) + .15 * break_up);
 		xy.y += cell_size * lift * (.14 * roll + .26 * (appear - 1.));
 	}
 	xy.y += break_up * size * .13;
@@ -42,19 +45,25 @@ void vertex() {
 
 void fragment() {
 	vec2 p = vec2(mirror ? 1. - UV.x : UV.x, UV.y);
+	float margin=min(min(p.x,1.-p.x),min(p.y,1.-p.y));
+	p=clamp(p,vec2(.014),vec2(.986));
 	float index = floor(frame);
 	vec4 a = texture(atlas, vec2((p.x+index)/frames,p.y));
 	vec4 b = texture(atlas, vec2((p.x+mod(index+1.,frames))/frames,p.y));
 	vec4 paint = mix(a,b,smoothstep(.06,.94,fract(frame)));
 	float cut = paint.r;
 	float split = fract(sin(dot(floor(UV * 98.),vec2(12.9898,78.233))) * 4334.213);
-	float holes = smoothstep(.02,.32,cut + .31 + .28 * split - break_up * 1.35);
-	ALBEDO = tint.rgb * (.18 + cut * .75);
-	float alpha = tint.a * paint.a * opacity * appear * holes * (1. - break_up);
+	// Просветы сначала появляются между клубами, а не по прямоугольной сетке листа.
+	float curl=.5+.5*sin(15.*p.y+sin(8.*p.y+swirl.y)+3.*sin(p.x*9.+swirl.y)+TIME*.54);
+	float holes = 1.-smoothstep(.03,.89,break_up*1.41-.30*cut-.20*curl-.07*split);
+	float whorl=sin(13.*p.y+swirl.y+2.3*sin(8.*p.x+swirl.y+TIME*.81)+TIME*.7);
+	float strata=clamp(.08+.61*cut+.16*whorl+.23*(.61-p.y)+.084*swirl.z,.085,1.);
+	ALBEDO = tint.rgb * (battle ? strata : (.18 + cut * .75));
+	float alpha = tint.a * paint.a * opacity * appear * holes * (1. - smoothstep(.0,.99,break_up));
 	if (wisp) { alpha *= smoothstep(.08,.43,UV.y); }
 	else {
 		// Рваные сухие края и след бумаги в толще туши.
 		alpha *= (.84 + .16 * split);
 	}
-	ALPHA = alpha;
+	ALPHA = alpha*smoothstep(.001,.042,margin);
 }

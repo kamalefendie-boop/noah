@@ -29,7 +29,7 @@ static func routes() -> Dictionary:
 			if cell == me or not CombatGrid.walkable(cell):
 				continue
 			var path: Array[Vector2i] = Combat.unit_path(c, Combat.NOAH, cell, true, occupied)
-			if not path.is_empty() and path.size() <= radius:
+			if not path.is_empty() and CombatNoah.path_cost(c,path) <= int(c.moves):
 				paths[cell] = path
 	return paths
 
@@ -45,7 +45,8 @@ static func dash_path(cell: Vector2i) -> Array[Vector2i]:
 	if Rules.dist(CombatGrid.noah(c), cell) > most:
 		return none
 	var path: Array[Vector2i] = Combat.unit_path(c, Combat.NOAH, cell, true, visible_occupied(c))
-	return path if path.size() > Combat.noah_cells_left() and path.size() <= most else none
+	var cost := CombatNoah.path_cost(c,path)
+	return path if cost > int(c.moves) and cost <= most*CombatNoah.noah_step_cost() else none
 
 
 ## Предмет на поле под клеткой cell, с которым Ной может что-то сделать (#609). Пусто — нет.
@@ -59,7 +60,8 @@ static func field_at(cell: Vector2i) -> Dictionary:
 
 ## Откуда до него дотянуться: своя клетка или ближайшая по шагам. (-1, -1) — в этот ход никак.
 static func field_stand(fa: Dictionary, ways: Dictionary) -> Vector2i:
-	if bool(fa["near"]):
+	var pours: bool = fa.get("object") == Combat.ARENA_CASK and fa.get("action") == "tip" and fa.get("area") == "oil"
+	if bool(fa["near"]) and (not pours or not Combat.field_cells(Combat.ARENA_CASK,"tip",CombatGrid.noah()).is_empty()):
 		return CombatGrid.noah()
 	var best: Vector2i = Vector2i(-1, -1)
 	var least: int = 1 << 20
@@ -67,6 +69,8 @@ static func field_stand(fa: Dictionary, ways: Dictionary) -> Vector2i:
 		var path: Array = ways[cell]
 		if path.size() < least and Grid.metres(CombatGrid.world(cell), fa["cell"]) <= 1 \
 				and not path.any(func(at: Vector2i) -> bool: return Combat.embers_at(WorldState.combat, at)):
+			if pours and Combat.field_cells(Combat.ARENA_CASK,"tip",cell).is_empty():
+				continue
 			least = path.size()
 			best = cell
 	return best
@@ -125,11 +129,20 @@ static func shot_taker(uid: String, cell: Vector2i) -> String:
 	return first if first != "" and Combat.noah_sees(first) else ""
 
 
+## И подсказка, и щелчок учитывают цену опоры. Один шаг по маслу может стоить двух.
+static func dashes_for_path(c: Dictionary, path: Array[Vector2i]) -> int:
+	if path.is_empty():
+		return 0
+	var cost: int = CombatNoah.path_cost(c, path)
+	return maxi(0, CombatForce.dashes_for(c, cost / CombatNoah.noah_step_cost()))
+
+
 static func movement(path: Array[Vector2i]) -> Dictionary:
 	if path.is_empty() or not Combat.is_noah_turn():
 		return {}
 	var c: Dictionary = WorldState.combat
-	var dashes: int = maxi(0, CombatForce.dashes_for(c, path.size()))
+	var dashes: int = dashes_for_path(c, path)
+	var cost := 0
 	var reactors: Array[String] = _known_reactors(c)
 	var risks: Dictionary = {}
 	var before: Vector2i = CombatGrid.noah()
@@ -149,16 +162,18 @@ static func movement(path: Array[Vector2i]) -> Dictionary:
 			else:
 				continue
 			reactors.erase(uid)
+		var price := Combat.footing(c,before,cell,heading,path.size()>1 and not WorldState.sneak)
+		cost += maxi(price,CombatNoah.noah_step_cost())
 		heading = Rules.dir_towards(before, cell)
 		steps.append(cell)
 		before = cell
 		embers = embers or Combat.embers_at(c, cell)
-		if Combat.oil_at(c, cell):
+		if price < 0 or (price == 1 and Combat.oil_at(c, cell)):
 			oil = true
 			break
 	return {"steps": steps, "heading": heading, "risks": risks, "oil": oil, "embers": embers,
-			"cost": steps.size() * CombatNoah.noah_step_cost(),
-			"left": 0 if oil else (int(c["moves"]) + dashes * CombatForce.dash_steps(c)) / CombatNoah.noah_step_cost() - steps.size(),
+			"cost": cost,
+			"left": 0 if oil else (int(c["moves"]) + dashes * CombatForce.dash_steps(c) - cost) / CombatNoah.noah_step_cost(),
 			"dashes": dashes, "force": dashes * CombatForce.N["dash"],
 			"cover": Perception.zone_flag(CombatGrid.world(before), "cover") != "", "hide": Combat.hide_spot(before),
 			"blocked": protected_from(before)}

@@ -57,6 +57,119 @@ func test_every_fight_has_its_things_and_nothing_leaks() -> void:
 	assert_eq(Actions.object_cells.keys(), before, "в игру предметы боёв не попадают")
 
 
+func test_cask_forecast_follows_all_eight_pushes_and_stops_at_walls() -> void:
+	_start("duel")
+	var cell: Vector2i = Actions.object_cells["arena_cask"]
+	var graph := CombatGrid.graph(c)
+	var at := CombatGrid.from_world(cell,c)
+	var solid: Array[Vector2i] = []
+	for y: int in range(-5,6):
+		for x: int in range(-5,6):
+			var p := at + Vector2i(x,y)
+			if graph.is_point_solid(p):
+				solid.append(p)
+			graph.set_point_solid(p,CombatGrid.world(p,c) == cell)
+	var base := Vector3(cell.x+.5,0.,cell.y+.5)
+	for d: Vector2i in WorldState.DIRS:
+		var stand := at-d*2
+		var push := CombatGrid.center(stand,c).direction_to(base)
+		var wet := Combat.field_cells("arena_cask","tip",stand)
+		assert_gt(wet.size(),1,str(d))
+		for tile: Vector2i in wet:
+			assert_true(CombatGrid.walkable(tile,c))
+			assert_gt((CombatGrid.center(tile,c)-base).dot(push),0.,str(d))
+	for y: int in range(-5,6):
+		graph.set_point_solid(at+Vector2i(1,y),true)
+	assert_true(Combat.field_cells("arena_cask","tip",at-Vector2i(2,0)).is_empty())
+	var blocked := at-Vector2i(2,0)
+	CombatGrid.move_noah(c,blocked)
+	var fa := Forecast.field_at(at)
+	assert_false(fa.is_empty())
+	assert_false(bool(fa.get("near",true)))
+	assert_eq(Forecast.field_stand(fa,{blocked:[]}),Vector2i(-1,-1))
+	var side := at-Vector2i(0,2)
+	assert_eq(Forecast.field_stand(fa,{blocked:[],side:[side]}),side)
+	var old: String = WorldState.objects.arena_cask
+	Combat.noah_use("arena_cask","tip")
+	assert_eq(WorldState.objects.arena_cask,old)
+	assert_false(c.acted)
+	assert_false(c.has("oil_tip"))
+	for y: int in range(-5,6):
+		for x: int in range(-5,6):
+			var p := at + Vector2i(x,y)
+			graph.set_point_solid(p,solid.has(p))
+	var edge := Vector2i.ZERO
+	var rim := CombatGrid.from_world(edge,c)
+	assert_true(Combat._cask_pour(c,edge,rim+Vector2i(2,2)).is_empty())
+
+
+func test_tip_uses_the_forecast_and_fire_uses_only_the_connected_oil() -> void:
+	_start("duel")
+	var cell: Vector2i = Actions.object_cells["arena_cask"]
+	_stand(cell+Vector2i(-1,1))
+	var from := CombatGrid.noah(c)
+	var wet := Combat.field_cells("arena_cask","tip",from)
+	assert_false(wet.is_empty())
+	if wet.is_empty():
+		return
+	assert_false(wet.has(from))
+	assert_false(CombatSchema.combat(c).has("oil_tip"))
+	var unit: Dictionary = c["units"]["a_duel"]
+	unit.x = wet[-1].x
+	unit.y = wet[-1].y
+	World.submit("cuse:arena_cask,tip")
+	World.step()
+	assert_eq(WorldState.objects["arena_cask"],"empty")
+	assert_false(Combat.down(c,"a_duel"), "на месте сохраняет опору")
+	assert_false(Combat.slipped(c,"a_duel"))
+	assert_eq(c["oil"].size(), wet.size())
+	for point: Vector2i in wet:
+		assert_true(Combat.oil_at(c,point))
+	assert_false(Combat.oil_at(c,from))
+	var saved := CombatSchema.combat(JSON.parse_string(JSON.stringify(c)))
+	assert_eq(saved.get("oil_tip"),[wet[0].x,wet[0].y])
+	_stand(cell+Vector2i(1,0))
+	assert_eq(Combat.cask_cells(saved,cell,Vector2i(saved.oil_tip[0],saved.oil_tip[1])),wet)
+	CombatFire.burn(c,CombatFire.spread(c,[wet[0]] as Array[Vector2i]))
+	assert_true(c["oil"].is_empty())
+	assert_false(Combat.embers_at(c,from))
+	for point: Vector2i in wet:
+		assert_true(Combat.embers_at(c,point))
+	assert_eq(c.oil_fire.tiles.size(),wet.size())
+	assert_eq(CombatSchema.combat(JSON.parse_string(JSON.stringify(c))).oil_fire,c.oil_fire)
+
+
+func test_tip_does_not_trip_a_fighter_in_another_puddle() -> void:
+	_start("duel")
+	var cell: Vector2i = Actions.object_cells["arena_cask"]
+	_stand(cell+Vector2i(-1,1))
+	var other := Combat.pos(c,"a_duel")
+	c["oil"] = [[other.x,other.y]]
+	Combat.noah_use("arena_cask","tip")
+	assert_eq(WorldState.objects["arena_cask"],"empty")
+	assert_false(Combat.down(c,"a_duel"))
+	assert_true(Combat.oil_at(c,other))
+
+
+func test_flame_at_the_mouth_ignites_the_forecast_and_leaves_the_rear_dry() -> void:
+	_start("duel")
+	var cell: Vector2i = Actions.object_cells["arena_cask"]
+	_stand(cell+Vector2i(-1,1))
+	var from := CombatGrid.noah(c)
+	var wet := Combat.field_cells("arena_cask","tip",from)
+	assert_false(wet.is_empty())
+	if wet.is_empty():
+		return
+	c["embers"] = [[wet[0].x,wet[0].y, int(c.turn)+3]]
+	Combat.noah_use("arena_cask","tip")
+	assert_eq(WorldState.objects["arena_cask"],"empty")
+	assert_true(c.oil.is_empty())
+	assert_eq(c.embers.size(),wet.size())
+	for tile: Vector2i in wet:
+		assert_true(Combat.embers_at(c,tile))
+	assert_false(Combat.embers_at(c,from))
+
+
 func test_kicked_brazier_burns_away_from_noah_once() -> void:
 	_start("chief")
 	var brazier: Vector2i = Actions.object_cells["arena_brazier"]

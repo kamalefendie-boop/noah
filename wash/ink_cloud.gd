@@ -21,7 +21,7 @@ static func inward(cell: Vector2i, cells: Array) -> Vector2:
 
 
 static func prepare(fx: Node3D, mat: ShaderMaterial, host: Node3D, battle: bool, wisp: bool) -> void:
-	mat.render_priority = 2 if battle else (9 if wisp else 8)
+	mat.render_priority = 8 if battle else (9 if wisp else 8)
 	mat.set_shader_parameter("wisp", wisp)
 	mat.set_shader_parameter("battle", battle)
 	if not battle:
@@ -38,7 +38,7 @@ static func prepare(fx: Node3D, mat: ShaderMaterial, host: Node3D, battle: bool,
 	var scatter := Vector2(cos(angle), sin(angle))
 	var offset := scatter * (.09 if layer == 2 else .16)
 	var scale := .90 + .28 * grain - .15 * edge
-	var density := .46 - .15 * edge
+	var density := .45 - .21 * edge
 	var height := .24 + .15 * grain
 	# Уводим верхние клубы с осей клеток. Радиус и угол у каждого свои,
 	# чтобы боковые клубы не складывались в четыре прямые стенки.
@@ -54,9 +54,9 @@ static func prepare(fx: Node3D, mat: ShaderMaterial, host: Node3D, battle: bool,
 		fx.set_process(false)
 	else:
 		if layer == 3:
-			scale *= .82
+			scale *= .74
 			density *= .62
-			height += .31 + .47 * grain + .28 * (1. - edge)
+			height += .37 + .47 * grain + .28 * (1. - edge)
 	# Отдельные вихри поднимаются с разной скоростью, подхваченные одним ветром.
 	var pos := CombatGrid.center(cell)
 	fx.global_position = pos + Vector3(offset.x, height, offset.y) * width
@@ -68,9 +68,11 @@ static func prepare(fx: Node3D, mat: ShaderMaterial, host: Node3D, battle: bool,
 	var roll := fx.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	roll.tween_method(_paint_amount.bind(mat, &"appear"), 0., 1.,
 			.32 + edge * .51 + .10 * grain + .13 * (layer - 1))
-	if layer == 2:
+	if layer >= 2:
 		# После удаления клетки короткий выдох остаётся только в показе.
-		host.tree_exiting.connect(_release.bind(host, fx.global_position, mat), CONNECT_ONE_SHOT)
+		var point:=fx.global_position
+		# Каждый слой хранит свою точку. bind() одного метода Godot считает повторным подключением.
+		host.tree_exiting.connect(func()->void: _release(host, point, mat), CONNECT_ONE_SHOT)
 
 
 static func _paint_amount(value: float, mat: ShaderMaterial, param: StringName) -> void:

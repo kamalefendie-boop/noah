@@ -91,6 +91,11 @@ void fragment(){
 		float finish = mix(.48+.15*scuff-.12*nick,.96,cutlass_edge);
 		ALBEDO*=mix(1.,finish,steel);
 	}
+	// Выделяем сталь на тонком лезвии и кромке щита, сохраняем цвет древка.
+	float wide=1.-smoothstep(68.,125.,abs(PROJECTION_MATRIX[1][1])*VIEWPORT_SIZE.y*.5);
+	float bevel=.44+.56*(1.-smoothstep(.12,.67,abs(dot(NORMAL,VIEW))));
+	ALBEDO*=1.+wide*(.12+steel*bevel*.42);
+	EMISSION=vec3(.084,.066,.043)*wide*steel*bevel;
 	ROUGHNESS=.88;
 }
 void light(){

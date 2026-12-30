@@ -118,3 +118,11 @@ func test_water_and_blood_under_feet() -> void:
 	assert_eq(WorldView.step_fx(Vector2i(4, 4), Vector2i(9, 4), walk, false, "water", 2), [] as Array[String], "не шаг")
 	assert_eq(str(InkFx.effect("water_splash").get("kind", "")), "fly")
 	assert_eq(str(InkFx.effect("blood_drip").get("kind", "")), "ground")
+
+
+func test_paper_motion_keeps_weapon_frames_sharp() -> void:
+	for id:String in ["arrow_streak","blunt_hit","blood_splash","swing_trail","armor_hold"]:
+		assert_eq(InkFx.family(id),0)
+	assert_eq(InkFx.family("dust_run"),InkFx.family("dust_fall"))
+	assert_ne(InkFx.family("dust_run"),0)
+	assert_ne(InkFx.family("water_splash"),InkFx.family("breath_loop"))

@@ -119,6 +119,79 @@ func test_the_list_fits_the_smallest_window() -> void:
 	assert_lte(menu._list.size.y, 700.0, "список и «В главное меню» помещаются в 720 точек")
 
 
+func test_pause_to_list_does_not_freeze_the_next_fight_hud() -> void:
+	var screen := SubViewport.new()
+	screen.size = Vector2i(1280, 720)
+	screen.own_world_3d = true
+	add_child_autofree(screen)
+	var stage := (load(ArenaMenu.SCENE) as PackedScene).instantiate()
+	screen.add_child(stage)
+	await wait_process_frames(2)
+	var panel: Hud = stage.get("_hud")
+	var pause: PauseMenu = stage.get("_pause")
+	var list: ArenaMenu = stage.get("arena")
+	var views: Array[int] = []
+	stage.child_entered_tree.connect(func(node: Node) -> void:
+		if node is WorldView:
+			views.append(node.get_instance_id()))
+	for id: String in ["duel", "chief"]:
+		views.clear()
+		list.picked.emit(id)
+		await wait_process_frames(2)
+		assert_eq(views.size(), 1, "при выборе боя лагерь создаётся только после расстановки")
+		assert_eq(stage.get("fight"), id)
+		assert_true(panel.is_processing(), "в новом бою работают шкала броска и уворот")
+		assert_false(panel.minigame.visible, "прицел предыдущего боя не перехватывает ввод")
+		assert_eq(panel.minigame.target, "")
+		assert_eq(LoopManager.strip_miss, "")
+		if id == "duel":
+			panel.throw_at("a_duel", "precise")
+			assert_true(panel.minigame.visible)
+			assert_ne(LoopManager.strip_miss, "")
+		stage.call("open_pause")
+		assert_false(panel.is_processing(), "пауза останавливает шкалу")
+		pause.menu_button.pressed.emit()
+		assert_true(list.visible)
+		assert_false(panel.can_process(), "список боёв не запускает бой под меню")
+	screen.remove_child(stage)
+	stage.free()
+	ArenaSession.leave()
+
+
+func test_ground_click_pays_the_forecast_dash_for_one_careful_oil_step() -> void:
+	var screen := SubViewport.new()
+	screen.size = Vector2i(1280, 720)
+	screen.own_world_3d = true
+	add_child_autofree(screen)
+	var stage := (load(ArenaMenu.SCENE) as PackedScene).instantiate()
+	screen.add_child(stage)
+	await wait_process_frames(2)
+	stage.call("play", "duel")
+	World.submit("cmove:81,112")
+	World.step()
+	World.submit("cuse:arena_cask,tip")
+	World.step()
+	var c: Dictionary = WorldState.combat
+	c.units.a_duel.x = 90
+	CombatGrid.move_noah(c, Vector2i(86, 112))
+	WorldState.noah_heading = 4
+	c.phase = "noah"
+	c.acted = false
+	c.moves = 1
+	c.noah_force = CombatForce.FULL
+	var target := Vector2i(85, 112)
+	var forecast: Dictionary = preload("res://scenes/battle_forecast.gd").movement([target])
+	assert_eq(forecast.cost, 2)
+	assert_eq(forecast.dashes, 1)
+	stage.call("_ground_click", target)
+	assert_eq(CombatGrid.noah(), target)
+	assert_eq(CombatForce.left(c), CombatForce.FULL - forecast.force)
+	assert_false(Combat.down(c, Combat.NOAH))
+	screen.remove_child(stage)
+	stage.free()
+	ArenaSession.leave()
+
+
 func test_arena_waits_for_last_contact_and_does_not_stage_the_eye_camera() -> void:
 	_start("duel")
 	var view := WorldView.new()

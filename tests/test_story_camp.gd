@@ -83,7 +83,11 @@ func test_fire_atlas_is_local_to_camp_and_respects_smaller_sizes() -> void:
 		var stage := AtlasCamp.new()
 		screen.add_child(stage)
 		assert_eq(screen.positional_shadow_atlas_size,mini(original,Camp.FIRE_ATLAS))
+		var next := AtlasCamp.new()
+		screen.add_child(next)
 		stage.free()
+		assert_eq(screen.positional_shadow_atlas_size,mini(original,Camp.FIRE_ATLAS))
+		next.free()
 		assert_eq(screen.positional_shadow_atlas_size,original)
 
 

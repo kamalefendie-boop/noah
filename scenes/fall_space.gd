@@ -68,7 +68,7 @@ func fits(clip: StringName) -> bool:
 			points.append(Vector3(p.x, float(RADII[key]), p.z))
 			if key == "Head":
 				travel = p
-	var room: Rect2 = _room(cell, Vector2(travel.x, travel.z).normalized())
+	var room: Rect2 = _room(cell, Vector2(travel.x, travel.z).normalized(), origin - Vector2(cell))
 	room.position -= origin
 	for p: Vector3 in points:
 		if not room.grow(-p.y).has_point(Vector2(p.x, p.z)):
@@ -76,7 +76,7 @@ func fits(clip: StringName) -> bool:
 	return true
 
 
-func plan(clip: StringName, forward: bool, yaw: float) -> void:
+func plan(clip: StringName, forward: bool, yaw: float, impact: String = "") -> void:
 	compact = false
 	support_offset = Vector3.ZERO
 	active = false
@@ -92,10 +92,10 @@ func plan(clip: StringName, forward: bool, yaw: float) -> void:
 	if not forward:
 		direction = -direction
 	var travel: Vector2 = Vector2(direction.x, direction.z)
-	bounds = _room(cell, travel)
+	bounds = _room(cell, travel, origin - Vector2(cell))
 	bounds.position -= origin
 	if bounds.encloses(Rect2(-2, -2, 4, 4)):
-		ragdoll.start(clip, bounds, _axes, direction, false)
+		ragdoll.start(clip, bounds, _axes, direction, false, impact)
 		return
 	# Длина падения зависит от роста модели и движения таза в самом клипе.
 	var anim: Animation = player.get_animation(clip)
@@ -129,12 +129,12 @@ func plan(clip: StringName, forward: bool, yaw: float) -> void:
 			if id >= 0:
 				_bones[id] = RADII[key]
 	active = true
-	ragdoll.start(clip, bounds, _axes, direction, compact)
+	ragdoll.start(clip, bounds, _axes, direction, compact, impact)
 
 
 ## Выбираем свободный прямоугольник, вытянутый по направлению удара.
 ## Диагонали проверяются целиком, так что угол стены нельзя срезать.
-static func _room(cell: Vector2i, travel: Vector2) -> Rect2:
+static func _room(cell: Vector2i, travel: Vector2, offset: Vector2 = Vector2(.5, .5)) -> Rect2:
 	var best: Rect2i = Rect2i(cell, Vector2i.ONE)
 	var best_score: float = -INF
 	var blocked: Array[Vector2i] = []
@@ -157,7 +157,7 @@ static func _room(cell: Vector2i, travel: Vector2) -> Rect2:
 							break
 					if not free:
 						continue
-					var goal: Vector2 = Vector2(cell) + Vector2(0.5, 0.5) + travel * 1.65
+					var goal: Vector2 = Vector2(cell) + offset + travel * 1.65
 					var inside: Rect2 = Rect2(box).grow(-0.28)
 					var score: float = box.get_area() - 30.0 * goal.distance_squared_to(goal.clamp(inside.position, inside.end))
 					if score > best_score:

@@ -18,6 +18,8 @@ static func command(verb: String, arg: String, s: int) -> void:
 		return
 	if not Combat.is_noah_turn():
 		return
+	if Combat.slipped(WorldState.combat,Combat.NOAH) and verb != "cend":
+		return
 	CombatUndo.before(verb, arg)
 	_command_noah(verb, arg, s)
 	CombatUndo.after(verb)
@@ -111,7 +113,7 @@ static func noah_reach() -> Dictionary:
 			if cell == me:
 				continue
 			var p: Array[Vector2i] = path_for_noah(cell)
-			if not p.is_empty() and p.size() <= r:
+			if not p.is_empty() and path_cost(WorldState.combat,p) <= int(WorldState.combat.moves):
 				out[cell] = p.size()
 	return out
 
@@ -127,6 +129,14 @@ static func noah_step_cost() -> int:
 	return SNEAK_STEP_COST if WorldState.sneak else 1
 
 
+static func path_cost(c: Dictionary, path: Array[Vector2i]) -> int:
+	# При беге путь прерывается на первой скользкой опоре.
+	# У крадущегося двойная цена уже учтена.
+	if path.size() == 1 and not WorldState.sneak:
+		return maxi(1,Combat.footing(c,CombatGrid.noah(c),path[0],WorldState.noah_heading,false))
+	return path.size()*noah_step_cost()
+
+
 static func _noah_move(target: Vector2i) -> void:
 	var c: Dictionary = WorldState.combat
 	if not CombatHolds.holder_in(c).is_empty():
@@ -137,12 +147,14 @@ static func _noah_move(target: Vector2i) -> void:
 	if p.is_empty():
 		Trace.write("blocked", ["cmove", "no_path"])
 		return
-	if p.size() * cost > int(c["moves"]):
+	if path_cost(c,p) > int(c["moves"]):
 		Trace.write("blocked", ["cmove", "too_far"])
 		return
 	CombatUndo.leave()
 	var walked: int = 0
 	for cell: Vector2i in p:
+		var price := Combat.footing(c,CombatGrid.noah(c),cell,WorldState.noah_heading,p.size() > 1 and not WorldState.sneak)
+		cost = maxi(price,noah_step_cost())
 		if int(c["moves"]) - walked < cost or not Combat.can_step(c, Combat.NOAH, cell):
 			break
 		# Уходит из-под удара — бьют по возможности; входит в зону — бьёт зона.
@@ -169,15 +181,14 @@ static func _noah_move(target: Vector2i) -> void:
 		CombatUndo.stepped(before)
 		walked += cost
 		CombatStrikes.zone_check(c, Combat.NOAH, before)
-		if not Combat.active(c, Combat.NOAH) or CombatDodge.is_asking():
+		if not Combat.active(c, Combat.NOAH):
 			break
-		if Combat.embers_at(c, cell):
-			CombatStrikes.burn(c, Combat.NOAH)
-			if not Combat.active(c, Combat.NOAH):
-				break
-		if Combat.oil_at(c, cell):
-			Combat.slip(c, Combat.NOAH)
-			walked = 0
+		if CombatDodge.is_asking():
+			# Удар зоны прервал шаг после переноса ноги. При увороте Ной уйдёт с клетки.
+			if price < 0 or Combat.embers_at(c, cell) or (price == 1 and Combat.oil_at(c, cell)):
+				c.blow["ground_price"] = price
+			break
+		if not finish_step(c, price):
 			break
 	c["moves"] = maxi(0, int(c["moves"]) - walked)
 	if not Combat.active(c, Combat.NOAH):
@@ -187,6 +198,22 @@ static func _noah_move(target: Vector2i) -> void:
 	if not WorldState.sneak and not Grid.in_bush(WorldState.noah_cell()):
 		Combat.noise(c, CombatGrid.noah(c), Senses.step_noise("walk", WorldState.noah_cell()))
 	CombatChase.moved(c)
+
+
+## Завершить контакт с клеткой один раз, даже если между шагом и ответом бой сохранили.
+static func finish_step(c: Dictionary, price: int) -> bool:
+	var cell := CombatGrid.noah(c)
+	if Combat.embers_at(c, cell):
+		CombatStrikes.burn(c, Combat.NOAH)
+		if not Combat.active(c, Combat.NOAH):
+			return false
+	if price < 0:
+		Combat.lose_footing(c, Combat.NOAH, WorldState.noah_heading)
+		return false
+	if price == 1 and Combat.oil_at(c, cell):
+		Combat.slip(c, Combat.NOAH)
+		return false
+	return true
 
 
 ## Затаиться (концепт, «Ход Ноя»): одна кнопка вместо «спрятаться» и «засады». Ной в укрытии;

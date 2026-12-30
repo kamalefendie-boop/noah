@@ -6,6 +6,9 @@ var ttl := 0.0
 var age := 0.0
 var ink: Color
 var spread_seconds := 0.0
+const WAKE_TIME := .66
+var left := Vector4.ZERO
+var right := Vector4.ZERO
 
 
 func draw(id: String, pos: Vector3, key: String, color: Color, size: float, wet: float,
@@ -42,9 +45,30 @@ func spread(seconds: float, land: ShaderMaterial, outline: int) -> void:
 	set_process(true)
 
 
+## Два последних шага на разливе. Волна остаётся там, где стояла подошва.
+func stir(at: Vector3, side: int, power: float) -> void:
+	var wave:=Vector4(at.x,at.z,0.,power)
+	if side==0: left=wave
+	else: right=wave
+	set_process(true)
+
+
+func _advance(wave: Vector4, delta: float, param: StringName) -> Vector4:
+	if wave.w<=0.: return wave
+	wave.z+=delta/WAKE_TIME
+	if wave.z>=1.: wave=Vector4.ZERO
+	coat.set_shader_parameter(param,wave)
+	return wave
+
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(impression):
 		queue_free()
+		return
+	if left.w>0. or right.w>0.:
+		left=_advance(left,delta,&"wake_left")
+		right=_advance(right,delta,&"wake_right")
+		if left.w==0. and right.w==0.: set_process(false)
 		return
 	age += delta
 	if spread_seconds > 0.:

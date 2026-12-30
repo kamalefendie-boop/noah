@@ -23,5 +23,9 @@ vec3 plate_print(vec3 dye,vec3 wp,vec3 wn,vec3 materials,float face_mask,float c
 	float side=dot(wn,key*inversesqrt(max(.00001,dot(key,key))));
 	float shade=(1.-smoothstep(-.43,.47,side))*(1.-face_mask)*(1.-.66*materials.x);
 	float tone=1.-.083*shade*step(.5,plate_level);
+	// Дальняя фигура. Отделяем большие освещённые плоскости от швов.
+	float clarity=1.-smoothstep(68.,125.,1./max(.0001,min(length(dFdx(wp)),length(dFdy(wp)))));
+	float shape=mix(.93,1.19,smoothstep(-.38,.45,side));
+	tone*=mix(1.,shape,clarity*(1.-.68*face_mask));
 	return dye*tone*max(.34,1.-.65*plate_contact*contact);
 }

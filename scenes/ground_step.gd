@@ -4,6 +4,7 @@ extends SkeletonModifier3D
 const Feet = preload("res://scenes/combat_footwork.gd")
 const GAITS := ["walk", "run", "sneak", "carry"]
 const STOP_TIME := .36
+const KNEE_RATE := deg_to_rad(1080.)
 var player: AnimationPlayer
 var legs: Array[Feet.Leg] = []
 var previous: Array[Transform3D] = []
@@ -24,6 +25,9 @@ var double_support := false
 var _transfer: Transform3D
 var _transfer_phase := 0.
 var _swing := -1
+var _knee_angle: Array[float] = [-1., -1.]
+var _step_seconds := 0.
+var _hip_height := -1.
 
 
 func install(sk: Skeleton3D, mixer: AnimationPlayer) -> void:
@@ -42,10 +46,13 @@ func reset() -> void:
 	gait = ""
 	stopping = ""
 	planted = [false, false]
+	_knee_angle.fill(-1.)
+	_hip_height = -1.
 
 
 func move(clip: String, speed: float, stride: float, delta_pos: Vector3) -> void:
 	var sk := get_skeleton()
+	_step_seconds = clampf(delta_pos.length() / maxf(speed, .001), 0., .10)
 	var anim := player.get_animation(clip)
 	if gait != clip or player.current_animation != clip:
 		var continuing := player.current_animation in GAITS and gait != ""
@@ -144,6 +151,12 @@ func _walk(sk: Skeleton3D) -> void:
 			var t := smoothstep(lift_at[i], 1., time)
 			var target := (inverse * leg.base).interpolate_with(_at(i, time - 1., span), t)
 			var weight := sin(PI * t)
+			if running:
+				# После отрыва бегун обгоняет последнюю опору. Не тянем
+				# стопу к старому следу всю фазу полёта. Середина — из клипа.
+				var leaving := smoothstep(lift_at[i], lift_at[i] + .21, time)
+				var approaching := smoothstep(.78, 1., time)
+				target.origin = target.origin.lerp(raw.origin, leaving * (1. - approaching))
 			leg.target = target.interpolate_with(raw, .26 * weight)
 			leg.target.origin.y = lerpf(target.origin.y, maxf(raw.origin.y, target.origin.y + .065), weight)
 			leg.target.basis = target.basis.slerp(raw.basis, weight)
@@ -213,13 +226,28 @@ func _soft_land(sk: Skeleton3D) -> void:
 	# Нога в воздухе не тянет таз вниз. До смены опоры плавно
 	# закладываем запас для полного шага, не дожидаясь выпрямления колена.
 	var drop := 0.
+	var root := sk.get_bone_global_pose(pelvis)
+	var stride := gait == "walk" or gait == "run"
+	if stride and _hip_height >= 0. and _step_seconds > 0.:
+		# При смене записей опорная нога не должна разом выталкивать таз.
+		drop = maxf(0., root.origin.y - _hip_height - _step_seconds * 1.35)
 	var phase := player.current_animation_position / player.current_animation_length
 	for i: int in 2:
 		var leg := legs[i]
 		var hip := sk.get_bone_global_pose(leg.thigh).origin
 		var d := hip - leg.target.origin
 		var reach := leg.upper + leg.lower - .002
-		if gait != "run":
+		if stride and _knee_angle[i] > 0. and _step_seconds > 0. and planted[i]:
+			reach = minf(reach, _span(leg, _knee_angle[i] - KNEE_RATE * _step_seconds))
+		if gait == "run":
+			# Смягчаем вход и выход из фазы опоры, включая полёт.
+			# Прежний скачок таза в момент отрыва распрямлял оба колена.
+			var u := wrapf(phase - lead + .5*i - .13, -.5, .5)
+			var span := cycle * minf(.14, absf(u))
+			var height := sqrt(maxf(0., reach*reach - span*span - d.x*d.x))
+			var bias := 1. - smoothstep(.13, .34, absf(u))
+			drop = maxf(drop, (hip.y - contacts[i].origin.y - height + .012) * bias)
+		else:
 			var turn := cos(TAU * (phase - lead))
 			var span := cycle * (.18 + .073 * turn * turn)
 			var limit := sqrt(maxf(0., reach*reach - span*span))
@@ -228,11 +256,39 @@ func _soft_land(sk: Skeleton3D) -> void:
 			var height := sqrt(maxf(0., reach*reach - d.x*d.x - d.z*d.z))
 			drop = maxf(drop, d.y - height)
 	if drop > 0.:
-		var root := sk.get_bone_global_pose(pelvis)
 		root.origin.y -= minf(drop, .15)
 		sk.set_bone_global_pose(pelvis, root)
-	for leg: Feet.Leg in legs:
+	_hip_height = root.origin.y
+	for i: int in 2:
+		var leg := legs[i]
+		var hip := sk.get_bone_global_pose(leg.thigh).origin
+		if stride and not planted[i] and not double_support:
+			# Мягкий предел досягаемости только для свободной ноги.
+			var axis := leg.target.origin - hip
+			var reach := leg.upper + leg.lower
+			var soft := reach * .080
+			var extra := axis.length() - (reach - soft)
+			if extra > 0.:
+				axis = axis.normalized() * (reach - soft * exp(-extra / soft))
+			if _knee_angle[i] > 0. and _step_seconds > 0.:
+				var limit := KNEE_RATE * _step_seconds
+				var longest := _span(leg, _knee_angle[i] - limit)
+				var shortest := _span(leg, _knee_angle[i] + limit)
+				var length := clampf(axis.length(), shortest, longest)
+				axis = axis.normalized() * length
+				# На отрыве пятка не должна уйти под землю.
+				axis.y = maxf(axis.y, minf(contacts[i].origin.y, leg.target.origin.y) - hip.y)
+			leg.target.origin = hip + axis
 		leg.solve(sk)
+		var knee := sk.get_bone_global_pose(leg.shin).origin
+		_knee_angle[i] = (knee - hip).angle_to(sk.get_bone_global_pose(leg.foot).origin - knee)
+
+
+## Переводим допустимый сгиб в расстояние до щиколотки.
+## На опоре меняем высоту таза, в полёте — только вынос свободной ноги.
+func _span(leg: Feet.Leg, bend: float) -> float:
+	var angle := clampf(bend, 0., PI)
+	return sqrt(leg.upper * leg.upper + leg.lower * leg.lower + 2. * leg.upper * leg.lower * cos(angle))
 
 
 ## Когда удар идёт сразу после шага, AnimationPlayer ещё не видел

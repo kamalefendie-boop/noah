@@ -82,6 +82,19 @@ static func combat(c: Variant) -> Dictionary:
 		result["subdivision"] = int(src["subdivision"])
 		result["subcell"] = clampi(int(src.get("subcell", 0)), 0, 3)
 	# Эти поля есть, только когда есть что помнить.
+	if src.has("oil_tip"):
+		var tip: Array = src["oil_tip"]
+		result["oil_tip"] = [int(tip[0]),int(tip[1])]
+		if src.has("oil_field"):
+			result["oil_field"] = (src.oil_field as Array).map(func(p: Array) -> Array: return [int(p[0]),int(p[1])])
+		if src.has("oil_fire"):
+			var fire: Dictionary = src.oil_fire
+			result["oil_fire"] = {"until":int(fire.until),"x":int(fire.x),"y":int(fire.y),
+					"tiles":(fire.tiles as Array).map(func(p: Array) -> Array: return [int(p[0]),int(p[1])])}
+		if src.has("oil_slips"):
+			result["oil_slips"] = {}
+			for uid: String in src.oil_slips:
+				result.oil_slips[uid] = int(src.oil_slips[uid])
 	if not (src.get("embers", []) as Array).is_empty():
 		result["embers"] = (src["embers"] as Array).map(func(k: Array) -> Array: return [int(k[0]), int(k[1]), int(k[2])])
 	if src.has("blow"):
@@ -90,6 +103,8 @@ static func combat(c: Variant) -> Dictionary:
 			result["blow"]["parting"] = true
 		if src["blow"].has("target"):
 			result["blow"]["target"] = str(src["blow"]["target"])
+		if src["blow"].has("ground_price"):
+			result["blow"]["ground_price"] = int(src["blow"]["ground_price"])
 	if src.has("noah_force"):
 		result["noah_force"] = int(src["noah_force"])
 	if src.has("second"):

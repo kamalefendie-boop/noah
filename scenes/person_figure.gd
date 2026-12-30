@@ -244,7 +244,9 @@ func begin_fall(record: Dictionary) -> float:
 	fall.configure(record)
 	var seconds: float = FallPose.SECONDS[fall.clip_name]
 	_anim.speed_scale = _anim.get_animation(fall.clip_name).length / seconds
-	_anim.play(fall.clip_name, 0.06)
+	# У записей разная скорость. Смешивание AnimationPlayer тоже
+	# ускоряется, поэтому задаём длительность входа в секундах боя.
+	_anim.play(fall.clip_name, minf(.18, seconds * .20) * _anim.speed_scale)
 	return seconds
 
 

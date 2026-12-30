@@ -954,7 +954,7 @@ func _use_field(fa: Dictionary) -> bool:
 func _step_to(cell: Vector2i, dash: bool = false) -> void:
 	if dash:
 		var way: Array[Vector2i] = BattleReach.Forecast.dash_path(cell)
-		for _i: int in CombatForce.dashes_for(WorldState.combat, way.size()) if not way.is_empty() else 0:
+		for _i: int in BattleReach.Forecast.dashes_for_path(WorldState.combat, way):
 			_submit("cdash")  # своих шагов не хватит: рывок за силы (#640)
 	# Считаем заново: клетки поля во время показа не обновлялись.
 	_intent.answer(cell, BattleReach.refusal(cell, BattleReach.Forecast.routes()))

@@ -146,3 +146,44 @@ func test_projected_drop_length_uses_the_view_direction() -> void:
 	assert_almost_eq(Burst.brush_length(camera.x * 2., camera.z), 1., .001)
 	assert_almost_eq(Burst.brush_length(camera.z, camera.z), 0., .001)
 	assert_eq(Burst.brush_length(Vector3.ZERO, camera.z), 0.)
+
+
+func test_metal_cools_at_different_rates() -> void:
+	assert_eq(Burst.cooling(0.,.2),1.)
+	assert_lt(Burst.cooling(.21,-PI*.5),Burst.cooling(.21,PI*.5))
+	for i:int in 16:
+		assert_eq(Burst.cooling(.49,float(i)),0.)
+
+
+func test_wood_fragments_and_arrow_stubs_keep_separate_sizes() -> void:
+	var debris:=preload("res://wash/remains.gd").new()
+	add_child_autofree(debris)
+	debris.scatter(Vector3.UP,Vector3.RIGHT,"sample",true,true)
+	var arrows:=0
+	for item:Dictionary in debris.parts:
+		if item.tip:
+			arrows+=1
+			assert_gt(item.len,.20)
+		else:
+			assert_lt(item.len,.17)
+			assert_lt(item.width,.034)
+	assert_eq(arrows,2)
+	debris._process(2.)
+	assert_false(debris.is_processing())
+
+
+func test_only_metal_gets_a_second_glint_above_the_hit() -> void:
+	var glint:=preload("res://scenes/strike_print.gd").new()
+	add_child_autofree(glint)
+	var cam:=Camera3D.new()
+	add_child_autofree(cam)
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	cam.rotation_degrees=Vector3(-50,45,0)
+	cam.size=7.
+	cam.position=cam.basis.z*16.
+	glint.begin(Vector3.UP,Vector3.LEFT,true)
+	glint.advance(cam,.94)
+	assert_true(glint.visible)
+	glint.begin(Vector3.UP,Vector3.LEFT,false)
+	glint.advance(cam,.94)
+	assert_false(glint.visible)

@@ -19,8 +19,25 @@ const LOW_DROP := .40
 const LOW_WIDTH := .93
 ## Котёл на боку: лежит на камнях очага, горлом к −X.
 const TIPPED := Transform3D(Basis(Vector3.BACK, 1.28), Vector3(.10, .27, 0))
+## Бочка высотой .94 м, радиус посередине .395 м (tools/art/props/build.py).
+## Поворачиваем только клёпки вокруг середины. Мишень мыши и клетка не сдвигаются.
+const ON_SIDE := Transform3D(Basis(Vector3.FORWARD, PI / 2.), Vector3(-.47, .395, 0.))
+const TAR := Color("0b090a")
+const WINE := Color("76162a")
+const OIL := Color("916324")
 var fill: MeshInstance3D
+var _cask: MeshInstance3D
 var _parts: Dictionary[StringName, MeshInstance3D] = {}
+
+
+## Предметы перепривязываются к State. Снимаем материалы лишь при удалении,
+## пока части модели и их поверхности ещё существуют.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for part: MeshInstance3D in _parts.values():
+			if is_instance_valid(part):
+				for i: int in part.get_surface_override_material_count():
+					part.set_surface_override_material(i,null)
 
 
 func setup(kind: String) -> void:
@@ -42,12 +59,30 @@ func setup(kind: String) -> void:
 			if part.mesh.surface_get_material(i).resource_name == "ink":
 				coat = outline
 			part.set_surface_override_material(i, coat)
+	if kind == "wine_cask":
+		_cask = _parts[&"Body"]
+
+
+## У бочки для раздачи вина и бочки масла одна модель. Примесь в вине не выдаём.
+static func liquid(item: Dictionary) -> Color:
+	if item.get("visual") == "tar":
+		return TAR
+	return WINE if item.get("kind") == "common" else OIL
 
 
 ## Полон или пуст — единственное, что видно глазу. Отравленное от полного не отличить.
 func show_full(full: bool) -> void:
 	if fill != null:
 		fill.visible = full
+	if _cask != null:
+		fill.transform = Transform3D.IDENTITY
+		_cask.transform = Transform3D.IDENTITY if full else ON_SIDE
+
+
+func pose_cask(pose: Transform3D, pouring: bool) -> void:
+	_cask.transform = pose
+	fill.visible = pouring
+	fill.transform = pose if pouring else Transform3D.IDENTITY
 
 
 ## Воды на донышке: гладь уходит вниз, к сужению клёпок.

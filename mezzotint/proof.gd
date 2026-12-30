@@ -130,7 +130,11 @@ func _notification(what:int) -> void:
 		sync()
 
 func sync() -> void:
-	if not is_visible_in_tree() or not is_instance_valid(rig) or not is_instance_valid(holder): return
+	# Последний сигнал скелета возможен во время выхода других узлов из дерева.
+	if not is_inside_tree() or not is_visible_in_tree(): return
+	if not is_instance_valid(rig) or not rig.is_inside_tree(): return
+	if not is_instance_valid(holder) or not holder.is_inside_tree(): return
+	if not is_instance_valid(feet) or not feet.is_inside_tree(): return
 	update_fill()
 	if not is_instance_valid(lamp) and last_key==Vector4.ZERO:
 		# Направление по умолчанию воспроизводит Main без дополнительного источника.
@@ -138,7 +142,7 @@ func sync() -> void:
 		last_key=Vector4(dir.x,dir.y,dir.z,0.)
 		for part: MeshInstance3D in parts:
 			if is_instance_valid(part): part.set_instance_shader_parameter("plate_key",last_key)
-	if is_instance_valid(lamp):
+	if is_instance_valid(lamp) and lamp.is_inside_tree():
 		var sunlit:=lamp is DirectionalLight3D
 		var a:=lamp.global_basis.z.normalized() if sunlit else lamp.global_position
 		var k:=Vector4(a.x,a.y,a.z,0. if sunlit else 1.)
@@ -150,7 +154,7 @@ func sync() -> void:
 	var weapon:=gear.get("main") as Node3D if is_instance_valid(gear) and "main" in gear else null
 	var board:=gear.get("offhand") as Node3D if is_instance_valid(gear) and "offhand" in gear else null
 	var hand:=Vector4.ZERO
-	if is_instance_valid(weapon) and weapon.is_visible_in_tree():
+	if is_instance_valid(weapon) and weapon.is_inside_tree() and weapon.is_visible_in_tree():
 		var origin:=weapon.global_position
 		hand=Vector4(origin.x,origin.y,origin.z,1.)
 	if hand!=last_hand:
@@ -219,7 +223,7 @@ static func item_axis(pose:Transform3D,box:AABB,floor_y:float)->Array[Vector3]:
 
 func project_item(item:Node3D,side:int,floor_y:float)->bool:
 	var param:StringName=&"weapon" if side==0 else &"shield"
-	if not is_instance_valid(item) or not item.is_visible_in_tree():
+	if not is_instance_valid(item) or not item.is_inside_tree() or not item.is_visible_in_tree():
 		if boxes[side].has_surface():
 			if contact_active[side]:mat.set_shader_parameter(param,Vector4.ZERO)
 			contact_active[side]=false
@@ -231,6 +235,7 @@ func project_item(item:Node3D,side:int,floor_y:float)->bool:
 		var shape:=AABB()
 		for part:MeshInstance3D in item.find_children("*","MeshInstance3D",true,false):
 			if not part.mesh: continue
+			if not part.is_inside_tree(): continue
 			var local_box:AABB=(item.global_transform.affine_inverse()*part.global_transform)*part.get_aabb()
 			shape=shape.merge(local_box) if shape.has_surface() else local_box
 		boxes[side]=shape
