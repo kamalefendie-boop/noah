@@ -203,10 +203,29 @@
         "scenes/levels/story_view.gd",
         "core/combat.gd",
         "core/combat_schema.gd",
-        "tests/test_field_props.gd"
+        "tests/test_field_props.gd",
+        "core/combat_noah.gd",
+        "core/combat_fire.gd",
+        "core/combat_ai.gd",
+        "core/combat_push.gd",
+        "scenes/world_view.gd",
+        "wash/effects.gd",
+        "tests/test_combat_actions.gd",
+        "tests/test_combat_push.gd",
+        "scenes/battle_forecast.gd",
+        "scenes/oil_slip.gd",
+        "scenes/oil_slip.gd.uid",
+        "wash/oil_fire.gd",
+        "wash/oil_fire.gd.uid",
+        "wash/oil_fire.gdshader",
+        "wash/oil_fire.gdshader.uid",
+        "tests/test_oil_slip.gd",
+        "tests/test_oil_slip.gd.uid",
+        "tests/test_oil_fire.gd",
+        "tests/test_oil_fire.gd.uid"
       ],
       "note": "Отдельный показ масла и дёгтя ждёт согласования автора. №689 не входил в #729. База main b045c674, сохранить эффекты погоды.",
-      "updated": "2026-12-30T00:01:27+00:00"
+      "updated": "2026-12-30T10:25:45+00:00"
     },
     "NO-695": {
       "title": "Карты навыков и на пробуждении, которое закрепляет точку",
