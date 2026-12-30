@@ -360,10 +360,11 @@
         "scenes/cast_equipment.gd",
         "scenes/ground_step.gd",
         "scenes/main.gd",
-        "tests/test_combat_intent.gd"
+        "tests/test_combat_intent.gd",
+        "scenes/arena/arena.gd"
       ],
       "note": "",
-      "updated": "2026-12-30T10:40:55+00:00"
+      "updated": "2026-12-30T10:41:50+00:00"
     }
   }
 }
