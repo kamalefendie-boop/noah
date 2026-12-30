@@ -274,7 +274,7 @@
       "issue": 730,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "engraving/line.gdshader",
@@ -368,9 +368,10 @@
         "ensemble/cast.gd",
         "mezzotint/proof.gd"
       ],
-      "note": "",
-      "updated": "2026-12-30T12:22:25+00:00",
-      "slot": true
+      "note": "25626018, два прогона GUT 2718/2718, запуск Windows и 7 проверок обучения и арен пройдены. Жду Actions.",
+      "updated": "2026-12-30T12:23:11+00:00",
+      "slot": true,
+      "pr": 731
     }
   }
 }
