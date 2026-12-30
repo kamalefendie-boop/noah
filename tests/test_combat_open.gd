@@ -59,6 +59,28 @@ func test_every_cell_of_the_table_is_what_the_strike_does() -> void:
 				_again()
 
 
+## Очень сильный (damage; #732): ран вдвое больше, чем в таблице. Драка до первой раны не калечит.
+func test_a_very_strong_one_wounds_twice() -> void:
+	for armor: String in CombatOpen.ARMORS:
+		for open: bool in [false, true]:
+			var c: Dictionary = _fight(WEST if open else EAST, armor, "heavy")
+			c["units"]["m"]["damage"] = 2
+			assert_eq(CombatStrikes.would_wound(c, "m", "g"), 2 * CombatOpen.wounds("heavy", armor, open), "%s %s" % [armor, open])
+			CombatStrikes.strike(c, "m", "g")
+			assert_eq(int(c["units"]["g"]["wounds"]), 2 * CombatOpen.wounds("heavy", armor, open))
+			c["until_wound"] = true
+			assert_eq(CombatStrikes.would_wound(c, "m", "g"), CombatOpen.wounds("heavy", armor, open), "драка в лагере")
+			assert_eq(int(CombatSchema.unit(c["units"]["m"])["damage"]), 2, "переживает сохранение")
+			assert_false(CombatSchema.unit(c["units"]["g"]).has("damage"), "у обычного ключа нет: отпечатки прежние")
+			_again()
+	var errors: Array[String] = []
+	for bad: Variant in [0, 4, 1.5, "2"]:
+		CombatStrikes.check_damage({"damage": bad}, "x", errors)
+	CombatStrikes.check_damage({}, "x", errors)
+	CombatStrikes.check_damage({"damage": 2.0}, "x", errors)
+	assert_eq(errors.size(), 4)
+
+
 func test_noah_knife_uses_the_same_table() -> void:
 	for armor: String in CombatOpen.ARMORS:
 		for open: bool in [false, true]:

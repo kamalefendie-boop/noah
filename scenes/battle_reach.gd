@@ -277,7 +277,7 @@ static func approach(uid: String, routes: Dictionary, at: Vector2i = Vector2i(-1
 		if best.is_empty() or score > best_score:
 			best_score = score
 			best = {"uid": uid, "cell": cell, "path": path, "wounds": wounds, "risks": risks,
-					"side": CombatStrikes.side_of(target, Combat.unit_dir(c, uid), cell),
+					"side": CombatStrikes.side_of(target, CombatWatch.facing(c, uid, cell, path), cell),
 					"killed": int(c["units"][uid]["wounds"]) + wounds >= int(c["units"][uid]["wounds_max"])}
 	return best
 

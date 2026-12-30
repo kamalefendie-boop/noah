@@ -180,6 +180,7 @@ func load_arc(errors: Array[String]) -> void:
 			errors.append("npcs.json: %s — armor бывает none, light, plate" % n)
 		if not ["light", "heavy"].has(str(nd.get("weapon", "light"))):
 			errors.append("npcs.json: %s — weapon бывает light, heavy" % n)
+		CombatStrikes.check_damage(nd, "npcs.json: %s" % n, errors)
 		if not STAMINAS.has(str(nd.get("stamina", "normal"))):
 			errors.append("npcs.json: %s — stamina бывает %s" % [n, ", ".join(STAMINAS)])
 		if nd.has("cause") and not ArcData.has_death_cause(str(nd["cause"])):
@@ -230,6 +231,7 @@ func compile_fight(id: String, cd: Dictionary, errors: Array[String]) -> Diction
 			errors.append("%s — %s: armor бывает none, light, plate" % [where, uid])
 		if not ["light", "heavy"].has(str(ud.get("weapon", "light"))):
 			errors.append("%s — %s: weapon бывает light, heavy" % [where, uid])
+		CombatStrikes.check_damage(ud, "%s — %s" % [where, uid], errors)
 		if int(ud.get("poison_hours", 0)) > 0 and not ArcData.has_death_cause("poison"):
 			errors.append("%s — %s: яд без причины смерти «poison» в deaths.json" % [where, uid])
 		CombatBlows.check(ud.get("blows", []), "%s — %s" % [where, uid], errors)
@@ -594,7 +596,7 @@ func join(c: Dictionary, code: String) -> void:
 		"wounds_max": int(nd.get("wounds_max", 3)), "armor": str(nd.get("armor", "none")),
 		"ai": "melee" if fighter else "civilian", "reach": int(nd.get("reach", 1)),
 		"power": int(nd.get("power", 1)) if fighter else 0, "traits": npc_traits(code),
-		"weapon": str(nd.get("weapon", "light")), "woman": bool(nd.get("woman", false)),
+		"weapon": str(nd.get("weapon", "light")), "damage": int(nd.get("damage", 1)), "woman": bool(nd.get("woman", false)),
 		"stamina": str(nd.get("stamina", "normal")), "order": _next_order(c), "blows": nd.get("blows", []),
 		# Чем убивает Ноя, если ударит его (свой в драке, прикрылся им): npcs.json → cause, иначе wake_kills (аудит В9).
 		"cause": str(nd.get("cause", nd.get("wake_kills", ""))),

@@ -71,6 +71,24 @@ func test_the_blow_waits_and_a_paid_step_saves() -> void:
 	assert_eq(WorldState.noah_heading, Rules.dir_towards(to, Vector2i(10, 18)), "лицом к врагу")
 
 
+## Знаки до ответа (#732): уйдёт последними силами — откроется; примет удар — умрёт.
+func test_the_last_dodge_and_the_deadly_blow_are_told() -> void:
+	_fight()
+	_blow()
+	assert_false(CombatDodge.drains(c, "g"))
+	assert_false(CombatDodge.kills(c, "g"), "целый Ной обычный удар переживёт")
+	c["noah_force"] = CombatForce.N["dodge_new"]
+	assert_true(CombatDodge.drains(c, "g"))
+	WorldState.noah_wounds = Combat.WOUND_HALVES
+	assert_true(CombatDodge.kills(c, "g"), "раненый — нет")
+	WorldState.noah_wounds = 0
+	c["units"]["g"]["damage"] = 2
+	assert_true(CombatDodge.kills(c, "g"), "очень сильный убивает с одного удара")
+	var to: Vector2i = _free()
+	_do("cdodge:%d,%d" % [to.x, to.y])
+	assert_eq(CombatOpen.state(c, Combat.NOAH), "spent", "так и вышло")
+
+
 func test_refusing_takes_the_blow_for_free() -> void:
 	_fight()
 	_blow()

@@ -160,6 +160,8 @@ static func unit(v: Variant) -> Dictionary:
 		"stamina": str(u.get("stamina", "normal")), "tired": int(u.get("tired", 0)),
 		"worked": bool(u.get("worked", false)), "order": int(u.get("order", -1)),
 	}
+	if int(u.get("damage", 1)) > 1:  # во сколько раз больше ран наносит (#732)
+		result["damage"] = int(u["damage"])
 	if str(u.get("open", "")) != "":  # открыт до своего хода (CombatOpen); ключ — только пока открыт
 		result["open"] = str(u["open"])
 	if not (u.get("blows", []) as Array).is_empty():  # свои удары сильного (CombatBlows)

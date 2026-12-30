@@ -18,9 +18,14 @@ static func why(c: Dictionary, target: String, attacker: String, from: Vector2i 
 	if own != "":
 		return own
 	var at: Vector2i = Combat.pos(c, attacker) if from == NONE else from
-	if CombatStrikes.side_of(Combat.pos(c, target), Combat.unit_dir(c, target), at) == "back":
+	if CombatStrikes.side_of(Combat.pos(c, target), facing(c, target, attacker, at), at) == "back":
 		return "back"
 	return "" if aware(c, target, attacker, at) else "unseen"
+
+
+## Куда смотрит цель, когда по ней бьют с at: за Ноем, который ещё только идёт туда, враг успеет повернуться.
+static func facing(c: Dictionary, target: String, attacker: String, at: Vector2i) -> int:
+	return CombatWatch.facing(c, target, at) if attacker == Combat.NOAH else Combat.unit_dir(c, target)
 
 
 ## Открыт сам по себе, с какой стороны ни бей: лежит, сбит (mark), выдохся; Ноя ещё и держат.

@@ -254,8 +254,6 @@ func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> Stri
 func _draw_tiles(center: Vector2i, wanted: Dictionary[Vector2i, bool]) -> void:
 	var zone: String = str(WorldState.combat.get("zone", ""))
 	var target: bool = _sector_uid != ""
-	var preview: Dictionary = Combat.blow_preview(_sector_uid) if target else {}
-	var facing: int = int(WorldState.combat["units"][_sector_uid]["dir"]) if target else 0
 	for cell: Vector2i in wanted:
 		var reachable: bool = routes.has(cell) or (hovering_move and cell == center)
 		var cover: bool = (reachable or cell == CombatGrid.noah()) and CombatNoah.hide_spot(cell)
@@ -264,7 +262,8 @@ func _draw_tiles(center: Vector2i, wanted: Dictionary[Vector2i, bool]) -> void:
 		var sector: bool = target and Rules.dist(center, cell) == 1
 		var color: Color = COLOR_REACH if reachable else COLOR_UNREACHABLE
 		if sector:
-			var hits: int = int(preview.get(Combat.side_of(center, facing, cell), 0))
+			# Именно с этой клетки: враг, который метит в Ноя, успеет повернуться к ней (#732).
+			var hits: int = CombatStrikes.noah_blow(WorldState.combat, _sector_uid, cell)
 			color = SECTOR_COLORS[clampi(hits, 0, SECTOR_COLORS.size() - 1)]
 		elif _threats.has(cell):
 			color = COLOR_THREAT

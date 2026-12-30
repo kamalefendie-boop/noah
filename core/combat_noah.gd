@@ -162,6 +162,7 @@ static func _noah_move(target: Vector2i) -> void:
 		if not Combat.active(c, Combat.NOAH) or CombatDodge.is_asking():
 			break  # ударили вслед: дальше — его ответ, а путь заново
 		var before: Vector2i = CombatGrid.noah(c)
+		var turns: Dictionary[String, int] = CombatWatch.before_step(c, cell)
 		if Grid.in_bush(CombatGrid.world(cell, c)) or Grid.in_bush(CombatGrid.world(before, c)):
 			for uid: String in Combat.unit_ids(c):
 				if Grid.in_bush(CombatGrid.world(cell, c)) and Combat.active(c, uid) and Combat.opponents(c, uid, Combat.NOAH) \
@@ -175,6 +176,7 @@ static func _noah_move(target: Vector2i) -> void:
 		WorldState.noah_dir = Rules.dir_towards(before, cell)
 		WorldState.noah_heading = WorldState.noah_dir
 		CombatGrid.move_noah(c, cell)
+		CombatWatch.turn(c, turns)
 		CombatSmoke.watch(c)
 		CombatMemory.observe_bushes(c)
 		CombatChase.stepped(c)

@@ -27,6 +27,7 @@
 		"on_catch": [],
 		"fighter": true,
 		"armor": "plate",
+		"wounds_max": 4,
 		"stamina": "tough",
 		"power": 3,
 		"nerve": "strong",
@@ -68,6 +69,7 @@
 		"name": "Сивый",
 		"idler_line": "Чего встал, щенок? Ноги лишние?",
 		"weapon": "heavy",
+		"damage": 2,
 		"on_catch": [
 			[
 				"event:sivy_cuffs"
@@ -79,6 +81,7 @@
 		"fighter": true,
 		"reach": 2,
 		"armor": "light",
+		"stamina": "tough",
 		"power": 2,
 		"nerve": "strong",
 		"traits": [

@@ -390,7 +390,7 @@ static func nameless() -> Dictionary:
 ## Поля человека в npcs.json. Неизвестное поле — ошибка загрузки (World.check_npcs, аудит 11.12, О3):
 ## опечатка иначе молча ничего не делает. Поле с «_» в начале — пояснение. Сила — power, как у бойцов
 ## в combats/*.json.
-const NPC_KEYS: Array[String] = ["name", "portrait", "woman", "fighter", "armor", "weapon", "power",
+const NPC_KEYS: Array[String] = ["name", "portrait", "woman", "fighter", "armor", "weapon", "damage", "power",
 		"wounds_max", "reach", "traits", "nerve", "fear", "wake_kills", "catch_zones", "on_catch", "on_flog",
 		"own_rules", "keeps_at", "bribe", "on_broken_promise", "snitch", "toward_noah", "on_crime",
 		"idler_line", "light", "tolerance", "stamina", "character", "nameless", "to_noah", "relations", "roles", "cause"]
