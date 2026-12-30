@@ -200,7 +200,7 @@
       "issue": 689,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "scenes/environment_signs.gd",
@@ -211,10 +211,15 @@
         "wash/spill.gdshader",
         "wash/spill.gdshader.uid",
         "tests/test_wash.gd",
-        "scenes/levels/story_view.gd"
+        "scenes/levels/story_view.gd",
+        "core/combat.gd",
+        "core/combat_grid.gd",
+        "tests/test_combat_actions.gd",
+        "tests/test_field_props.gd",
+        "wash/effects.gd"
       ],
       "note": "Отдельный показ масла и дёгтя ждёт согласования автора. №689 не входил в #729. База main b045c674, сохранить эффекты погоды.",
-      "updated": "2026-12-29T23:10:54+00:00"
+      "updated": "2026-12-30T00:00:59+00:00"
     },
     "NO-695": {
       "title": "Карты навыков и на пробуждении, которое закрепляет точку",
