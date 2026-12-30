@@ -246,7 +246,7 @@
       "issue": 732,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat_watch.gd",
@@ -303,9 +303,10 @@
         "tests/test_dodge_signs.gd.uid",
         "docs/index.md"
       ],
-      "note": "",
-      "updated": "2026-12-30T15:29:18+00:00",
-      "slot": true
+      "note": "Проверка: CI; потом слияние",
+      "updated": "2026-12-30T15:29:42+00:00",
+      "slot": true,
+      "pr": 734
     },
     "NO-733": {
       "title": "Согласовать горящее масло, жаровню и котёл с эффектами окружения (Codex)",
