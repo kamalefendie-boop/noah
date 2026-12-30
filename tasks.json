@@ -112,12 +112,23 @@
       "manual": false,
       "state": "active",
       "note": "",
-      "updated": "2026-12-30T00:44:50+00:00",
+      "updated": "2026-12-30T10:27:11+00:00",
       "owner": "codex-acec9c4146206888",
       "areas": [
         "scenes/combat_footwork.gd",
         "duel/two_hand.gd",
-        "tests/test_two_hand.gd"
+        "tests/test_two_hand.gd",
+        "scenes/noah_draw.gd",
+        "scenes/noah_figure.gd",
+        "scenes/cast_style.gd",
+        "scenes/combat_motion.gd",
+        "scenes/fall_pose.gd",
+        "scenes/fall_space.gd",
+        "scenes/fall_ragdoll.gd",
+        "scenes/person_figure.gd",
+        "tests/test_fall_space.gd",
+        "tests/test_combat_motion.gd",
+        "tests/test_person_figure.gd"
       ]
     },
     "NO-516": {
