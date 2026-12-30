@@ -2,11 +2,13 @@ extends RefCounted
 ## Котёл переваливается через ножку и ложится на бок. Изменяем только
 ## визуальную позу. Время всех фаз отсчитываем от одного события.
 const Painted = preload("res://scenes/levels/camp_objects.gd")
-const POUR := .20
-const LAND := .46
+const POUR := .445
+const LAND := .650
 const HIT := .57
-const EMPTY := .64
-const END_STREAM := .885
+const EMPTY := .91
+const LAST_FLIGHT := .15
+const END_STREAM := EMPTY + LAST_FLIGHT
+const RINGS := 13
 const REST := 1.21
 const STEPS := 48
 var spin: Basis
@@ -67,3 +69,40 @@ func tilt(a: float) -> Transform3D:
 func finish(pot: Painted, body: MeshInstance3D) -> void:
 	pot.tip()
 	body.transform = tilt(_rest_angle)*Transform3D(spin,Vector3.ZERO)
+
+
+## Движение каждой порции задаёт нижняя точка обода в момент отрыва.
+## Как у бочки, с падением напора последние порции летят ближе.
+func lip(t: float) -> Vector3:
+	return tilt(angle(t)) * Vector3(-.35, .685, 0.)
+
+
+static func pressure(t: float) -> float:
+	var left := 1. - clampf((t-POUR)/(EMPTY-POUR),0.,1.)
+	return left*left
+
+
+static func duration(t: float) -> float:
+	return lerpf(LAND-POUR,LAST_FLIGHT,clampf((t-POUR)/(EMPTY-POUR),0.,1.))
+
+
+func packet(t: float, now: float) -> Vector4:
+	var at := lip(t)
+	var flight := duration(t)
+	var age := clampf(now-t,0.,flight)
+	var u := age/flight
+	var head := pressure(t)
+	at.x -= age*2.03*sqrt(head)
+	at.y = lerpf(at.y,.029,u) + 4.905*age*(flight-age)
+	var radius := .112*pow(head,.72)*smoothstep(POUR-.008,POUR+.085,t)
+	return Vector4(at.x,at.y,.016*u*sin(t*48.),radius*(1.-.12*u))
+
+
+func stream(now: float) -> PackedVector4Array:
+	var rows := PackedVector4Array()
+	# Обратное отображение времени приземления в момент отрыва.
+	var oldest := lerpf(POUR,EMPTY,clampf((now-LAND)/(END_STREAM-LAND),0.,1.))
+	for i: int in RINGS:
+		var t := lerpf(clampf(now,POUR,EMPTY),oldest,float(i)/(RINGS-1))
+		rows.append(packet(t,now))
+	return rows

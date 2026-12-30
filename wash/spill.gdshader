@@ -25,6 +25,8 @@ uniform sampler2D routes : filter_linear, repeat_disable;
 uniform float water_span = 1.;
 uniform vec2 extent = vec2(1.);
 uniform float damp;
+uniform int wick_count = 0;
+uniform vec4 wicks[20]; // xz на земле, радиус и высота языка
 uniform vec4 burn_line; // начало XZ, возраст в секундах, скорость фронта
 varying vec2 cell;
 varying vec2 center;
@@ -138,20 +140,29 @@ float shoreline(vec2 p, vec2 source, float bend, float curl, float grit) {
 	return min(lake,dry) + .085*(grit-.5) + .078*(curl-.5);
 }
 
-// В координатах струи x направлен от горловины вперёд. Лопасти
-// пятна начинаются у одного следа, под ободом остаётся короткий наплыв.
+// Радиус ручья плавно сужается. Мелкие колебания остаются на берегу,
+// а силуэт задают три потока с разными изгибами и длиной.
+float rivulet(vec2 p, vec2 a, vec2 b, float r0, float r1) {
+	vec2 v=b-a;
+	float k=clamp(dot(p-a,v)/dot(v,v),0.,1.);
+	return mix(r0,r1,k)-length(p-a-v*k);
+}
+
 float oil_bank(vec2 p, float bend, float curl, float grit) {
-	vec2 q = p + .117*(vec2(bend,curl)-.5) + .062*(vec2(grit,curl)-.5);
-	q.y += .12*sin(6.3*p.x+1.6*p.y+.47*bend);
-	q.x += .09*sin(7.7*p.y+2.3*p.x+curl*.39);
-	q.y -= .085*sin(4.6*q.x+.6) + .10*smoothstep(.1,.8,q.x);
-	float body = .478 - length((q-vec2(.42,.05))*vec2(.74,1.05));
-	float tongue = .272 - length((q-vec2(.98,-.14))*vec2(.62,1.10));
-	float lip = .25 - length((q-vec2(.25,.44))*vec2(1.,1.15));
-	float stream=.17-length((q-vec2(.92,.31))*vec2(.54,1.14));
-	float d = unite(unite(body,tongue,.15),lip,.11);
-	d=unite(d,stream,.085);
-	return d+.096*(bend-.5)+.079*(grit-.5);
+	vec2 q=p+.112*(vec2(bend,curl)-.5)+.047*(vec2(grit,curl)-.5);
+	q.y+=.051*sin(8.4*p.x+2.5*p.y+.54*bend);
+	q.x+=.049*sin(8.7*p.y+1.6*p.x+curl*.39);
+	float head=rivulet(q,vec2(-.075,.0),vec2(.235,.064),.177,.299);
+	float flow=rivulet(q,vec2(.225,.055),vec2(.708,-.206),.236,.228);
+	float trail=rivulet(q,vec2(.697,-.203),vec2(1.365,-.17),.24,.083);
+	float lip=rivulet(q,vec2(.045,.09),vec2(.178,.46),.145,.205);
+	float hook=rivulet(q,vec2(.194,.444),vec2(.619,.57),.191,.083);
+	float arm=rivulet(q,vec2(.55,-.11),vec2(.71,.295),.131,.139);
+	float tip=rivulet(q,vec2(.713,.286),vec2(1.211,.455),.166,.099);
+	float d=unite(head,unite(flow,trail,.089),.118);
+	d=unite(d,unite(lip,hook,.081),.134);
+	d=unite(d,unite(arm,tip,.072),.079);
+	return d+.078*(bend-.5)+.062*(grit-.5);
 }
 
 // Те же низины, уровень заполнения и бумага, что у дождя в map_air.
@@ -223,13 +234,16 @@ void fragment() {
 	vec2 delta = ground-mouth;
 	vec2 along = vec2(dot(delta,flow),dot(delta,vec2(-flow.y,flow.x)));
 	float nearest = 10.;
+	float second = 10.;
 	float dist;
 	if (directed) {
 		// Короткие протоки соединяют зоны под ногами. Огибаем
 		// препятствия мягким берегом без квадратов боевой сетки.
 		if (along.x < -.55 || along.x > 2.1 || abs(along.y) > 1.65) { discard; }
 		for (int i=0; i<oil_count; i++) {
-			nearest = min(nearest, distance(ground,oil_cells[i]));
+			float d=distance(ground,oil_cells[i]);
+			second=min(second,max(nearest,d));
+			nearest=min(nearest,d);
 		}
 		if (nearest > .89*oil_width) { discard; }
 		dist = oil_bank(along,bend,curl,grit);
@@ -286,9 +300,10 @@ void fragment() {
 	vec2 axis = vec2(ground.x-ground.y,ground.x+ground.y);
 	dist = max(dist, .27-travel+.11*(curl-.5));
 	if (directed) {
-		float bank = .714*oil_width - nearest + .204*(bend-.5) + .079*(grit-.5);
-		float toes = .238*oil_width - nearest + .105*(curl-.5) + .036*(grit-.5);
-		dist = min(unite(dist,toes,.199),bank);
+		float bridge=1.-smoothstep(.72,.89,second/oil_width);
+		float bank = (.714+.11*bridge)*oil_width - nearest + .204*(bend-.5) + .079*(grit-.5);
+		float toes = .188*oil_width - nearest + .105*(curl-.5) + .036*(grit-.5);
+		dist = min(unite(dist,toes,.109),bank);
 		dist = min(dist,along.x+.49+.10*(bend-.5));
 	}
 	vec3 color;
@@ -325,6 +340,11 @@ void fragment() {
 			light += vec3(.27,.245,.183)*spec;
 			ink *= .78 + .21*curl;
 		}
+		if (directed) {
+			float run=wash(along*vec2(2.1,8.7)+.67*curl);
+			ink=mix(ink*.78,vec3(.015,.017,.025),smoothstep(.18,.94,run)*.68);
+			light+=vec3(.39,.213,.088)*lip*smoothstep(.22,.72,run)*.37;
+		}
 		color=ink+light + vec3(.225,.20,.16)*sky*sky;
 		opacity=pool* mix(.91,.64,smoothstep(.05,.25,dist)) * (1.-.69*water);
 	}
@@ -340,16 +360,43 @@ void fragment() {
 		float burnt=smoothstep(-.038,.086,advance);
 		float crest=1.-smoothstep(.012,.28,abs(advance-.08));
 		float fold=wash(ground*4.81+.42*curl+vec2(.71,-.36)*seconds);
-		float sparks=smoothstep(.625,.765,fold*.64+.36*grit);
-		float edge=1.-smoothstep(.018,.11,abs(dist-.078));
-		float seam=sin(18.*along.y+6.2*fold+3.*sin(6.*along.x-1.73*seconds)+.77*seconds);
-		float stitch=smoothstep(.38,.91,seam)*smoothstep(.31,.68,fold+.11*grit);
-		float red=.19+.26*fold+.38*stitch+.22*edge+.20*sparks;
-		vec3 ember=mix(vec3(.016,.007,.004),vec3(.41,.035,.002),smoothstep(.21,.72,red));
-		ember+=vec3(.74,.198,.011)*smoothstep(.68,1.,red);
-		ember+=vec3(.93,.32,.043)*crest*(.46+.72*curl);
+		// Жар собирается под изгибами пламени. Оставляем видимыми
+		// и маслянистый берег, и тёмные просветы между языками.
+		vec2 sample_at=ground+.094*(vec2(curl,fold)-.5)+.043*(vec2(grit,bend)-.5);
+		float ribbon=-1.;
+		float reflection=-1.;
+		for(int i=0;i<wick_count;i++){
+			vec4 wick=wicks[i];
+			vec2 rel=sample_at-wick.xy;
+			float area=wick.z*1.18+.028-length(rel);
+			ribbon=unite(ribbon,area,.143);
+			if(film){
+				vec2 strip=vec2(rel.x-rel.y,rel.x+rel.y)*.707;
+				strip.y-=clamp(strip.y,0.,wick.w*.56);
+				reflection=max(reflection,wick.z-length(strip));
+			}
+		}
+		float hot=smoothstep(-.111,.052,ribbon);
+		float edge=(1.-smoothstep(.006,.032,abs(ribbon+.022)))*smoothstep(.36,.67,fold);
+		float seam=sin(22.*along.y+4.6*fold+3.*sin(5.1*along.x-1.34*seconds)+.82*seconds);
+		float stitch=smoothstep(.60,.98,seam)*smoothstep(.30,.72,fold+.13*grit);
+		float flamelet=smoothstep(.51,.85,.47*grit+.53*fold+.12*hot);
+		float glow=.125+.18*fold+.51*hot+.30*edge+.32*stitch+.11*flamelet;
+		vec3 ember=mix(color*.32,vec3(.33,.023,.003),smoothstep(.32,.76,glow));
+		ember+=vec3(.71,.148,.009)*smoothstep(.65,.97,glow);
+		ember+=vec3(1.01,.374,.034)*(edge*.55+flamelet*hot*.23+crest*(.30+.52*curl));
+		float glow_alpha=opacity;
+		if(film){
+			// Дроблёная дорожка отражения на мокрой плёнке остаётся за краем огня.
+			float rip=wash(axis*vec2(2.7,23.)+vec2(.6*curl,fold-.42*seconds));
+			float flash=smoothstep(-.089,.056,reflection)*smoothstep(.32,.76,rip);
+			ember+=vec3(1.05,.414,.056)*flash;
+			glow_alpha=max(opacity,water*(.65*hot+.16*edge+.35*flash));
+		} else {
+			glow_alpha=max(opacity, min(1.,opacity*5.)*(.62+.35*hot));
+		}
 		color=mix(color,ember,burnt);
-		opacity=mix(opacity,min(1.,opacity*(film ? 1.3 : 1.59)),burnt);
+		opacity=mix(opacity,min(1.,glow_alpha),burnt);
 	}
 	ALBEDO=color;
 	ALPHA=opacity;

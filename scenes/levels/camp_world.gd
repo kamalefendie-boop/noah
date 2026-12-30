@@ -156,7 +156,7 @@ func _build_objects() -> void:
 	super()
 	for id: String in _object_bodies:
 		var body: MeshInstance3D = _object_bodies[id]
-		body.layers = 0
+		LastSight.switch_layer(body, 0)
 		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not layout.anchors.has(id):
 			body.hide()

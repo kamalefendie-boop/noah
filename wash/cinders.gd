@@ -176,6 +176,10 @@ static func spray(key: String, at: Vector3, side: float, start: Vector3, middle:
 			if target.length() > 4.0 or target.dot(axis) < .0:
 				lip = dest + Vector3.UP*.07
 			else:
+				# Основная масса проходит при ударе. Позже у края
+				# остаются отдельные мелкие головни и искры.
+				delay = .026 + .253*pow(1.-r,1.55) + .035*h
+				mass *= 1. - .33*smoothstep(.14,.31,delay)
 				lip = start + bowl.lip(DROP+delay,(shift.x+uv.x-1.)*.21)
 		dest.y += .012+mass*.33
 		var delta := (dest-lip).slide(Vector3.UP)
@@ -183,6 +187,9 @@ static func spray(key: String, at: Vector3, side: float, start: Vector3, middle:
 		var bounce := (.11+.22*h)*minf(1.,reach)
 		var land := dest - delta.normalized()*bounce + lateral*(uv.y-.5)*bounce*.64
 		var duration := clampf(sqrt(2.*lip.y/9.81)+.095*(reach-.9)+.09*(h-.5),.19,.61)
+		if bowl != null:
+			# Низкий обод даёт короткую дугу, затем уголь катится по земле.
+			duration = minf(duration, sqrt(2.*maxf(.01,lip.y)/9.81)+.075)
 		if spark: duration += .10
 		list.append({"start":lip,"land":land,"end":dest,"delay":delay,"span":duration,
 			"spark":spark,"radius":mass,"salt":r,"spin":11.*uv.x,"heat":d,"bounce":.135+.16*r})
@@ -337,7 +344,13 @@ func _drift(path: Dictionary) -> void:
 		var shape := rotation.scaled_local(Vector3(1.48+.39*r,.91,1.47-.23*r)*w)
 		if bit.spark: shape=Basis(Vector3.BACK,.34*sin(angle)).scaled_local(Vector3(.79,2.6,.85)*w)
 		mesh.set_instance_transform(i,Transform3D(shape,p-item.at))
-		mesh.set_instance_custom_data(i,Color(value,fposmod(r+bit.spin,1.),float(bit.spark),1.))
+		mesh.set_instance_custom_data(i, ember_data(bit, path.time, value))
+
+
+## С первого касания земли дождь постепенно гасит и сам скол, и его ореол.
+static func ember_data(bit: Dictionary, t: float, value: float) -> Color:
+	var exposure := smoothstep(0., .34, t - bit.delay - bit.span)
+	return Color(value, fposmod(bit.salt+bit.spin, 1.), float(bit.spark), exposure)
 
 
 func advance(dt: float, rain: float, night: bool, wind: Vector4=Vector4.ZERO) -> void:

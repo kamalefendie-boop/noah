@@ -2,7 +2,7 @@ extends RefCounted
 ## В плоскости падения ищем общую касательную к ножке и ободу.
 ## Ручка иногда касается земли раньше обруча. Учитываем её по вершинам того же GLB.
 const Kit = preload("res://scenes/levels/prop_kit.gd")
-const SPILL_START := .30
+const SPILL_START := .535
 const IMPACT := .68
 const REST := 1.29
 var direction: Vector3
@@ -113,7 +113,7 @@ static func empty(bowl: MeshInstance3D) -> void:
 func apply(bowl: MeshInstance3D, seconds: float, lamp: OmniLight3D = null) -> void:
 	bowl.transform = pose(seconds)
 	var hot: MeshInstance3D = bowl.get_node("Hot")
-	var slide := smoothstep(SPILL_START-.095,IMPACT-.09,seconds)
+	var slide := smoothstep(SPILL_START-.085,IMPACT,seconds)
 	if slide > .34 and bowl.mesh != _shell:
 		empty(bowl)
 	hot.visible = slide < 1.
