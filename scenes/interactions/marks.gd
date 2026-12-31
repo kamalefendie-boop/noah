@@ -12,6 +12,8 @@ var borders: Array[Dictionary] = []
 var _camp: Dictionary = {}
 var _old_alt := false
 var _parts: Dictionary = {}
+var _floors: Dictionary[String, Rect2i] = {}
+var _floor_source: Dictionary = {}
 var _next_commands := 0
 var _reserved: Array[Rect2] = []
 const NIGHT_OBJECT := 4
@@ -173,13 +175,20 @@ func _process(_delta: float) -> void:
 
 
 ## Рамка места: у палатки — по её полу, а не по двору вокруг (#506).
-static func floor_box(id: String) -> Rect2i:
+func floor_box(id: String) -> Rect2i:
+	# Пол неизменен до загрузки арки. При загрузке Perception заменяет весь словарь.
+	if not is_same(_floor_source, Perception.zone_access_data):
+		_floor_source = Perception.zone_access_data
+		_floors.clear()
+	if _floors.has(id):
+		return _floors[id]
 	var inside: Dictionary = (Perception.zone_access_data.get(id, {}) as Dictionary).get("inside", {})
 	if inside.is_empty():
 		return Rules.ctx().zone_rects[id]
 	var box := Rect2i(inside.keys()[0], Vector2i.ONE)
 	for cell: Vector2i in inside:
 		box = box.merge(Rect2i(cell, Vector2i.ONE))
+	_floors[id] = box
 	return box
 
 
@@ -296,11 +305,25 @@ func _one(key: String, cam: Camera3D, focused: bool, inspect: bool) -> void:
 		return
 	var screen := cam.unproject_position(anchor)
 	var bounds := get_viewport_rect()
-	if not zone.has_area() and not bounds.grow(bounds.size.y * 3.0 / cam.size).has_point(screen):
-		return
-	var info := targets.describe(key, false)
+	var meshes: Array
+	var hearth := false
+	if not zone.has_area():
+		if not bounds.grow(bounds.size.y * 3.0 / cam.size).has_point(screen):
+			return
+		meshes = _mesh_list(root, key)
+		hearth = _parts[key].hearth
+		if hearth:
+			screen = cam.unproject_position(anchor + Vector3.UP * .4)
+	# Контур большого места может попасть в кадр, даже если его знак остался за краем.
+	var group := Rect2()
+	if focused or inspect:
+		var side := 32.0 if focused else 24.0
+		group = Rect2(screen - Vector2(side * .5, side), Vector2.ONE * side)
+	var show_icon := group.has_area() and bounds.intersects(group)
+	var info: Dictionary = targets.describe(key, false) if show_icon else {}
 	var style := 3 if focused else (2 if inspect else 1)
-	if not info.enabled:
+	var enabled: bool = info.enabled if show_icon else targets.is_enabled(key)
+	if not enabled:
 		style = NIGHT_OBJECT if kind == "object" and not Clock.is_daylight(WorldState.step) else 0
 	if zone.has_area():
 		var line := Wayfinding.zone_outline(zone, cam)
@@ -313,17 +336,12 @@ func _one(key: String, cam: Camera3D, focused: bool, inspect: bool) -> void:
 				var b := start.move_toward(line[i+1], 20)
 				borders.append({"line": PackedVector2Array([a,start,b]), "color": TONES[style]})
 	else:
-		for part: Variant in _mesh_list(root, key):
+		for part: Variant in meshes:
 			if is_instance_valid(part):
-				edges.trace(part, style, _parts[key].hearth)
-		if _parts[key].hearth:
-			screen = cam.unproject_position(anchor + Vector3.UP * .4)
-	if focused or inspect:
-		var side := 32.0 if focused else 24.0
+				edges.trace(part, style, hearth)
+	if show_icon:
 		var role := primary(info)
 		if role.is_empty(): return
-		var group := Rect2(screen - Vector2(side * .5, side), Vector2.ONE * side)
-		if not bounds.intersects(group): return
 		group = badge_box(bounds, group, _reserved)
 		if not group.has_area(): return
 		_reserved.append(group)
