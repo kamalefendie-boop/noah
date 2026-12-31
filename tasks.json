@@ -264,24 +264,6 @@
       "updated": "2026-12-31T19:57:06+00:00",
       "slot": true,
       "pr": 750
-    },
-    "NO-747": {
-      "title": "Синхронизировать крик гоблина и падение с попаданием брошенного ножа (Codex)",
-      "issue": 747,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-776436b799290929",
-      "areas": [
-        "scenes/sfx.gd",
-        "scenes/world_view.gd",
-        "tests/test_goblin_voice.gd"
-      ],
-      "note": "409586c0 от 553bbe39, дерево d7f7b277. GUT 2789/2789, запуск, два масштаба 7 и 13, независимая сверка Анимаций. Ожидает Actions.",
-      "updated": "2026-12-31T20:29:27+00:00",
-      "slot": true,
-      "pr": 751,
-      "merging": true
     }
   }
 }
