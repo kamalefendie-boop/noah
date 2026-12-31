@@ -51,6 +51,12 @@ func test_wakes_follow_ford_layout_downstream() -> void:
 		var uv := Vector2(local.x,local.z)/(bed.mesh as PlaneMesh).size
 		assert_lt(uv.length(),.30,"Камни лежат в сплошной части дна")
 		var main_row: bool = row[6]=="step"
+		var dims: Array = atlas[int(row[3])].metres
+		var profile := Ground.stone_profile(row,dims)
+		assert_eq(profile.r,float(main_row))
+		assert_almost_eq(profile.g,float(dims[0]),.0001)
+		assert_almost_eq(profile.b,float(dims[1]),.0001)
+		assert_almost_eq(profile.a,float(row[2]),.0001)
 		assert_eq(Ground.has_crest(row),main_row)
 		foamy+=int(Ground.has_crest(row))
 		if DisplayServer.get_name()!="headless":

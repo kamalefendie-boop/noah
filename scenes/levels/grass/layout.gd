@@ -217,7 +217,10 @@ func border(cell: Vector2i) -> PackedFloat32Array:
 		if _sample()>=density*(.27+.65*growth):
 			continue
 		var tone := .52+.24*growth+.08*_sample()
-		var height := .072+.118*sqrt(density)*(.52*growth+.48*_sample())
+		# На истоптанном краю тон и длина стеблей затухают вместе.
+		var edge := smoothstep(.22,.81,density)
+		tone *= lerpf(.77,1.,edge)
+		var height := .055+.131*sqrt(density)*(.52*growth+.48*_sample())
 		var angle := TAU*_sample()
 		for j: int in (3 if growth>.48 else 2):
 			var root := p

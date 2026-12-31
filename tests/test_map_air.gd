@@ -83,3 +83,32 @@ func test_light_shelter_pause_and_rewind_are_visual_only() -> void:
 	assert_eq(air.paint.get_shader_parameter("climate"),saved)
 	assert_eq(air.exposure,1.)
 	assert_eq(WorldState.fingerprint(),original)
+
+
+func test_spit_uses_its_own_shadow_anchor_even_without_main_fire() -> void:
+	var air := Air.new()
+	var kitchen := Node3D.new()
+	var lamp := OmniLight3D.new()
+	var indoors := OmniLight3D.new()
+	add_child_autofree(air)
+	add_child_autofree(kitchen)
+	add_child_autofree(indoors)
+	indoors.hide()
+	air.indoors = indoors
+	air.paint.shader = Air.Ink
+	air.set_process(false)
+	kitchen.add_child(lamp)
+	kitchen.position = Vector3(97.,0.,89.)
+	air.bind_hearths({"small_fire": kitchen})
+	lamp.position = Vector3(.05,.85,.02)
+	WorldState.step = Clock.time_to_step(2,23,0)
+	air._process(.1)
+	var anchor: Vector2 = air.paint.get_shader_parameter("spit_pit")
+	var small: Vector4 = air.paint.get_shader_parameter("hearth_b")
+	assert_eq(anchor, Vector2(97.,89.))
+	assert_almost_eq(small.x, 97.05, .001)
+	assert_gt(small.w, 0.)
+	assert_eq(air.paint.get_shader_parameter("hearth_a"), Vector4.ZERO)
+	kitchen.hide()
+	air._process(.1)
+	assert_eq(air.paint.get_shader_parameter("hearth_b"), Vector4.ZERO)

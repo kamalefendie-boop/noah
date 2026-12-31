@@ -59,6 +59,11 @@ func _process(delta: float) -> void:
 	var dark := SkyCycle.dusk(WorldState.step)
 	if dark != _night_fire:
 		_night_fire = dark
+		pavilion.lamp.light_energy = .52*dark
+		for layer: ShaderMaterial in horst_ink.ink.values():
+			layer.set_shader_parameter("dusk",dark)
+		for layer: ShaderMaterial in wagon_ink.wagons.values():
+			layer.set_shader_parameter("dusk",dark)
 		ground_plate.material_override.set_shader_parameter("hearth_light", dark)
 		for material: ShaderMaterial in ink.values():
 			material.set_shader_parameter("hearth_light", dark)

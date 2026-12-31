@@ -43,6 +43,9 @@ func setup(tent: Prop) -> void:
 		mat.set_shader_parameter("regalia",part.get_parent().name=="Regalia")
 		mat.set_shader_parameter("cover",COVER)
 		mat.set_shader_parameter("room",ROOM)
+		mat.set_shader_parameter("weave",preload("res://assets/camp/items.png"))
+		var rug := Prop.TABLE_RUG
+		mat.set_shader_parameter("rug_bounds",Vector4(rug.position.x,rug.position.y,rug.size.x,rug.size.y))
 		mat.set_shader_parameter("anchor",tent.global_position)
 		mat.set_shader_parameter("floor_layer",part==floor_disk)
 		mat.set_shader_parameter("near_wall",orig!=null and orig.get_shader_parameter("near_wall")==true)

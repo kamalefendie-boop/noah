@@ -561,3 +561,38 @@ func test_fighters_share_fill_without_revealing_hidden_meshes() -> void:
 	assert_eq((model.get_child(0) as MeshInstance3D).layers, 1 | (1 << 19))
 	assert_eq((model.get_child(1) as MeshInstance3D).layers, 0)
 	assert_eq((model.get_child(2) as MeshInstance3D).layers, 8)
+
+
+func test_evening_fill_warms_the_figure_without_touching_other_layers() -> void:
+	TestKit.reset()
+	var camp_world := preload("res://scenes/levels/camp_world.gd")
+	var fill := DirectionalLight3D.new()
+	add_child_autofree(fill)
+	fill.light_cull_mask = 1 << 19
+	fill.rotation_degrees = Vector3(-28,56,0)
+	camp_world.set_fill(fill, Clock.time_to_step(2,13,0))
+	var day := fill.light_energy
+	assert_eq(fill.light_color, Color.WHITE)
+	camp_world.set_fill(fill, Clock.time_to_step(2,23,0))
+	assert_gt(fill.light_energy, day)
+	assert_gt(fill.light_color.r, fill.light_color.b)
+	assert_gt(fill.rotation_degrees.x, -28.)
+	assert_eq(fill.light_cull_mask, 1 << 19)
+	camp_world.set_fill(fill, Clock.time_to_step(2,13,0))
+	assert_almost_eq(fill.light_energy, day, .001)
+	assert_eq(fill.light_color, Color.WHITE)
+
+
+func test_strap_is_only_for_lia_in_pias_outfit() -> void:
+	var camp_world := preload("res://scenes/levels/camp_world.gd")
+	var model := Node3D.new()
+	add_child_autofree(model)
+	var cloth := ShaderMaterial.new()
+	cloth.shader = preload("res://company/print.gdshader")
+	cloth.set_shader_parameter("baldric", 0.)
+	model.set_meta(&"field_material", cloth)
+	camp_world.camp_strap(model, "pia", "pia")
+	camp_world.camp_strap(model, "lia", "agnes_2")
+	assert_eq(cloth.get_shader_parameter("baldric"), 0.)
+	camp_world.camp_strap(model, "lia", "pia")
+	assert_eq(cloth.get_shader_parameter("baldric"), 1.)

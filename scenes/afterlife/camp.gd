@@ -6,8 +6,7 @@ const Kit = preload("res://scenes/levels/prop_kit.gd")
 const SkyCycle = preload("res://scenes/levels/sky_cycle.gd")
 const Marks = preload("res://scenes/afterlife/marks.gdshader")
 const Shell = preload("res://scenes/levels/tent/shell.gd")
-const KITS := [["wine_jug","mug"],["bucket_full","bowl_empty"],["tray","bread"],["bundle","book"],
-	["bucket","mug_empty"],["bowl","mug"],["book","mug_empty"],["wine_jug","bowl_empty"]]
+const Details = preload("res://scenes/levels/paint_probe/camp_details.gd")
 enum { CONTACT, BOOT, HOOF, MIST, GNAT, DUST }
 enum { HOME, DARK, SORTED, PACKED }
 var view: WorldView
@@ -112,24 +111,36 @@ func _pitch(tent: Shell) -> void:
 	var porch := Node3D.new()
 	add_child(porch)
 	porch.global_transform = tent.global_transform
-	var kit: Array = KITS[homes.size()%KITS.size()]
+	var kit: Array = Details.PROPS.get(tent.tent_id,["bowl","mug"])
 	var things := Node3D.new()
 	porch.add_child(things)
 	var origin := Vector3(tent.door*(tent.half_length+.19),.01,tent.half_width*.69)
-	_prop(things,kit[0],origin)
-	# Мелочь ставим вдоль полога: выступающую вперёд кружку задевали на обеих сетках (#722).
-	_prop(things,kit[1],origin+Vector3(0,0,-.30)).rotation.y = 1.1
+	# Вдоль полога, за краем входа (±.80 м). У возниц меньше места,
+	# поэтому рядом с ведром узкая фляга. Вперёд не выступаем (#722).
+	var corner := origin
+	corner.z = minf(1.40,tent.half_width-.19)
+	var gap := .29 if tent.tent_id=="drivers_tent" else .37
+	_prop(things,kit[0],corner)
+	# Ведро у пятой палатки ближе к косяку, вдали от диагонального шага.
+	var small := _prop(things,kit[1],corner-Vector3.BACK*gap)
+	small.rotation.y = 0. if kit[1]=="bucket_full" else 1.1
 	var packed := Node3D.new()
 	porch.add_child(packed)
 	_prop(packed,"bundle",origin)
 	var post := Vector3(origin.x,.01,-origin.z)
 	var lit := _prop(porch,"lantern_post",post)
 	var dark := _prop(porch,"lantern_post_out",post)
+	Details.dress(lit,dark,tent.door,tent.tent_id)
+	lit.hide()
+	var layers: Array = []
+	var tent_index: int = stage.squad_ink.owners.find(tent)
+	if tent_index >= 0:
+		layers = stage.squad_ink.layers[tent_index]
 	var rolls := Node3D.new()
 	porch.add_child(rolls)
 	rolls.hide()
 	homes.append({"tent":tent,"lit":lit,"dark":dark,"things":things,"packed":packed,
-			"rolls":rolls,"people":[],"beds":Places.beds_of(tent.tent_id)})
+			"layers":layers,"wick":lit.get_node_or_null("WickLight"),"rolls":rolls,"people":[],"beds":Places.beds_of(tent.tent_id)})
 
 
 # Та же пропитка и фактура, что у палаток. Готовим геометрию только при разборе.
@@ -208,7 +219,9 @@ func _update_day(now: int) -> void:
 		fly.visible = hour > 9. and hour < 21.
 	for home: Dictionary in homes:
 		var phase := state(home.people,now)
-		var lit := phase == HOME and SkyCycle.dusk(now) > .4
+		var lit: bool = phase == HOME and home.wick != null and SkyCycle.dusk(now) > .4
+		if home.lit.visible != lit:
+			Details.reflect_on_canvas(home.layers,home.wick,lit)
 		home.lit.visible = lit
 		home.dark.visible = not lit and phase < PACKED
 		home.things.visible = phase < SORTED

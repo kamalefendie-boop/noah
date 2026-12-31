@@ -85,6 +85,7 @@ func _ready() -> void:
 	for code: String in _people:
 		var actor: PersonFigure = _people[code].figure
 		if actor != null:
+			camp_strap(actor.model, code, actor._key)
 			for part: MeshInstance3D in actor.model.find_children("*","MeshInstance3D",true,false):
 				if part.layers == 1:
 					part.layers |= stage.HERO_LIGHT
@@ -105,10 +106,27 @@ func _process(delta: float) -> void:
 				WorldState.combat.is_empty() and not figure._noah_dying, delta)
 	if _bounce != null and WorldState.step != _bounce_step:
 		_bounce_step = WorldState.step
-		var height := SkyCycle.direction(SkyCycle.hour_at(_bounce_step)).y
-		var low := 1. - smoothstep(.30,.86,height)
-		_bounce.light_energy = .58 + .34 * low
-		_bounce.light_color = Color.WHITE.lerp(Color("daeaff"), low)
+		set_fill(_bounce, _bounce_step)
+
+
+## У Лии и Пии одна модель. На личном материале Лии используем
+## уже нарисованную перевязь. Палитра, меш, общий комплект и портреты прежние.
+static func camp_strap(model: Node3D, code: String, outfit: String) -> void:
+	if code == "lia" and outfit == "pia" and model.has_meta(&"field_material"):
+		var cloth := model.get_meta(&"field_material") as ShaderMaterial
+		if cloth != null:
+			cloth.set_shader_parameter("baldric", 1.)
+
+
+## Ночью мягкий отражённый свет идёт ниже, к лицу и груди.
+## Верх плеч уже ловит луну и огонь. Слой фигур не освещает декорации.
+static func set_fill(lamp: DirectionalLight3D, step: int) -> void:
+	var height := SkyCycle.direction(SkyCycle.hour_at(step)).y
+	var low := 1. - smoothstep(.30,.86,height)
+	var night := SkyCycle.dusk(step)
+	lamp.light_energy = .58 + .34 * low + .28 * night
+	lamp.light_color = Color.WHITE.lerp(Color("fff0d7"), night)
+	lamp.rotation_degrees.x = lerpf(-28., -16., night)
 
 
 func _update_people(delta: float = 0.0) -> void:

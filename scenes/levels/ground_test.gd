@@ -80,7 +80,7 @@ func _details(node: MultiMeshInstance3D) -> void:
 	batch.instance_count = patches.size()
 	var tex: Vector2 = atlas.get_size()
 	var stones: Array[Transform3D] = []
-	var crests: PackedByteArray = PackedByteArray()
+	var crests := PackedColorArray()
 	for i: int in patches.size():
 		var row: Array = patches[i]
 		var entry: Dictionary = entries[int(row[3])]
@@ -101,7 +101,7 @@ func _details(node: MultiMeshInstance3D) -> void:
 		if ford:
 			ratio = 1.19
 			stones.append(wake_transform(row,metres[1]))
-			crests.append(int(has_crest(row)))
+			crests.append(stone_profile(row,metres))
 		batch.set_instance_color(i, Color(ratio * .25, float(ford), opacity))
 		batch.set_instance_custom_data(i, Color(rect[0]/tex.x, rect[1]/tex.y, rect[2]/tex.x, rect[3]/tex.y))
 	node.multimesh = batch
@@ -135,13 +135,18 @@ static func has_crest(row: Array) -> bool:
 	return row.size()>6 and row[6]=="step"
 
 
+# Рябь ориентируем по той же опоре и овалу, что и рисунок камня.
+static func stone_profile(row: Array, metres: Array) -> Color:
+	return Color(float(has_crest(row)),metres[0],metres[1],row[2])
+
+
 # Один вызов отрисовки на весь брод. Центры и поперечник взяты из раскладки камней.
 static func wake_transform(row: Array, width: float) -> Transform3D:
 	var axes: Basis = Basis.IDENTITY.scaled(Vector3(2.0,1.,width*2.9))
 	return Transform3D(axes,Vector3(row[0]+WAKE_OFFSET,.011,row[1]))
 
 
-func _wakes(stones: Array[Transform3D], crests: PackedByteArray) -> void:
+func _wakes(stones: Array[Transform3D], crests: PackedColorArray) -> void:
 	var wakes: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	wakes.name = "Wakes"
 	wakes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -159,7 +164,7 @@ func _wakes(stones: Array[Transform3D], crests: PackedByteArray) -> void:
 	batch.instance_count = stones.size()
 	for i: int in stones.size():
 		batch.set_instance_transform(i,stones[i])
-		batch.set_instance_custom_data(i,Color(float(crests[i]),0.,0.))
+		batch.set_instance_custom_data(i,crests[i])
 	wakes.multimesh = batch
 	add_child(wakes)
 

@@ -128,6 +128,22 @@ func test_camp_verges_group_short_stems_without_spilling_onto_paths() -> void:
 		assert_gt(neighbours*2,count,str(start))
 
 
+func test_verge_stays_short_and_muted_on_the_sparse_side() -> void:
+	var land := Layout.new()
+	var sparse := 0
+	var invalid := 0
+	for y: int in range(81,99):
+		for x: int in range(96,107):
+			var values := land.border(Vector2i(x,y))
+			for j: int in range(0,values.size(),6):
+				if land.fringe(Vector2(values[j],values[j+1]))<=.33:
+					sparse += 1
+					if values[j+2]>.182 or values[j+5]>.72:
+						invalid += 1
+	assert_gt(sparse,0)
+	assert_eq(invalid,0)
+
+
 func test_mix_heights_and_waterside_sedge() -> void:
 	var land := Layout.new()
 	var counts: Array[int] = [0,0,0,0,0]

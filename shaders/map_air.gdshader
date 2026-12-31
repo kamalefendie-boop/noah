@@ -45,6 +45,7 @@ float flecks(vec2 p,float t) {
 // центр, за опорой полутень раскрывается веером.
 uniform vec2 timbers[3];
 uniform vec2 pit;
+uniform vec2 spit_pit;
 float long_shadow(vec2 soil,vec3 light){
 	vec2 delta = soil-pit;
 	vec2 shift = light.xz-pit;
@@ -62,9 +63,31 @@ float long_shadow(vec2 soil,vec3 light){
 		float post=1.-smoothstep(.09,.18+blur,abs(edge+.28));
 		float wood=smoothstep(.10,.26,height)*(1.-smoothstep(.46,.61,height));
 		float cover=max(wood*span,post*(1.-smoothstep(.24,.34,height)));
-		occlusion=max(occlusion,cover*smoothstep(2.09,2.24,range));
+		// Обе чурки опираются на землю, даже под самой колодой.
+		float near_axle=abs(range-2.13);
+		float stump=length(vec2(near_axle,abs(dot(b,delta))-.72));
+		float contact=1.-smoothstep(.09,.28,stump);
+		contact=max(contact,.38*span*(1.-smoothstep(.07,.34,near_axle)));
+		occlusion=max(occlusion,max(contact,cover*smoothstep(2.09,2.24,range)));
 	}
 	return occlusion;
+}
+
+// Ножки вертела в paint_probe/hearth.gd стоят по обе стороны огня.
+float spit_shadow(vec2 soil, vec2 lamp) {
+	float shade=0.;
+	for(int i=0;i<2;i++){
+		vec2 pin=spit_pit+vec2(i==0 ? -.76 : .76,0.);
+		vec2 axis=normalize(pin-lamp);
+		vec2 local=soil-pin;
+		float along=dot(local,axis);
+		float across=abs(dot(local,vec2(-axis.y,axis.x)));
+		float core=1.-smoothstep(.028,.135,length(local));
+		float cast=smoothstep(-.04,.055,along)*(1.-smoothstep(.39,1.55,along));
+		cast*=1.-smoothstep(.014,.068+.115*max(0.,along),across);
+		shade=max(shade,max(core,.78*cast));
+	}
+	return shade;
 }
 
 float fire_light(vec4 lamp,vec3 p,vec3 ray) {
@@ -167,7 +190,10 @@ void fragment() {
 	vec3 gold = mix(vec3(.94,.63,.286),vec3(.96,.41,.141),evening);
 	float sparks = flecks(foot*vec2(1.,1.26)+vec2(-.09,.12)*t,t)*lit*beam;
 
-	float fire = fire_light(hearth_a,wp,view)+fire_light(hearth_b,wp,view);
+	// Свет на земле дают источники сцены. Рассеяние в воздухе
+	// оставляем только у огня, с разрывами по краям в дымке.
+	float scatter = fire_light(hearth_a,wp,view)+fire_light(hearth_b,wp,view);
+	float fire = scatter * mix(1.,.57+.31*grain,night);
 	vec3 warm = vec3(0.);
 	vec3 copper = vec3(.96,.375,.076);
 	float ribbon = 0.;
@@ -207,15 +233,33 @@ void fragment() {
 	shade_wind*=mix(.5,1.,path)*(1.-smoothstep(.18,1.48,fire));
 	float reach=distance(wp.xz,pit);
 	float torch=0.;
-	if(hearth_a.w>.1 && reach<5.6 && wp.y<.10 && night>.02){
-		torch=long_shadow(wp.xz,hearth_a.xyz)*smoothstep(.1,2.5,hearth_a.w)*night;
-		torch*=1.-smoothstep(2.75,5.6,reach);
+	if(night>.02 && abs(wp.y)<.12){
+		if(hearth_a.w>.1 && reach<5.6){
+			torch=long_shadow(wp.xz,hearth_a.xyz)*smoothstep(.1,2.5,hearth_a.w);
+			torch*=1.-smoothstep(2.75,5.6,reach);
+		}
+		if(hearth_b.w>.1 && distance(wp.xz,spit_pit)<2.45){
+			torch=max(torch,spit_shadow(wp.xz,hearth_b.xz)*smoothstep(.1,1.65,hearth_b.w));
+		}
+		torch*=night*(1.-smoothstep(.035,.12,abs(wp.y)));
+		amber*=1.-.78*torch;
 	}
 	// Открытая улица сохраняет погоду и следы, даже когда Ной под крышей.
 	vec2 shelter = texture(covers,wp.xz/land_size).rg;
 	float below = smoothstep(.05,.39,shelter.x*8.-max(wp.y,0.));
 	float strength = 1.-below*(1.-air.y);
-	ink+=(1.-ink)*strength*clamp(shade_wind+.57*torch,0.,.74);
+	ink+=(1.-ink)*strength*clamp(shade_wind+.70*torch,0.,.78);
+	// У горящих очагов сжимаем только вершину светов на непрозрачных
+	// поверхностях. Мера общая для RGB, поэтому оттенок блика сохраняется.
+	// Пламя рисуется отдельно, грунт и погасшие костры пропускаем.
+	if (night>.001 && y>.18 && wp.y>.035 && max(hearth_a.w,hearth_b.w)>.001) {
+		float large=smoothstep(.0,1.8,hearth_a.w)*(1.-smoothstep(2.35,4.5,reach));
+		float small=smoothstep(.0,1.2,hearth_b.w)*(1.-smoothstep(1.55,2.8,distance(wp.xz,spit_pit)));
+		float exposed=night*max(large,small)*smoothstep(.035,.19,wp.y);
+		float excess=y-.18;
+		float retained=.18+excess/(1.+.94*excess);
+		ink+=(1.-ink)*exposed*(1.-retained/y);
+	}
 	float light=(.196*column+1.25*sparks)*(1.-.81*shadow);
 	// Низкая дымка под деревьями и размытые края туч, без молочной пелены на лицах.
 	fog += weather.w*(.012+.108*cloud)*(.18+.82*height)*(.58+.40*woods+1.04*distance_fade);
