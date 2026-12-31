@@ -246,7 +246,14 @@
       "issue": 736,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-a69b70d604d43196",
+      "areas": [
+        "tools/footing",
+        "data/camp_footing.json"
+      ],
+      "note": "",
+      "updated": "2026-12-31T07:13:00+00:00"
     }
   }
 }
