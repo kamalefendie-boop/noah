@@ -239,6 +239,13 @@
       "updated": "2026-12-31T17:55:08+00:00",
       "merging": false,
       "merged": true
+    },
+    "NO-746": {
+      "title": "Лагерь днём и ночью — свет, быт, земля, крыши и пересечения предметов (Codex)",
+      "issue": 746,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
