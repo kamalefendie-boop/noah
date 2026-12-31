@@ -166,11 +166,17 @@ func _foes(delta: float) -> void:
 	codes.sort()
 	var heard: Array[String] = []
 	for uid: Variant in codes:
-		if str(uid) != Combat.NOAH and (row["sounds"] as Dictionary).has(voice_kind(str(uid))) and Combat.noah_sees(str(uid)):
+		if str(uid) != Combat.NOAH and (row["sounds"] as Dictionary).has(voice_kind(str(uid))) \
+				and Combat.active(WorldState.combat, str(uid)) and Combat.noah_sees(str(uid)):
 			heard.append(str(uid))
 	if heard.is_empty():
 		return
 	var one: String = heard[int(_turn["foes"]) % heard.size()]
+	if voice_kind(one) == "goblin":
+		var every: int = int(row.get("laugh_every", 0))
+		var laugh: bool = every > 0 and int(_turn["foes"]) % every == 0
+		Sfx.goblin_voice(one, str(row["laugh"] if laugh else row["sounds"]["goblin"]), true)
+		return
 	var at: Variant = Sfx.fighter_at(one)
 	if at is Vector3:
 		Sfx.play_at(str((row["sounds"] as Dictionary)[voice_kind(one)]), at as Vector3)
@@ -218,6 +224,9 @@ static func check(d: Dictionary, events: Dictionary) -> Array[String]:
 	var foes: Dictionary = d.get("foes", {})
 	if not foes.is_empty():
 		_check_every(foes, "foes", errors)
+		for key: String in ["laugh", "swing"]:
+			if foes.has(key):
+				used.append(str(foes[key]))
 		for kind: Variant in foes.get("sounds", {}):
 			used.append(str(foes["sounds"][kind]))
 	for armor: Variant in (d.get("gear", {}) as Dictionary):

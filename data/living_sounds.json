@@ -40,7 +40,7 @@
 		"goblin": {"ранен": "cry_goblin_hurt", "убит": "cry_goblin_dead"}
 	},
 	"_foes": "Враги подают голос посреди боя — по очереди и только те, кого Ной видит.",
-	"foes": {"every": [4, 9], "sounds": {"goblin": "cry_goblin_threat"}},
+	"foes": {"every": [4, 9], "sounds": {"goblin": "cry_goblin_threat"}, "laugh_every": 3, "laugh": "cry_goblin_laugh", "swing": "cry_goblin_attack"},
 	"_breath": "Ной тяжело дышит, пока за ним гонятся.",
 	"breath": {"sound": "noah_breath", "every": [1.1, 1.7]},
 	"_gear": "Броня человека (npcs.json → armor) → звук снаряжения вместе с его шагом.",

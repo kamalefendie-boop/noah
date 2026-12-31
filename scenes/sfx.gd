@@ -46,6 +46,11 @@ var fire: FireSound
 ## Вода от самой воды и живые звуки: занятия людей, природа, голоса в бою (#538).
 var water: WaterSound
 var life: LivingSounds
+## Голоса гоблинов делят один канал. Ранение прерывает замах, гибель прерывает смех.
+var _goblin: AudioStreamPlayer3D
+var _goblin_priority: int = 0
+## Последний удар ещё показывают, когда бой уже убран из мира.
+var _shown_units: Dictionary = {}
 ## Шаги в бою — по фигурам на экране (#551).
 var fight: FightSteps = FightSteps.new()
 ## Стены, стресс, опасность, рана, возврат и порядок громкости (#559).
@@ -68,6 +73,9 @@ func _ready() -> void:
 		_pool3d.append(p3)
 	ear = SoundEar.new()
 	add_child(ear)
+	_goblin = AudioStreamPlayer3D.new()
+	SoundEar.tune(_goblin)
+	add_child(_goblin)
 	_amb = AudioStreamPlayer.new()
 	_music = AudioStreamPlayer.new()
 	add_child(_amb)
@@ -207,7 +215,7 @@ func play(event: String, sound: String = "", extra_db: float = 0.0) -> bool:
 ## Сыграть событие от места at в мире (#534): сторона — по экрану (уши SoundEar), громкость — от
 ## расстояния до Ноя (near / far события или раздела space). Дальше far — тишина, вернёт false.
 ## Уши выключены (меню, показ смерти) — звучит как play, посередине.
-func play_at(event: String, at: Vector3, sound: String = "") -> bool:
+func play_at(event: String, at: Vector3, sound: String = "", solo: AudioStreamPlayer3D = null) -> bool:
 	if not is_instance_valid(ear) or not ear.on:
 		return play(event, sound)
 	var info: Dictionary = event_info(event)
@@ -218,7 +226,7 @@ func play_at(event: String, at: Vector3, sound: String = "") -> bool:
 	var stream: AudioStream = _take(event, sound)
 	if stream == null:
 		return false
-	var p: AudioStreamPlayer3D = _free_player3d()
+	var p: AudioStreamPlayer3D = solo if solo != null else _free_player3d()
 	p.stream = stream
 	p.bus = mood.bus_at(_bus(info), at)
 	p.volume_db = float(info.get("volume_db", 0.0)) + _trim + linear_to_db(share)
@@ -228,6 +236,8 @@ func play_at(event: String, at: Vector3, sound: String = "") -> bool:
 	p.play()
 	effect_heard.emit(event, stream)
 	_note(event)
+	if event == "blade_swing":
+		_swing_voice(at)
 	return true
 
 
@@ -349,11 +359,54 @@ func _by_prefix(section: String, code: String) -> String:
 	return str(map[best]) if best != "" else ""
 
 
+## Метка взмаха приходит от видимой фигуры. Проверяем и параллельные удары в стороне от Ноя.
+func _swing_voice(at: Vector3) -> void:
+	if not is_instance_valid(_view) or _view.held:
+		return
+	for uid: Variant in _view._units:
+		var actor: Node3D = _view._units[uid].get("node")
+		if is_instance_valid(actor) and actor.global_position.is_equal_approx(at):
+			goblin_voice(str(uid), str(life.data.get("foes", {}).get("swing", "")))
+			return
+
+
+func _is_goblin(who: String) -> bool:
+	var units: Dictionary = WorldState.combat.get("units", _shown_units)
+	return who != Combat.NOAH and str(units.get(who, {}).get("kind", "")) == "goblin"
+
+
+func goblin_voice(who: String, event: String, idle: bool = false) -> bool:
+	if event == "" or not ear.on or not is_instance_valid(_view) or _view.held or not _is_goblin(who):
+		return false
+	if music_state() in ["menu", "death"] or mood.silence_left > 0.0 or (idle and _view.is_playing()):
+		return false
+	var entry: Dictionary = _view._units.get(who, {})
+	var node: Node3D = entry.get("node")
+	if not is_instance_valid(node) or not node.is_visible_in_tree() or entry.has("sight_fade"):
+		return false
+	var priority: int = int(event_info(event).get("priority", 0))
+	if _goblin.playing and priority <= _goblin_priority:
+		return false
+	if not play_at(event, node.global_position, "", _goblin):
+		return false
+	_goblin_priority = priority
+	return true
+
+
+## В обычном показе слова приходят от WorldView по ходу удара, без показа — от Combat.told.
+func _shown_voice(_text: String, who: String, word: String) -> void:
+	if _is_goblin(who):
+		goblin_voice(who, str(life.data.get("voices", {}).get("goblin", {}).get(word, "")))
+
+
 ## Слово над бойцом — от места бойца (#534); над Ноем или без бойца — посередине. Раненый и убитый
 ## ещё и подают голос — свой у Ноя, мужчин, женщин и гоблинов (#538, data/living_sounds.json → voices).
 func _combat_word(word: String, who: String = "") -> void:
 	var event: String = str((data.get("combat_words", {}) as Dictionary).get(word, ""))
 	var cry: String = life.voice_event(who, word)
+	if _is_goblin(who):
+		_shown_voice("", who, word)
+		cry = ""
 	var at: Variant = fighter_at(who) if who != Combat.NOAH else null
 	for one: String in [event, cry]:
 		if at is Vector3:
@@ -382,6 +435,9 @@ func _on_node_added(node: Node) -> void:
 				play("ui_click"))
 	elif node is WorldView:
 		_view = node as WorldView
+		_shown_units = {}
+		_view.said.connect(_shown_voice)
+		_goblin.stop()
 	elif node is VideoStreamPlayer:
 		if (node as VideoStreamPlayer).bus == &"Master":  # звук роликов слушается ползунка «Звуки» (#551)
 			(node as VideoStreamPlayer).bus = &"Effects"
@@ -412,6 +468,12 @@ func _process(delta: float) -> void:
 	var state: String = music_state()
 	ear.follow(state not in ["menu", "death"] and is_instance_valid(get_viewport().get_camera_3d()))
 	var quiet: bool = state in ["menu", "death"] or mood.silence_left > 0.0
+	if quiet:
+		_goblin.stop()
+	if state == "combat":
+		_shown_units = WorldState.combat.get("units", {})
+	elif not is_instance_valid(_view) or not _view.is_playing():
+		_shown_units = {}
 	fire.advance(delta, quiet)
 	water.advance(delta, quiet)
 	life.advance(delta, quiet)
