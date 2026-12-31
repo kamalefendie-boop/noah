@@ -10,7 +10,10 @@ const BUCKLE: StringName = &"falls/buckle"
 const PITCH: StringName = &"falls/pitch"
 const FORWARD: StringName = NoahFigure.ANIM_DEATH_FORWARD
 const BACK: StringName = NoahFigure.ANIM_DEATH_BACK
-const SECONDS: Dictionary = {BACK: 0.77, FORWARD: 0.88, HEAVY: 1.07, ARROW: 1.12, BUCKLE: .98, PITCH: 1.04}
+## Секунды показа и момент потери опоры. Например, у лучника колени
+## подламываются гораздо позже, чем в коротком падении на спину.
+const SECONDS: Dictionary = {BACK: 1.78, FORWARD: 1.92, HEAVY: 2.04, ARROW: 2.42, BUCKLE: 2.18, PITCH: 2.34}
+const RELEASE: Dictionary = {BACK: .22, FORWARD: .29, HEAVY: .61, ARROW: 1.02, BUCKLE: .56, PITCH: .89}
 static var _library: AnimationLibrary
 const ROLL: Dictionary = {"Spine": 15.0, "Chest": 17.0, "UpperChest": 14.0, "Neck": 27.0, "Head": 38.0}
 var player: AnimationPlayer
@@ -41,6 +44,14 @@ func falls_forward() -> bool:
 	return clip_name == FORWARD or clip_name == PITCH
 
 
+## После контакта корпуса с землёй руки и ноги ещё оседают. Остальные
+## бойцы уже могут действовать, но в тесноте даём телу сползти со стены.
+func blocking_time() -> float:
+	if not space.ragdoll.active:
+		return SECONDS[clip_name]
+	return float(RELEASE[clip_name]) + (.76 if space.compact else .68)
+
+
 func configure(record: Dictionary) -> void:
 	clip_name = clip_for(record)
 	_right = Vector3.ZERO
@@ -58,6 +69,9 @@ func configure(record: Dictionary) -> void:
 		player.add_animation_library(&"falls", _library)
 	if record.has_all(["x", "y"]):
 		space.plan(clip_name, falls_forward(), yaw, str(record.get("impact", "")))
+		if space.ragdoll.active:
+			space.ragdoll.duration = SECONDS[clip_name]
+			space.ragdoll.support_until = RELEASE[clip_name]
 	else:
 		space.reset()
 
@@ -140,4 +154,9 @@ func _rest_on_floor(sk: Skeleton3D, parent: String, child: String, height: float
 		return
 	var tilt: float = asin(clampf((height - origin.y) / segment.length(), -0.98, 0.98))
 	var target: Vector3 = flat * cos(tilt) + Vector3.UP * sin(tilt)
+	# У почти вертикальной руки проекция меняет направление от малейшего
+	# движения локтя. Не разворачиваем её по этой оси до выхода из вертикали.
+	if parent.ends_with("Arm"):
+		var horizontal := segment.slide(Vector3.UP).length() / segment.length()
+		amount *= maxf(smoothstep(.05, .62, horizontal), smoothstep(.48, .94, amount))
 	Pose.turn(sk, sk.find_bone(parent), Quaternion(segment.normalized(), target), amount)

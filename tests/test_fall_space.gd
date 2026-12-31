@@ -170,6 +170,53 @@ func test_noah_uses_the_same_wall_and_offscreen_silhouette_ignores_map() -> void
 	assert_false(fig._fall_space.active)
 
 
+func test_six_falls_keep_real_time_through_contact_and_finish_outside_turn() -> void:
+	var cases: Array[Dictionary] = [
+		{"impact":"knife"}, {"impact_side":4}, {"impact":"heavy"}, {"impact":"arrow"},
+		{"impact":"knife", "kind":"goblin"}, {"impact_side":3, "kind":"human"},
+	]
+	var clips := {}
+	for record: Dictionary in cases:
+		record.merge({"x":4, "y":4})
+		var fall := _fighter.fall
+		for fps: int in [30, 60]:
+			fall.space.reset()
+			# Каждый удар начинается из стойки. Прямой seek() не продвигает
+			# смешивание и оставляет вклад предыдущего лежащего тела.
+			var mixer := _fighter._anim
+			mixer.play(NoahFigure.ANIM_IDLE, 0.0)
+			mixer.advance(.5)
+			var duration: float = _fighter.begin_fall(record)
+			var rag := fall.space.ragdoll
+			clips[fall.clip_name] = true
+			assert_true(rag.active)
+			assert_between(duration, 1.5, 2.5)
+			assert_lt(fall.blocking_time(), duration - .25)
+			var max_steps: int = 0
+			var at_release: int = 0
+			var touchdown: float = INF
+			var chest := _fighter.skeleton.find_bone("UpperChest")
+			for tick: int in range(1, ceili(duration * fps) + 1):
+				var elapsed := float(tick) / fps
+				var previous := rag.frame
+				_fighter.skeleton.reset_bone_poses()
+				mixer.advance(1.0 / fps)
+				fall._process_modification()
+				fall.space._process_modification()
+				rag._process_modification_with_delta(1.0 / fps)
+				if touchdown == INF and _fighter.skeleton.get_bone_global_pose(chest).origin.y < .33:
+					touchdown = elapsed
+				max_steps = maxi(max_steps, rag.frame - previous)
+				if elapsed <= fall.blocking_time():
+					at_release = rag.frame
+			assert_lte(max_steps, roundi(60.0 / fps), "нет ускорения у земли")
+			gut.p("%s при %d кадрах/с, касание %.3f с" % [fall.clip_name, fps, touchdown])
+			assert_between(touchdown, .50, fall.blocking_time(), "корпус у земли до передачи хода")
+			assert_between(at_release, 36, 52, "руки и ноги ещё оседают")
+			assert_eq(rag.frame, rag.STEPS)
+	assert_eq(clips.size(), 6)
+
+
 func test_ragdoll_loses_support_settles_and_rebuilds_after_load() -> void:
 	Grid.astar.set_point_solid(CELL + Vector2i.UP, true)
 	var record: Dictionary = {"x":4, "y":4, "impact_side":0, "impact":"knife"}
@@ -389,13 +436,18 @@ func test_noah_death_respects_hinges_in_both_directions() -> void:
 		assert_false(model._recorded, "запись не помещается")
 		assert_false(model._fall_floor.active)
 		assert_eq(model.landing, NoahFigure.LAID)
+		var touchdown := INF
 		for tick: int in (ceili(duration * 60) + 24):
 			sk.reset_bone_poses()
 			player.seek(minf(duration, tick / 60.0), true)
 			model._fall_space._process_modification()
 			model._fall_space.ragdoll._process_modification_with_delta(1.0 / 60.0)
+			if touchdown == INF and sk.get_bone_global_pose(sk.find_bone("UpperChest")).origin.y < .33:
+				touchdown = tick / 60.0
 			worst = worst.max(_check_joints(sk))
 			lowest = minf(lowest, _support_height(sk))
+		gut.p("Касание Ноя у стены %.3f с, назад=%s" % [touchdown, back])
+		assert_almost_eq(touchdown, model.landing, .10)
 		_check_ground_contact(sk)
 	assert_gte(lowest, -0.0001)
 	assert_lt(worst.x, 0.0001)

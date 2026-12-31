@@ -127,14 +127,44 @@ var _to: Vector3
 var _lead := 0.
 var _tail := 0.
 var _rate := 1.
-var _knife_return := false
 var _knife_tail := 0.
+var _evade := false
+var _guard := ""
+var _grip_entry := 0.
+var _grip_in: Dictionary[int, Quaternion] = {}
+var _grip_out: Dictionary[int, Quaternion] = {}
+var _reaction_pose: Dictionary[int, Quaternion] = {}
+var _reaction_at := -1.
+var _visible_upper: Dictionary[int, Quaternion] = {}
+var _visible_origin := Vector3.ZERO
+var _visible_at := -1.
+var _chained := false
+var _intro := ""
+var _intro_time := 0.
 
 
-func attack_blend(sk: Skeleton3D, rate: float, impact: float, seconds: float, shot: bool) -> bool:
+## У бойцов без отдельного выхвата хват включается сразу. Компенсируем
+## его постоянный доворот на первом кадре и плавно отпускаем за время входа.
+func enter_guard(mixer: AnimationPlayer, key: String, rows: Array, seconds: float) -> void:
+	player = mixer
+	_intro = key
+	_intro_time = seconds
+	_grip_in.clear()
+	for row: Array in rows:
+		var joint := get_skeleton().find_bone(row[0])
+		var v := Vector3(row[5], row[6], row[7])
+		if joint >= 0 and row[2] <= 0. and row[3] > seconds and not v.is_zero_approx():
+			_grip_in[joint] = Quaternion(v.normalized(), -v.length())
+	active = true
+
+
+func action_blend(sk: Skeleton3D, rate: float, impact: float, seconds: float, shot: bool, evade: bool = false) -> bool:
 	var guard: String = player.get_meta(&"guard_key","")
 	if guard.is_empty() or not player.has_animation(guard):
 		return false
+	_guard = guard
+	var recoil := impact < 0.
+	_evade = evade
 	var idle := player.get_animation(guard)
 	_bones.clear()
 	_entry.clear()
@@ -146,22 +176,99 @@ func attack_blend(sk: Skeleton3D, rate: float, impact: float, seconds: float, sh
 	# фиксирует стопы, но не поворот бедра вокруг собственной оси.
 	if action.get_file() == "stabbing":
 		joints.append_array(["LeftUpperLeg","RightUpperLeg"])
+	if _evade:
+		joints.append_array(["LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "LeftToes",
+				"RightUpperLeg", "RightLowerLeg", "RightFoot", "RightToes"])
 	for name_id: String in joints:
 		var idx := sk.find_bone(name_id)
 		var track := idle.find_track(NodePath("%GeneralSkeleton:" + name_id), Animation.TYPE_ROTATION_3D)
 		if idx < 0 or track < 0:
 			continue
 		_bones.append(idx)
-		_entry.append(sk.get_bone_pose_rotation(idx))
+		var current := sk.get_bone_pose_rotation(idx)
+		if _chained and _visible_upper.has(idx):
+			current = _visible_upper[idx]
+		_entry.append(current)
 		_rest.append(idle.rotation_track_interpolate(track,0.).normalized())
-	_from = sk.get_bone_pose_position(hips)
+		if recoil and (name_id.ends_with("Arm") or name_id.ends_with("Shoulder")):
+			_reaction_pose[idx] = current
+	_visible_upper.clear()
+	_from = _visible_origin if _chained else sk.get_bone_pose_position(hips)
 	_to = NoahFigure.bone_pose_at(idle, sk, hips, 0.).origin
 	_rate = rate
 	_lead = minf(impact * .72, .52 if shot else .40)
-	_knife_return = action.get_file() in ["knife_cut", "knife_thrust", "stabbing"]
-	_knife_tail = seconds - impact if _knife_return else 0.
-	_tail = minf((seconds - impact)*.68, .40 if _knife_return else .32)
-	return _lead > 0.
+	if recoil:
+		_lead = minf(.16, seconds * .28) if _chained else 0.
+	_knife_tail = seconds - impact if action.get_file() in ["knife_cut", "knife_thrust", "stabbing"] else 0.
+	# Отдача и блок сохраняют первый импульс. Возврат идёт ещё внутри
+	# записи, пока проигрыватель не остановился на её последней позе.
+	_tail = seconds * .60 if recoil else minf((seconds - impact) * .78, .62)
+	return _tail > 0.
+
+
+## У стойки может быть собственный доворот плеча из clearance.json.
+## На границах реакции переносим только те поправки, которых ещё нет
+## в самом клипе. Оружие затем привязывается к уже исправленной руке.
+func blend_grip(sk: Skeleton3D, profile: Dictionary, entry_seconds: float) -> void:
+	_grip_entry = _lead if _chained else entry_seconds
+	for row: Array in profile.get(_guard, []):
+		if row[2] > 0. or row[3] < 0.:
+			continue
+		var idx := sk.find_bone(row[0])
+		var v := Vector3(row[5], row[6], row[7])
+		if idx < 0 or v.is_zero_approx():
+			continue
+		var offset := Quaternion(v.normalized(), v.length())
+		if player.current_animation == _guard:
+			_grip_in[idx] = offset
+		_grip_out[idx] = offset
+		for own: Array in profile.get(action, []):
+			if own[0] != row[0]:
+				continue
+			if own[1] <= 0.:
+				_grip_in.erase(idx)
+				# На прерывании поза уже снята с предыдущей реакции.
+				# Компенсируем повторное наложение хвата новой записи.
+				if _chained and own[2] <= 0. and own[3] >= 0.:
+					_grip_in[idx] = offset.inverse()
+			if own[4] >= player.get_animation(action).length:
+				_grip_out.erase(idx)
+	if _chained:
+		# На момент снимка позы снаряжение ещё не обработано.
+		# Учитываем остаток поправки предплечья прерванного клипа.
+		var at := player.current_animation_position
+		for prev: Array in profile.get(player.current_animation, []):
+			var joint := sk.find_bone(prev[0])
+			var weight := smoothstep(prev[1], prev[2], at) * (1. - smoothstep(prev[3], prev[4], at))
+			var delta := Vector3(prev[5], prev[6], prev[7])
+			if joint >= 0 and weight > 0. and not delta.is_zero_approx():
+				var base: Quaternion = _grip_in.get(joint, Quaternion.IDENTITY)
+				_grip_in[joint] = base * Quaternion(delta.normalized(), delta.length() * weight)
+
+
+func finished_in_guard(key: String) -> bool:
+	return active and not pivoting and _guard == key and action == player.assigned_animation \
+			and not player.is_playing() and _tail > 0.
+
+
+## При переходе на боковую реакцию у некоторых записей меняется
+## направление вращения плеча. Ограничение действует только на входе,
+## до возврата в стойку. Пауза и перемотка не накапливают движение.
+func _reaction_entry(sk: Skeleton3D, at: float) -> void:
+	var dt := at - maxf(0., _reaction_at)
+	if at >= .30 or dt < 0. or dt > .10:
+		_reaction_pose.clear()
+		return
+	var limit := dt * deg_to_rad(lerpf(510., 1440., smoothstep(.12, .30, at)))
+	for joint: int in _reaction_pose:
+		var prev := _reaction_pose[joint]
+		var q := sk.get_bone_pose_rotation(joint)
+		var angle := prev.angle_to(q)
+		if angle > maxf(.0001, limit):
+			q = prev.slerp(q, limit / angle).normalized()
+			sk.set_bone_pose_rotation(joint, q)
+		_reaction_pose[joint] = q
+	_reaction_at = at
 
 
 ## Сначала клинок выходит из цели. Затем сводим руки со стойкой раньше,
@@ -172,27 +279,25 @@ static func knife_recovery(tail: float, left: float) -> float:
 
 
 func _blend_pose(sk: Skeleton3D, key: String) -> void:
-	if _lead <= 0. or (key != "" and key != action and key != player.get_meta(&"guard_key","")):
+	if _tail <= 0. or (key != action and not (key.is_empty() and action == player.assigned_animation)):
 		return
-	var t := player.current_animation_position
+	var t := player.current_animation_position if not key.is_empty() else player.get_animation(action).length
 	var entering := key == action and t < _lead * _rate
 	# Кисти после укола проходят длинную дугу. Завершаем её до смены
 	# клипа и отпускаем фиксацию, когда AnimationPlayer уже в стойке.
-	var recovery := .96 if _knife_return else .86
-	var finish := .0 if _knife_return else -.05
 	var amount: float
 	var arms := 0.
+	if not _reaction_pose.is_empty():
+		_reaction_entry(sk, t / _rate)
 	if entering:
 		amount = 1. - smoothstep(0., _lead, t/_rate)
-	elif key == action or key.is_empty():
+	else:
 		var left := (player.current_animation_length - t)/_rate if key == action else 0.
-		amount = recovery * (1.-smoothstep(finish, _tail, left))
+		amount = 1. - smoothstep(0., _tail, left)
 		if _knife_tail > 0.:
 			arms = knife_recovery(_knife_tail, left)
-	else:
-		# Остаток перехода уже смешивает AnimationPlayer.
-		amount = recovery * (1.-smoothstep(finish, _tail, 0.)) * (1.-smoothstep(.0,.32 if _knife_return else .24,t))
-	if maxf(amount, arms) <= .0001:
+	var fit := not _grip_in.is_empty() and _grip_entry > 0. and t < _grip_entry * _rate
+	if maxf(amount, arms) <= .0001 and not fit:
 		return
 	var angles := _entry if entering else _rest
 	for i: int in _bones.size():
@@ -205,10 +310,30 @@ func _blend_pose(sk: Skeleton3D, key: String) -> void:
 				weight = arms
 		sk.set_bone_pose_rotation(bone, current.slerp(angles[i],weight))
 	sk.set_bone_pose_position(hips,sk.get_bone_pose_position(hips).lerp(_from if entering else _to, amount))
+	if fit:
+		for idx: int in _grip_in:
+			Pose.turn(sk, idx, _grip_in[idx], 1. - smoothstep(0., _grip_entry, t / _rate))
+	if not entering:
+		for idx: int in _grip_out:
+			Pose.turn(sk, idx, _grip_out[idx], amount)
 
 
 func plant(sk: Skeleton3D, mixer: AnimationPlayer, key: String, origin: Vector3) -> void:
+	_intro = ""
+	# AnimationPlayer хранит сырые дорожки. При новом ударе посреди
+	# реакции стартуем с позы, которую игрок видел в предыдущем кадре.
+	_chained = active and not pivoting and _visible_at >= 0. and mixer.current_animation == action \
+			and home.distance_to(sk.global_position) < .02 \
+			and absf(mixer.current_animation_position - _visible_at) < .001
+	_visible_at = -1.
 	_lead = 0.
+	_tail = 0.
+	_evade = false
+	_guard = ""
+	_grip_in.clear()
+	_grip_out.clear()
+	_reaction_pose.clear()
+	_reaction_at = -1.
 	hips = sk.find_bone("Hips")
 	start_height = last_height if active and last_height > .0 and home.distance_to(sk.global_position)<.02 else sk.get_bone_global_pose(hips).origin.y
 	legs = [Leg.new(sk, "Left"), Leg.new(sk, "Right")]
@@ -361,7 +486,8 @@ func _recorded_step(sk: Skeleton3D, key: String) -> void:
 	root.origin.x = lerpf(root.origin.x, _from.x + .125 * tanh(bias.x / .125), body)
 	root.origin.z = lerpf(root.origin.z, _from.z + stride * tanh(bias.z / stride), body)
 	if rest_height > 0.:
-		root.origin.y = rest_height + .115 * tanh((root.origin.y - rest_height) / .115) * body
+		var base_y := lerpf(start_height, rest_height, smoothstep(0., lead, t))
+		root.origin.y = base_y + .115 * tanh((root.origin.y - rest_height) / .115) * body
 	sk.set_bone_global_pose(hips, root)
 	for i: int in 2:
 		var leg := legs[i]
@@ -395,6 +521,10 @@ func begin_pivot(sk: Skeleton3D, angle: float) -> void:
 
 
 func _pivot_step(sk: Skeleton3D) -> void:
+	if from_walk:
+		var root := sk.get_bone_global_pose(hips)
+		root.origin.y = lerpf(start_height, root.origin.y, smoothstep(0., .65, phase))
+		sk.set_bone_global_pose(hips, root)
 	var progress := minf(1., phase/.93)*rotation_steps
 	var second := rotation_steps == 2 and progress >= 1.
 	for i: int in 2:
@@ -412,6 +542,15 @@ func _pivot_step(sk: Skeleton3D) -> void:
 
 func _process_modification() -> void:
 	var sk: Skeleton3D = get_skeleton()
+	if not _intro.is_empty() and is_instance_valid(player):
+		var at := player.current_animation_position / maxf(.001, absf(player.get_playing_speed()))
+		if player.current_animation == _intro and at < _intro_time:
+			for idx: int in _grip_in:
+				Pose.turn(sk, idx, _grip_in[idx], 1. - smoothstep(0., _intro_time, at))
+		else:
+			_intro = ""
+			active = false
+		return
 	if legs.is_empty() or not is_instance_valid(player):
 		return
 	if pivoting:
@@ -422,6 +561,18 @@ func _process_modification() -> void:
 	var release: float = 0.0
 	var key: String = player.current_animation
 	_blend_pose(sk, key)
+	_visible_at = -1.
+	if key == action and _tail > 0.:
+		_visible_at = player.current_animation_position
+		_visible_origin = sk.get_bone_pose_position(hips)
+		for bone: int in _bones:
+			_visible_upper[bone] = sk.get_bone_pose_rotation(bone)
+	if _evade:
+		# Уклонение само переставляет ноги. Обе стопы переходят в стойку
+		# вместе с клипом, без фиксации в начальной точке.
+		if not key.is_empty() and key != action:
+			active = false
+		return
 	if recorded and (key == action or key.is_empty()):
 		_recorded_step(sk, key)
 		return
@@ -478,7 +629,7 @@ func _process_modification() -> void:
 		displayed.append(sk.global_transform * sk.get_bone_global_pose(leg.foot))
 
 
-static func support(sk: Skeleton3D, pelvis: int, pair: Array[Leg], planted: bool = false) -> void:
+static func support_drop(sk: Skeleton3D, pair: Array[Leg], planted: bool = false) -> float:
 	# При широком шаге чуть опускаем таз до пересечения сфер досягаемости.
 	# Длины костей и масштаб скелета остаются авторскими.
 	var drop: float = 0.0
@@ -489,9 +640,14 @@ static func support(sk: Skeleton3D, pelvis: int, pair: Array[Leg], planted: bool
 		var reach: float = (leg.upper + leg.lower) * .979 if planted else leg.upper + leg.lower - .001
 		var height: float = sqrt(maxf(0.0, reach * reach - delta.x * delta.x - delta.z * delta.z))
 		drop = maxf(drop, delta.y - height)
+	return minf(drop, .17)
+
+
+static func support(sk: Skeleton3D, pelvis: int, pair: Array[Leg], planted: bool = false) -> void:
+	var drop := support_drop(sk, pair, planted)
 	if drop > 0.0:
 		var pose: Transform3D = sk.get_bone_global_pose(pelvis)
-		pose.origin.y -= minf(drop, 0.17)
+		pose.origin.y -= drop
 		sk.set_bone_global_pose(pelvis, pose)
 	for leg: Leg in pair:
 		leg.solve(sk, planted)

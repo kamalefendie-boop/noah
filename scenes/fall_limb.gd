@@ -21,6 +21,7 @@ var _last: Vector4
 var _visible: Vector4
 var _kneel: bool
 var _started: bool = false
+var _planted: Vector3
 var _sole: Vector3
 var _edge: int
 
@@ -77,7 +78,16 @@ func solve(sk: Skeleton3D, middle: Vector3, end: Vector3, weight: float, dt: flo
 	var local: Basis = sk.get_bone_global_rest(parent).basis
 	var from_pose: Basis = local * sk.get_bone_global_pose(parent).basis.inverse()
 	var m: Vector3 = from_pose * (sk.get_bone_global_pose(joint).origin.lerp(middle, weight) - root)
-	var e: Vector3 = from_pose * (sk.get_bone_global_pose(tip).origin.lerp(end, weight) - root)
+	var distal: Vector3 = sk.get_bone_global_pose(tip).origin.lerp(end, weight)
+	if not arm:
+		# При смене стойки на запись падения стопа не должна перескакивать
+		# на другую сторону таза. Оставляем опору до начала сгиба колена.
+		if not _started:
+			_planted = distal
+		var pin: float = 1.0 - smoothstep(.03, .54, weight)
+		pin *= 1.0 - smoothstep(.11, .22, _planted.y - floor_y)
+		distal = distal.lerp(_planted, pin)
+	var e: Vector3 = from_pose * (distal - root)
 	var to_map: Basis = axes * from_pose.inverse()
 	var origin: Vector3 = axes * root
 	m += to_map.transposed() * _correction(origin + to_map * m, room, floor_y, 0.075)
@@ -132,7 +142,7 @@ func solve(sk: Skeleton3D, middle: Vector3, end: Vector3, weight: float, dt: flo
 	angles = _support(angles, to_map, origin, room, floor_y, flex)
 	if _started:
 		var delta: Vector4 = angles - _last
-		var step: float = dt * 14.0
+		var step: float = dt * lerpf(7.0, 14.0, smoothstep(.3, .9, weight))
 		if delta.length() > step:
 			angles = _last + delta.normalized() * step
 	_last = angles
@@ -144,7 +154,8 @@ func solve(sk: Skeleton3D, middle: Vector3, end: Vector3, weight: float, dt: flo
 		angles = angles.lerp(grounded, settle)
 	if _started:
 		var motion: Vector4 = angles - _visible
-		angles = _visible + motion * minf(1.0, dt * 17.0 / maxf(motion.length(), 0.00001))
+		var rate: float = lerpf(8.0, 17.0, smoothstep(.45, .98, weight))
+		angles = _visible + motion * minf(1.0, dt * rate / maxf(motion.length(), 0.00001))
 		# В начале опоры часть оставшегося движения направляем на
 		# освобождение стопы. Предел скорости действует и здесь; чем глубже стопа, тем он выше:
 		# иначе нога, не успев сложиться, подбрасывала бы всё тело (#617).

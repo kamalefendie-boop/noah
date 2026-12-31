@@ -15,12 +15,19 @@ func test_running_knee_extension_is_continuous() -> void:
 		var sk := fig.skeleton
 		var last: Array[float] = [-1., -1.]
 		var peak := 0.
+		var forearm := sk.find_bone("LeftLowerArm")
+		var prev := Quaternion.IDENTITY
+		var swing := 0.
 		for frame: int in 300:
 			actor.position.z += (0. if frame < 50 else (1.72 if frame < 187 else 4.65)) / 60.
 			fig.animate(1./60., false)
 			fig._anim.advance(1./60.)
 			if fig._ground.active:
 				fig._ground._process_modification()
+			var current := sk.get_bone_global_pose(forearm).basis.get_rotation_quaternion()
+			if frame >= 187 and frame <= 189:
+				swing = maxf(swing, prev.angle_to(current))
+			prev = current
 			for i: int in 2:
 				var leg := fig._ground.legs[i]
 				var knee := sk.get_bone_global_pose(leg.shin).origin
@@ -29,6 +36,7 @@ func test_running_knee_extension_is_continuous() -> void:
 					peak = maxf(peak, absf(last[i] - angle))
 				last[i] = angle
 		assert_lt(rad_to_deg(peak), 35., key)
+		assert_lt(rad_to_deg(swing), 10., key + " — переход с шага на бег")
 		actor.free()
 
 
