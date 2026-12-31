@@ -130,6 +130,7 @@ var _rehearsal_yaw: float = 0.0
 var _release_pending: bool = false
 var _evade_pending: bool = false
 var _knife_lines: Array[Dictionary] = []
+var reporting_knife: bool = false
 var _show_pos: Dictionary = {}
 ## Высота эффектов тушью над клеткой (метры): на уровне груди.
 const INK_HEIGHT: float = 1.0
@@ -514,7 +515,7 @@ func refresh() -> void:
 				_knife_waiting = true
 			else:
 				_begin_throw()
-		if not _knife_pending and not _knife_lines.is_empty():
+		if not _knife_pending and not _knife_waiting and (not _knife_lines.is_empty() or _knife_event.has("mark")):
 			_finish_throw()
 	if _play_serial == Combat.show_serial and _showing_events():
 		return  # не раскрывать итог до конца показа
@@ -939,11 +940,27 @@ func _begin_throw() -> void:
 					figure._held_knife.destination = Vector3(Vector3.UP.cross(forward).dot(offset), offset.y, forward.dot(offset))
 
 
+func awaits_knife_wound(who: String, word: String) -> bool:
+	var e: Dictionary = Combat.knife_event
+	return not held and not is_same(_knife_event, e) and e.get("target") == who \
+			and e.has("mark") and not e.has("killed") and word in ["ранен", "убит"]
+
+
+func _knife_audible(who: String) -> bool:
+	var entry: Dictionary = Motion.entry(self, who)
+	var node: Node3D = entry.get("node")
+	return Sfx.knife_audible(self) and is_instance_valid(node) and node.is_visible_in_tree() and not entry.has("sight_fade")
+
+
 func _finish_throw() -> void:
 	_evade_pending = false
+	var wound: String = ""
+	if _knife_event.has("mark"):
+		wound = "убит" if _knife_event.get("killed", false) else "ранен"
+	var audible: bool = _knife_event.get("hit", false) and _knife_audible(_knife_event.target)
+	if audible:
+		Sfx.knife_result(_knife_event.target, wound, Motion.anchor(self, _knife_event.target))
 	if _knife_pending and figure.released_knife():
-		if _knife_event.hit:
-			Sfx.play_at("knife_land", Motion.anchor(self, _knife_event.target))
 		var knife: NoahFigure.HandGear = figure._held_knife
 		if _knife_event.hit and _knife_event.has("mark"):
 			var uid: String = _knife_event.target
@@ -953,11 +970,19 @@ func _finish_throw() -> void:
 				_embed(data, _knife_event.mark, pose)
 				if _knife_event.get("killed", false):
 					_falling[uid] = true
-					motion.begin(self, {"k":"knife_fall", "who":uid, "target":uid})
+					motion.begin(self, {"k":"knife_fall", "who":uid, "target":uid, "fall_sound":audible})
 		elif knife._launched:
 			_drop_cell = _knife_event.cell
 			_drop_pose = _loose.global_transform.affine_inverse() * knife.contact_pose()
 			_ricochet = _knife_event.hit  # сбил с ног не раной: отскочил и упал
+	elif audible and wound == "убит":
+		# Показ оборвался: вместо падения сразу появится лежащее тело.
+		Sfx.play_at("body_fall", Motion.anchor(self, _knife_event.target))
+	# В засаде слово остаётся на своём месте в очереди, даже если крик уже закончился.
+	if wound != "" and _knife_event.has("serial") and _play_i < _play.size():
+		var next: Dictionary = _play[_play_i]
+		if next.k == "say" and next.get("who") == _knife_event.target and next.get("word") == wound:
+			next["knife_result"] = true
 	for line: Dictionary in _knife_lines:
 		_tell(line)
 	_knife_lines.clear()
@@ -1022,7 +1047,7 @@ func defer_knife_line(text: String, who: String, word: String) -> bool:
 		return true
 	if is_same(_knife_event, Combat.knife_event) or held:
 		return false
-	_knife_lines.append({"text": text, "who": who, "word": word})
+	_knife_lines.append({"text": text, "who": who, "word": word, "knife_result": awaits_knife_wound(who, word)})
 	return true
 
 
@@ -1166,6 +1191,7 @@ func _advance_main(delta: float) -> bool:
 					_begin_throw()
 					if _knife_pending:
 						return false
+					_finish_throw()
 					refresh()
 			_:
 				_begin_event(motion, e)
@@ -1267,6 +1293,10 @@ func _take_turn(lane: Motion, uid: String) -> Dictionary:
 func advance_contact(lane: Motion, delta: float) -> void:
 	lane.elapsed += delta * lane.rush
 	_place(lane)
+	if lane.event.get("fall_sound", false) and _body_on_ground(lane):
+		lane.event.erase("fall_sound")
+		if is_instance_valid(lane.attacker) and _knife_audible(lane.event.who):
+			Sfx.play_at("body_fall", lane.attacker.global_position)
 	if lane.cue >= 0.0 and lane.elapsed >= lane.cue:
 		lane.cue = -1.0
 		if is_instance_valid(lane.attacker) and lane.attacker.is_visible_in_tree():
@@ -1276,6 +1306,22 @@ func advance_contact(lane: Motion, delta: float) -> void:
 	if lane.contact >= 0.0 and not lane.landed and lane.elapsed >= lane.contact:
 		lane.landed = true
 		_ink_hit(lane)
+
+
+## Первый контакт таза или груди. Без физики и при пропуске кадров остаётся конец падения.
+func _body_on_ground(lane: Motion) -> bool:
+	if lane.elapsed >= lane.duration - 0.00001:
+		return true
+	var fighter: PersonFigure = Motion.entry(self, lane.event.who).get("figure") as PersonFigure
+	if fighter == null or fighter.fall == null:
+		return false
+	var rag := fighter.fall.space.ragdoll
+	if not rag.active or rag.frame == 0:
+		return false
+	for i: int in [0, 1]:
+		if is_equal_approx(rag._point[i].y, rag._floor + rag._radius[i]):
+			return true
+	return false
 
 
 ## Играет начатое на дорожке. Возвращает остаток времени, когда оно кончилось, и −1, пока идёт.
@@ -1476,7 +1522,9 @@ func wound_at(uid: String, at: Vector3, direction: Vector3, weapon: String = "kn
 
 
 func _tell(e: Dictionary) -> void:
+	reporting_knife = e.get("knife_result", false)
 	said.emit(str(e["text"]), str(e.get("who", "")), str(e.get("word", "")))
+	reporting_knife = false
 
 
 ## 1–2 слова над бойцом (или над Ноем) в момент события боя: всплывают и гаснут (только показ).

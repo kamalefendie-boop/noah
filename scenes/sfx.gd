@@ -417,13 +417,20 @@ func _shown_voice(_text: String, who: String, word: String) -> void:
 
 ## Слово над бойцом — от места бойца (#534); над Ноем или без бойца — посередине. Раненый и убитый
 ## ещё и подают голос — свой у Ноя, мужчин, женщин и гоблинов (#538, data/living_sounds.json → voices).
-func _combat_word(word: String, who: String = "") -> void:
+func _combat_word(word: String, who: String = "", knife_at: Variant = null) -> void:
+	# Бросок уже рассчитан, но refresh ещё не видел новый нож. Последний
+	# удар может закрыть бой раньше полёта, поэтому запоминаем его участников.
+	if knife_at == null and is_instance_valid(_view) and _view.awaits_knife_wound(who, word):
+		_shown_units = WorldState.combat.get("units", {})
+		return
 	var event: String = str((data.get("combat_words", {}) as Dictionary).get(word, ""))
 	var cry: String = life.voice_event(who, word)
 	_shown_voice("", who, word)
 	if _is_goblin(who):
 		cry = ""
-	var at: Variant = fighter_at(who) if who != Combat.NOAH else null
+	var at: Variant = knife_at
+	if at == null and who != Combat.NOAH:
+		at = fighter_at(who)
 	for one: String in [event, cry]:
 		if at is Vector3:
 			play_at(one, at as Vector3)
@@ -431,9 +438,28 @@ func _combat_word(word: String, who: String = "") -> void:
 			play(one)
 	if who == Combat.NOAH and not hidden() and SoundMood.heavy(word, WorldState.noah_wounds):
 		mood.hurt()
-	if word == "убит" and at is Vector3:  # тело падает чуть позже удара; у смерти Ноя свой звук
+	if word == "убит" and knife_at == null and at is Vector3:  # для ножа есть контакт тела с землёй
 		var delay: float = float(event_info("body_fall").get("delay", 0.4))
 		get_tree().create_timer(delay).timeout.connect(play_at.bind("body_fall", at as Vector3))
+
+
+## В момент попадания видна ещё живая фигура. Падение прозвучит отдельно от движения тела.
+func knife_result(who: String, word: String, at: Vector3) -> void:
+	play_at("knife_land", at)
+	if word != "":
+		_combat_word(word, who, at)
+
+
+func knife_audible(view: WorldView) -> bool:
+	return view == _view and not view.held and not view.is_queued_for_deletion() and not hidden() and not World.skipping \
+			and music_state() not in ["menu", "death"]
+
+
+func _view_word(text: String, who: String, word: String, view: WorldView) -> void:
+	# Отложенная строка для интерфейса не должна повторить уже озвученный результат.
+	if view != _view or view.reporting_knife:
+		return
+	_shown_voice(text, who, word)
 
 
 func _on_node_shown(dialogue: String, _node: String) -> void:
@@ -452,7 +478,7 @@ func _on_node_added(node: Node) -> void:
 	elif node is WorldView:
 		_view = node as WorldView
 		_shown_units = {}
-		_view.said.connect(_shown_voice)
+		_view.said.connect(_view_word.bind(_view))
 		life.lines.reset()
 		_goblin.stop()
 	elif node is VideoStreamPlayer:
