@@ -1,7 +1,7 @@
 {
 	"_note": "Где стоят ноги у предметов лагеря (#722). Считает tools/footing, руками не править. closed — закрытые клетки мира; stand — клетка и точка в метрах; round — шаг между клетками и точки обхода; fight_* — то же для клеток боя 0,75 м; soft — чему люди не уступают (для теста).",
 	"soft": [
-		"Grass|FullShadow|MapAir|Spray|Flame|Loose|herb|Regalia/iron0"
+		"Grass|FullShadow|MapAir|Spray|Flame|Loose|herb|Regalia/iron0|CampTraces/@?MeshInstance3D"
 	],
 	"closed": [
 		[8,30],
