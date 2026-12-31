@@ -308,7 +308,15 @@
       "issue": 748,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-b8aeec422a390123",
+      "areas": [
+        "scenes/interactions/marks.gd",
+        "scenes/interactions/targets.gd",
+        "tests/test_interaction_marks.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-31T18:46:52+00:00"
     }
   }
 }
