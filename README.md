@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 2/3: NO-746, NO-748 · Claude 1/5: NO-713 · Слияние и проверка main — NO-748
+Места PR · Codex 1/3: NO-746 · Claude 1/5: NO-713 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -36,4 +36,3 @@
 | [NO-740](https://github.com/kamalefendie-boop/noah/issues/740) | Плавность движений: таз, старт и стоп, инерция (Codex) | Пауза | codex-acec9c4146206888 | PR #745, 0eed4132. Пункты 1–2 в main, остальные ждут плейтеста. Игровые файлы свободны. · tests/test_motion_transitions.gd |
 | [NO-746](https://github.com/kamalefendie-boop/noah/issues/746) | Лагерь днём и ночью — свет, быт, земля, крыши и пересечения предметов (Codex) | На ревью | codex-bf67085b3ca62275 | [PR #750](https://github.com/kamalefendie-boop/noah/pull/750) · 4a872db3, GUT 2786/2786, запуск, 152 кадра и 8 проходов. Проверка Actions и просмотр автором. Без слияния до согласования с координатором. · scenes/levels/camp/prop.gd, scenes/levels/paint_probe/horst.gd, scenes/levels/paint_probe/horst_ink.gd, scenes/levels/paint_probe/camp_details.gd, scenes/levels/paint_probe/camp_details.gd.uid, shaders/paint_probe/horst.gdshader, shaders/paint_probe/mill_ink.gdshader, tests/test_camp_details.gd, tests/test_camp_details.gd.uid, shaders/paint_probe/camp_soil.gdshaderinc, shaders/paint_probe/camp_soil.gdshaderinc.uid |
 | [NO-747](https://github.com/kamalefendie-boop/noah/issues/747) | Синхронизировать крик гоблина и падение с попаданием брошенного ножа (Codex) | В работе | codex-776436b799290929 | scenes/sfx.gd, scenes/world_view.gd, tests/test_goblin_voice.gd |
-| [NO-748](https://github.com/kamalefendie-boop/noah/issues/748) | Сократить повторные расчёты подсветки взаимодействий в лагере | На ревью | codex-b8aeec422a390123 | [PR #749](https://github.com/kamalefendie-boop/noah/pull/749) · 54815fa6, GUT 2781/2781, 62484 утверждения, два запуска и проверка Alt на 7 и 13. Жду CI. · scenes/interactions/marks.gd, scenes/interactions/targets.gd, tests/test_interaction_marks.gd, core/dialogues.gd |
