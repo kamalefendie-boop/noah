@@ -245,7 +245,7 @@
       "issue": 746,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-bf67085b3ca62275",
       "areas": [
         "scenes/levels/camp/prop.gd",
@@ -260,9 +260,10 @@
         "shaders/paint_probe/camp_soil.gdshaderinc",
         "shaders/paint_probe/camp_soil.gdshaderinc.uid"
       ],
-      "note": "",
-      "updated": "2026-12-31T19:56:20+00:00",
-      "slot": true
+      "note": "4a872db3, GUT 2786/2786, запуск, 152 кадра и 8 проходов. Проверка Actions и просмотр автором. Без слияния до согласования с координатором.",
+      "updated": "2026-12-31T19:57:06+00:00",
+      "slot": true,
+      "pr": 750
     },
     "NO-747": {
       "title": "Синхронизировать крик гоблина и падение с попаданием брошенного ножа (Codex)",
