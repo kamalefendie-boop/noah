@@ -294,7 +294,15 @@
       "issue": 747,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-776436b799290929",
+      "areas": [
+        "scenes/sfx.gd",
+        "scenes/world_view.gd",
+        "tests/test_goblin_voice.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-31T18:12:21+00:00"
     }
   }
 }
