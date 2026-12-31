@@ -261,7 +261,8 @@
         "shaders/paint_probe/camp_soil.gdshaderinc.uid"
       ],
       "note": "",
-      "updated": "2026-12-31T19:56:00+00:00"
+      "updated": "2026-12-31T19:56:20+00:00",
+      "slot": true
     },
     "NO-747": {
       "title": "Синхронизировать крик гоблина и падение с попаданием брошенного ножа (Codex)",
