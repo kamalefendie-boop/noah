@@ -313,10 +313,11 @@
       "areas": [
         "scenes/interactions/marks.gd",
         "scenes/interactions/targets.gd",
-        "tests/test_interaction_marks.gd"
+        "tests/test_interaction_marks.gd",
+        "core/dialogues.gd"
       ],
       "note": "",
-      "updated": "2026-12-31T18:46:52+00:00"
+      "updated": "2026-12-31T18:50:01+00:00"
     }
   }
 }
