@@ -313,7 +313,17 @@
       "issue": 740,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-acec9c4146206888",
+      "areas": [
+        "scenes/combat_footwork.gd",
+        "scenes/combat_motion.gd",
+        "scenes/world_view.gd",
+        "scenes/ground_step.gd",
+        "tests/test_motion_transitions.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-31T14:49:22+00:00"
     }
   }
 }
