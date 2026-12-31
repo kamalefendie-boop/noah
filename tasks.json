@@ -242,7 +242,7 @@
       "issue": 740,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-acec9c4146206888",
       "areas": [
         "scenes/combat_footwork.gd",
@@ -253,11 +253,10 @@
         "scenes/person_figure.gd",
         "tests/test_wash.gd"
       ],
-      "note": "NO-740 и NO-500. 3ced9ecb, GUT 2778/2778, повторно 43/43, запуск ОК. Ждём Actions.",
-      "updated": "2026-12-31T17:52:56+00:00",
-      "slot": true,
-      "pr": 745,
-      "merging": true
+      "note": "PR #745 0eed4132, NO-740 (1–2) и NO-500. GUT 2778/2778, Actions 4/4. Остальное после плейтеста.",
+      "updated": "2026-12-31T17:54:13+00:00",
+      "merging": false,
+      "merged": true
     }
   }
 }

@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-740 · Claude 1/5: NO-713 · Слияние и проверка main — NO-740
+Места PR · Codex 0/3 · Claude 1/5: NO-713 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -33,4 +33,4 @@
 | [NO-695](https://github.com/kamalefendie-boop/noah/issues/695) | Карты навыков и на пробуждении, которое закрепляет точку | Свободно | — |  |
 | [NO-696](https://github.com/kamalefendie-boop/noah/issues/696) | Срыв не стирает узнанное в трёх жизнях | Свободно | — |  |
 | [NO-713](https://github.com/kamalefendie-boop/noah/issues/713) | Голоса: своя манера речи у каждого именного персонажа | На ревью | agent-94490bd96fd0673a | [PR #717](https://github.com/kamalefendie-boop/noah/pull/717) · ce0f61616f, только docs; ждёт решения автора, до него не сливать · docs/voices.md, docs/reviews/voices-fable-2026-12-28.md |
-| [NO-740](https://github.com/kamalefendie-boop/noah/issues/740) | Плавность движений: таз, старт и стоп, инерция (Codex) | На ревью | codex-acec9c4146206888 | [PR #745](https://github.com/kamalefendie-boop/noah/pull/745) · NO-740 и NO-500. 3ced9ecb, GUT 2778/2778, повторно 43/43, запуск ОК. Ждём Actions. · scenes/combat_footwork.gd, scenes/combat_motion.gd, scenes/world_view.gd, scenes/ground_step.gd, tests/test_motion_transitions.gd, scenes/person_figure.gd, tests/test_wash.gd |
+| [NO-740](https://github.com/kamalefendie-boop/noah/issues/740) | Плавность движений: таз, старт и стоп, инерция (Codex) | В работе | codex-acec9c4146206888 | PR #745 0eed4132, NO-740 (1–2) и NO-500. GUT 2778/2778, Actions 4/4. Остальное после плейтеста. · scenes/combat_footwork.gd, scenes/combat_motion.gd, scenes/world_view.gd, scenes/ground_step.gd, tests/test_motion_transitions.gd, scenes/person_figure.gd, tests/test_wash.gd |
