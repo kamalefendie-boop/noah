@@ -353,3 +353,14 @@ func test_adjacent_labels_and_words_clear_figures_at_all_zooms() -> void:
 				assert_true(screen.get_visible_rect().encloses(rects[i]))
 				for j: int in range(i):
 					assert_false(rects[i].intersects(rects[j]), "%s, %s: %s, %s" % [zoom, edge, rects[i], rects[j]])
+
+
+func test_raised_head_pushes_the_sign_up_and_lowering_is_gradual() -> void:
+	for zoom: float in [7.,11.,13.]:
+		var px := 900./zoom
+		var up := WorldView.FigureLabels.head_margin(300., 290., px, 0., .016)
+		assert_almost_eq(300. - px * up, 290. - .30 * px, .001)
+		var down := WorldView.FigureLabels.head_margin(300., 350., px, up, .016)
+		assert_gt(down,0.)
+		assert_lt(down,up)
+		assert_eq(WorldView.FigureLabels.head_margin(300., 350., px, down, 1.), 0.)

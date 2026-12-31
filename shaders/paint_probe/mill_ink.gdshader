@@ -29,6 +29,7 @@ uniform float threshold;
 uniform bool face_camera;
 varying vec3 world;
 varying vec2 coords;
+varying vec2 plan;
 
 void vertex() {
 	if (face_camera) {
@@ -36,6 +37,7 @@ void vertex() {
 		VERTEX = transpose(mat3(MODEL_MATRIX)) * mat3(INV_VIEW_MATRIX) * VERTEX;
 	}
 	wheel_xy = VERTEX.xy;
+	plan = VERTEX.xz;
 	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	// Подвижный меш задан в координатах своей оси при фазе 0.
 	// Вращение меняет положение в мире, но не точку на листе.
@@ -44,6 +46,24 @@ void vertex() {
 	const vec3 axis = vec3(.45451948,.76604444,.45451948);
 	view_at_rest = vec2(dot(axis,VERTEX),abs(dot(axis,NORMAL)));
 	coords = (center_px + screen*160.)/extent_px;
+}
+
+// Только настил (признак paving из Kit), без сдвига проекции у стен и утвари.
+// Приглушаем регулярный средний масштаб, возвращаем тонкую тушь с того же листа.
+vec3 worn_floor(vec3 ink) {
+	vec3 near_tone = textureLod(room, coords, 2.6).rgb;
+	vec3 earth = textureLod(room, coords, 5.4).rgb;
+	float grit = clamp(dot(ink - near_tone, vec3(.26,.62,.12)), -.027, .027);
+	float drift = sin(1.7*plan.x+.76*plan.y) + .52*sin(2.5*plan.y-.9*plan.x);
+	// Линия от порога до жерновов, со светлой мукой у приёмного ларя.
+	vec2 walk = plan - vec2(0., -4.3);
+	vec2 path = vec2(2.9, 5.3);
+	float along = clamp(dot(walk,path) / dot(path,path), 0., 1.);
+	float lane = 1. - smoothstep(.10,1.42,length(walk-path*along)+.22*drift);
+	float flour = 1. - smoothstep(.32,2.,length(plan-vec2(2.8,1.1))+.27*drift);
+	vec3 soil = mix(ink,earth,.68+.21*lane) + .57*grit;
+	soil *= .98 + .087*drift - .23*lane;
+	return max(soil, vec3(.002)) + vec3(.044,.030,.014)*flour*(.58+grit*12.);
 }
 
 void fragment() {
@@ -87,11 +107,23 @@ void fragment() {
 		// на тех же пикселях открываем рисунок интерьера, включая бортик.
 		vec3 delta = mat3(VIEW_MATRIX)*(world-actor);
 		float circle = 1.-smoothstep(radius-.22,radius+.08,length(delta.xy));
+		if (mill && !moving) {
+			// Раскрываем только силуэт за кровлей. Направление кромки
+			// на скатах берём из проекции ряда дранки.
+			float row = .045*sin(dot(coords*extent_px,vec2(.087,.115)));
+			// Под ногами оставляем полосу земли, чтобы герой за крышей
+			// не казался стоящим на самом скате.
+			vec2 gap = vec2(delta.x, max(abs(delta.y + .12) - .46, 0.));
+			circle = 1. - smoothstep(.44,1.08,length(gap)+row);
+		}
 		float cut = (near_wall ? inside : 0.) + outside*circle*step(-.65,delta.z);
 		float rank = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 		if (world.y>rim && rank<cut) { discard; }
 		if (!moving && rank<inside+outside*circle) {
 			pigment = texture(room,coords).rgb;
+			if (mill && UV2.y > .5 && !face_camera) {
+				pigment = worn_floor(pigment);
+			}
 		}
 	}
 	if (river_wheel) {
@@ -101,12 +133,15 @@ void fragment() {
 		pigment *= mix(.37,1.,smoothstep(.025,.66,world.y));
 	}
 	// Свет помещения уже в рисунке. Снаружи оставляем мягкую тень движка.
-	ALBEDO = pigment * (sunlit ? .22 : 0.);
+	ALBEDO = pigment * (sunlit ? .22 : .10);
 	EMISSION = pigment - ALBEDO;
 }
 
 void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
 		DIFFUSE_LIGHT += vec3(ATTENUATION);
+	} else {
+		float wrap = .22 + .78 * max(dot(NORMAL, LIGHT), 0.);
+		DIFFUSE_LIGHT += min(LIGHT_COLOR * ATTENUATION / PI, vec3(1.6)) * wrap;
 	}
 }

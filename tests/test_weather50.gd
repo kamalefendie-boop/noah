@@ -65,3 +65,34 @@ func test_shelter_and_clear_air_hide_rain_without_drying_clothes_instantly() -> 
 	assert_gt(front.last_flow.z, .25)
 	front.update(178.,1.,1.)
 	assert_eq(batch,drops.multimesh)
+
+
+func test_entering_a_mapped_roof_keeps_the_exterior_wet() -> void:
+	var front := Front.new()
+	front.shower = MultiMeshInstance3D.new()
+	add_child_autofree(front.shower)
+	front.layer = ShaderMaterial.new()
+	front.layer.shader = preload("res://shaders/map_air.gdshader")
+	front.basins = Front.Basins.new()
+	front.basins.roofs = Image.create_empty(24,24,false,Image.FORMAT_RG8)
+	front.basins.roofs.set_pixel(6,6,Color(.4,0,0))
+	front.basins.bed = Image.create_empty(24,24,false,Image.FORMAT_R8)
+	front.basins.bed.fill(Color.WHITE)
+	front.layer.set_shader_parameter("covers",ImageTexture.create_from_image(front.basins.roofs))
+	front.preview = 1.
+	for night: float in [0.,1.]:
+		for exposure: float in [1.,.5,0.,1.]:
+			front.update(178.,night,exposure)
+			assert_true(front.shower.visible)
+			assert_eq(front.rain.get_shader_parameter("strength"),1.)
+			assert_eq(front.rain.get_shader_parameter("cutaway"),1.-exposure)
+			assert_eq(front.basins.wet,1.)
+			assert_eq(front.basins.moisture(Vector3(1.1,0.,1.1)),0.)
+			assert_eq(front.basins.moisture(Vector3(2.,0.,2.)),1.)
+			assert_gt(front.basins.wind.x,0.)
+			assert_eq(front.basins.level(Vector3(1.1,0.,1.1)),0.)
+			assert_gt(front.basins.level(Vector3(2.,0.,2.)),.9)
+	front.preview = 0.
+	front.update(0.,0.,0.)
+	assert_false(front.shower.visible)
+	assert_eq(front.basins.wet,0.)

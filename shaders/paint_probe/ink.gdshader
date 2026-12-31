@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 uniform sampler2D artwork : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D room : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 anchor;
@@ -79,9 +79,9 @@ void fragment() {
 		vec2 border = vec2(11.,15.)-abs(world.xz-vec2(94.,91.));
 		if (min(min(margin.x,margin.y),min(border.x,border.y)) < rank*.9) { discard; }
 	} else if (wagon) {
-		vec3 delta = mat3(VIEW_MATRIX)*(world-actor);
-		float local = (1.-smoothstep(1.78,2.08,length(delta.xy)))*step(-.65,delta.z);
-		if (world.y>.50 && rank<outside*local) { discard; }
+		// Все части повозки берут один и тот же ранг в пикселе экрана.
+		// Сквозь колесо и груз одновременно открывается роспись земли.
+		if (rank < outside) { discard; }
 	} else if (tent) {
 		if (door_post && rank<post_cut && world.y<peak-.1) { discard; }
 		if (near_side && rank<opening && world.y>.4) { discard; }
@@ -130,5 +130,19 @@ void fragment() {
 		}
 	}
 	// На субпиксельных верёвках и спицах край туши остаётся тёмным.
-	ALBEDO = mix(vec3(.010,.006,.003),sample_ink.rgb,smoothstep(.05,.79,sample_ink.a));
+	vec3 pigment = mix(vec3(.010,.006,.003),sample_ink.rgb,smoothstep(.05,.79,sample_ink.a));
+	// Тени на земле пробы уже нарисованы. У ткани и дерева оставляем
+	// часть тона для настоящей тени и света фонаря, сохраняя чёрную тушь.
+	float response = terrain ? 0. : (tent ? .24 : .29);
+	ALBEDO = pigment * response;
+	EMISSION = pigment - ALBEDO;
+}
+
+void light() {
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += vec3(ATTENUATION);
+	} else {
+		float wrap = .22 + .78 * max(dot(NORMAL, LIGHT), 0.);
+		DIFFUSE_LIGHT += min(LIGHT_COLOR * ATTENUATION / PI, vec3(1.6)) * wrap;
+	}
 }

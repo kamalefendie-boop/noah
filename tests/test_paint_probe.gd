@@ -457,6 +457,93 @@ func test_convoy_uses_local_ground_behind_wagons() -> void:
 		assert_same(part.material_override,line.ink[part])
 
 
+func test_wagons_stay_whole_beside_the_path() -> void:
+	var camp := add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	# Центры клеток из игровой съёмки. У пятой телеги снято колесо,
+	# и проверка по габаритам наклонённого кузова давала ложное перекрытие.
+	var beside: Array[Vector2] = [Vector2(96.5,85.5), Vector2(96.5,90.5),
+			Vector2(96.5,96.5), Vector2(72.5,98.5), Vector2(78.5,99.5)]
+	for zoom: float in [7.,13.]:
+		for i: int in beside.size():
+			var key := "cart_%d" % (i+1)
+			camp.inspect(beside[i], zoom)
+			var wagon := camp.objects[key] as Plaza.WagonInk.Prop
+			assert_eq(wagon.screen_cut, 0., key)
+			assert_eq(camp.wagon_ink.wagons[wagon].get_shader_parameter("outside"), 0., key)
+		camp.inspect(Vector2(96.86,96.4), zoom)
+		assert_eq(camp.objects.cart_3.screen_cut, 1., "Перекрытие у борта по-прежнему работает")
+
+
+func test_wagon_contact_tracks_axle_and_reverses_with_load() -> void:
+	var camp := add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	var line := camp.wagon_ink
+	assert_eq(line.contacts.size(), 5)
+	var axis := camp.floor_view.camera.global_basis.z
+	for wagon: Plaza.WagonInk.Prop in line.wagons:
+		var patch := line.contacts[wagon]
+		var contact := patch.material_override as ShaderMaterial
+		assert_same(patch.get_parent(), wagon)
+		assert_eq(patch.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		assert_eq(contact.get_shader_parameter("front_axis"), wagon.front_axis)
+		assert_eq(contact.get_shader_parameter("repair"), wagon.cargo == "repair")
+		assert_true(patch.visible)
+		var blocked := wagon.global_position - axis * .5
+		var clear := wagon.global_position + axis * 5.
+		wagon.track(clear, axis, 1.)
+		for fraction: float in [.5, .25, 0.]:
+			var point := blocked if fraction == .5 else clear
+			wagon.track(point, axis, wagon.TIME * (.5 if fraction == .5 else .25))
+			line.sync(point)
+			assert_almost_eq(float(contact.get_shader_parameter("outside")), fraction, .001)
+			assert_eq(line.wagons[wagon].get_shader_parameter("outside"), contact.get_shader_parameter("outside"))
+		for mesh: MeshInstance3D in wagon.find_children("*","MeshInstance3D",true,false):
+			if mesh != patch and mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				assert_same(mesh.material_override, line.wagons[wagon])
+	camp.set_painted(false)
+	for patch: MeshInstance3D in line.contacts.values():
+		assert_false(patch.visible)
+
+
+func test_roof_clearance_keeps_the_room_closed_outside() -> void:
+	var camp := add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	var canopy := camp.horst_ink.ink[camp.horst_ink.floor_disk]
+	for zoom: float in [7.,13.]:
+		camp.inspect(Vector2(55.5,78.5), zoom)
+		assert_eq(canopy.get_shader_parameter("outside"), 1.)
+		assert_eq(canopy.get_shader_parameter("inside"), 0.)
+		assert_between(float(canopy.get_shader_parameter("radius")), .30, .55)
+		camp.inspect(Vector2(48.5,92.5), zoom)
+		assert_eq(canopy.get_shader_parameter("outside"), 0.)
+		assert_eq(camp.mill.screen_cut, 1.)
+		assert_eq(camp.mill.inside_cut, 0.)
+		camp.inspect(Vector2(54.5,98.5), zoom)
+		assert_eq(camp.mill.screen_cut, 0.)
+		assert_eq(camp.mill.inside_cut, 1.)
+
+
+func test_mill_floor_wear_is_confined_to_paving() -> void:
+	var camp := add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	camp.inspect(Vector2(54.5,98.5), 7.)
+	var paving := 0
+	for part: MeshInstance3D in camp.mill_ink.ink:
+		var mat := camp.mill_ink.ink[part]
+		if not mat.get_shader_parameter("mill") or mat.get_shader_parameter("moving") or not part.mesh is ArrayMesh:
+			continue
+		var uv: Variant = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+		if uv == null or uv.is_empty() or uv[0].y < .5:
+			continue
+		paving += 1
+		assert_same(part.get_parent(), camp.mill)
+		assert_almost_eq(part.get_aabb().end.y, Plaza.Mill.FLOOR_HEIGHT, .001)
+		assert_eq(mat.get_shader_parameter("inside"), 1.)
+		assert_false(mat.get_shader_parameter("near_wall"))
+	assert_eq(paving, 1, "Роспись пола отделена от стен, мешков и привода")
+
+
 func test_ford_tree_and_wind() -> void:
 	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
 	camp.set_process(false)

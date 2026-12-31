@@ -81,6 +81,19 @@ static func cut_banks(terrain: Image, mask: Image) -> void:
 	terrain.set_data(width,height,false,Image.FORMAT_R8,values)
 
 
+## Под кровлей ботинки сохраняют принесённую грязь, но не набирают новую.
+func moisture(at: Vector3) -> float:
+	if roofs == null or wet <= .001:
+		return wet
+	var point := Vector2i(floori(at.x*SCALE),floori(at.z*SCALE))
+	if not Rect2i(Vector2i.ZERO,roofs.get_size()).has_point(point):
+		return 0.
+	var roof := roofs.get_pixelv(point)
+	if roof.r > .01:
+		return 0.
+	return minf(1.,wet*(1.+.48*smoothstep(.01,.065,roof.g)))
+
+
 func level(at: Vector3) -> float:
 	if wet <= .001 or bed == null:
 		return 0.
@@ -91,12 +104,9 @@ func level(at: Vector3) -> float:
 	var y := floori(p.y)
 	var a := lerpf(bed.get_pixel(x,y).r,bed.get_pixel(x+1,y).r,p.x-x)
 	var b := lerpf(bed.get_pixel(x,y+1).r,bed.get_pixel(x+1,y+1).r,p.x-x)
-	var local := wet
-	if roofs != null:
-		var roof := roofs.get_pixel(roundi(p.x),roundi(p.y))
-		if roof.r > .01:
-			return 0.
-		local = minf(1.,local*(1.+.48*smoothstep(.01,.065,roof.g)))
+	var local := moisture(at)
+	if local <= .001:
+		return 0.
 	return smoothstep(-.015,.095,lerpf(a,b,p.y-y)-(.94-.39*local))*smoothstep(.12,.51,local)
 
 
@@ -111,7 +121,7 @@ func contact(parent: Node3D, model: Node3D, step: Dictionary, key: String, quiet
 	if model != null and model.has_meta(&"field_material") and not step.pivot:
 		var mud: Vector3 = model.get_meta(&"boot_mud",Vector3.ZERO)
 		var side: int = step.side
-		mud[side] = dirt(mud[side],wet,depth,step.speed)
+		mud[side] = dirt(mud[side],moisture(at),depth,step.speed)
 		model.set_meta(&"boot_mud",mud)
 	if depth > .075 and not step.pivot and InkFx.can_show():
 		var force := (.32+.68*depth)*(.59 if quiet else 1.)*clampf(step.speed/2.45,.68,1.28)

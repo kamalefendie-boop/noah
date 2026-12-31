@@ -99,6 +99,28 @@ func test_shared_geometry_and_wind_masks() -> void:
 		assert_eq(weights[0].y,1.)
 
 
+func test_birch_feet_follow_both_painted_trunks_at_ground_level() -> void:
+	var layer: Layer = add_child_autofree(SCENE.instantiate())
+	for id: int in [2,3]:
+		var ink := layer.inks[Atlas.sheet(id)]
+		assert_true(ink.get_shader_parameter("birch"))
+		assert_same(ink.get_shader_parameter("sheet"),preload("res://assets/trees/birch.png"))
+		var arrays := layer.meshes[id].surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var axis := .25 if id==2 else .746
+		var ring := Rect2(Vector2(axis,.888),Vector2.ZERO)
+		for i: int in vertices.size():
+			if is_zero_approx(vertices[i].y):
+				ring = ring.expand(uv[i])
+		# Нижняя окружность захватывает и кору, и землю ниже обреза листа.
+		assert_almost_eq(ring.get_center(),Vector2(axis,.888),Vector2(.001,.001))
+		assert_gt(ring.end.y,.896)
+		assert_lt(ring.position.y,.884)
+		assert_gt(ring.size.x,.022)
+	assert_false(layer.inks[0].get_shader_parameter("birch"))
+
+
 func test_leaning_crown_follows_mirrored_tip() -> void:
 	var view := Basis.from_euler(Atlas.VIEW*PI/180.)
 	var behind := Vector3(-1.,0.,-1.).normalized()*14.

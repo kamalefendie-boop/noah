@@ -5,6 +5,27 @@ const Camp = preload("res://scenes/levels/camp_test.gd")
 const Wheel = preload("res://scenes/levels/mill/wheel.gd")
 
 
+func test_wave_stays_between_dry_and_wet_centres_on_both_banks() -> void:
+	var floor_view: Ground = add_child_autofree(preload("res://scenes/levels/ground_test.tscn").instantiate())
+	var mat: ShaderMaterial = floor_view.get_node("Water").material_override
+	var banks: Vector2 = mat.get_shader_parameter("banks")
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+			preload("res://scenes/levels/camp_grid.gd").GROUND))
+	var river := PackedVector2Array()
+	for point: Array in data.water[0].polygon:
+		river.append(Vector2(point[0],point[1]))
+	var crossed: Array[Vector2] = []
+	for x: int in int(Ground.WORLD.x):
+		for z: int in [102,103,110,111]:
+			var centre := Vector2(x+.5,z+.5)
+			var inset := minf(centre.y-banks.x,banks.y-centre.y)
+			# Включая амплитуду прибоя и четверть метра под стопу.
+			if absf(inset)<.5 or (inset>0.)!=Geometry2D.is_point_in_polygon(centre,river):
+				crossed.append(centre)
+	assert_eq(banks,Vector2(103,111))
+	assert_eq(crossed.size(),0,str(crossed))
+
+
 func test_wakes_follow_ford_layout_downstream() -> void:
 	var floor_view: Node3D = add_child_autofree(preload("res://scenes/levels/ground_test.tscn").instantiate())
 	var wakes: MultiMeshInstance3D = floor_view.get_node("Wakes")

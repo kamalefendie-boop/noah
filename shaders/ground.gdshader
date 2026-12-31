@@ -51,10 +51,13 @@ void fragment() {
 	vec2 p = ground;
 	vec2 q = (p + margin) / extent;
 	vec2 warp = vec2(noise2(p*.72), noise2(p*.73+41.0)) - .5;
+	float shoal = 1.;
 	if (ford_bed) {
 		float radius = length((UV-.5)*2. + warp*.10);
-		float blend = 1.-smoothstep(.59,.98,radius);
-		if (blend <= hash(floor(p*160.))) { discard; }
+		// Край отмели разбираем группами камешков, а не отдельными пикселями.
+		shoal = 1.-smoothstep(.59,.98,radius);
+		float gravel_edge = .66*noise2(p*4.1+warp)+.34*noise2(p*16.);
+		if (shoal <= .21+.58*gravel_edge) { discard; }
 	}
 	vec2 edge = (warp*.27 + (vec2(noise2(p*4.0), noise2(p*4.0+13.0))-.5)*.10) / extent;
 	// У опушки подстилка врезается в луг неравномерными языками.
@@ -76,6 +79,9 @@ void fragment() {
 	float shade = dot(meadow,vec3(.27,.62,.11));
 	meadow = mix(meadow,shade*vec3(1.13,1.04,.52),.31);
 	meadow *= .77+.55*smoothstep(.15,.83,growth);
+	// На обочинах оставляем между пучками тёмную подстилку с протёртостями.
+	float verge = 1.-smoothstep(.44,.97,land.b);
+	meadow *= mix(1.,.44+.37*smoothstep(.35,.85,growth),verge);
 	vec3 forest = layer(forest_floor, uv, second, 0.);
 	vec3 sand = layer(bank, uv, second, 0.);
 	vec3 gravel = layer(rock, uv, second, 0.);
@@ -93,11 +99,15 @@ void fragment() {
 	b = max(b - cutoff,vec4(0.));
 	// А1 уходит в тёмную умбру. Высоту штрихов считаем до тонирования.
 	vec3 umber = vec3(.57,.74,.80);
+	// У травы и сырой земли камни темнеют до тона истоптанной почвы.
+	sand *= mix(1.,.48,smoothstep(.04,.70,land.b+land.g+land.r));
 	vec3 ink = dirt*umber*a.r + wet*(a.g + b.a*.38) + path*umber*b.b;
 	ink += meadow*a.b + forest*a.a + sand*b.r + gravel*b.g;
 	ink /= dot(a+b,vec4(1.));
 	ink *= .9 + .2*noise2(p*.16);
-	if (ford_bed) { ink *= vec3(1.96,2.04,2.12); }
+	if (ford_bed) {
+		ink *= mix(vec3(.62,.65,.69),vec3(1.96,2.04,2.12),smoothstep(.54,1.,shoal));
+	}
 	if (grid) {
 		vec2 lines = abs(fract(p+.5)-.5) / fwidth(p);
 		ink = mix(ink, vec3(.9,.71,.42), .52*(1.0-smoothstep(.3,1.1,min(lines.x,lines.y))));

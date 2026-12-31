@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, skip_vertex_transform, shadows_disabled, fog_disabled;
 uniform vec4 squall;
 uniform float strength;
+uniform float cutaway;
 uniform float drip;
 uniform vec4 storm;
 uniform vec4 lantern;
@@ -78,6 +79,13 @@ void vertex() {
 		float age = (fall-.78)/.22;
 		wp.xz += tip*(.06+.20*age);
 		fade *= (drip_drop ? 1. : .51*smoothstep(.34,.82,key.y))*(1.-age)*squall.z;
+	}
+	// Верхние штрихи могут проецироваться на раскрытый интерьер даже
+	// при попадании в землю на улице. Убираем их лишь над крытой частью.
+	if (cutaway > .001 && amount > .0 && fall < .78) {
+		vec2 floor_at = wp.xz - ray.xz * wp.y / max(.25, ray.y);
+		float ceiling = textureLod(covers,floor_at/land_size,0.).r;
+		amount *= 1.-cutaway*smoothstep(.012,.12,ceiling);
 	}
 	mark = vec4(fall,pen.xy,fade*amount);
 	VERTEX = (VIEW_MATRIX*vec4(wp,1.)).xyz;

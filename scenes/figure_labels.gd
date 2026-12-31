@@ -212,6 +212,13 @@ static func line_rects(block: Control) -> Array[Rect2]:
 	return out
 
 
+## Верх берём из текущей позы. При выпрямлении отступ нужен сразу,
+## при наклоне возвращаем ряд плавно. Область попадания мыши не трогаем.
+static func head_margin(top: float, head_y: float, pixels: float, previous: float, delta: float) -> float:
+	var extra := maxf(0., (top - head_y) / pixels + .30)
+	return maxf(extra, previous - 1.25 * delta)
+
+
 ## Ряд значков над головой (#109): состояния человека и намерение бойца. Подписи встают выше.
 func _place_glyphs(actor: Dictionary, bounds: Rect2) -> void:
 	var list: Array[Dictionary] = []
@@ -232,6 +239,16 @@ func _place_glyphs(actor: Dictionary, bounds: Rect2) -> void:
 		var fig := actor.get("figure") as PersonFigure
 		var lift: float = .32 if fig != null and fig._key == "goblin_chief" else .10
 		bounds = bounds.grow_individual(0., _pixels * lift, 0., 0.)
+		if fig != null and is_instance_valid(fig.skeleton) and fig.skeleton.is_inside_tree():
+			var sk := fig.skeleton
+			var head := sk.find_bone("Head")
+			if head >= 0:
+				var at := sk.to_global(sk.get_bone_global_pose(head).origin)
+				var height := _camera.unproject_position(at).y
+				var margin := head_margin(bounds.position.y, height, _pixels,
+						actor.get("glyph_lift", 0.), _camera.get_process_delta_time())
+				actor["glyph_lift"] = margin
+				bounds = bounds.grow_individual(0., _pixels * margin, 0., 0.)
 	var row: Vector2 = Vector2(list.size() * (size + 6.0) - 6.0, size)
 	var anchor: Vector2 = Vector2(bounds.get_center().x, bounds.position.y - GAP - size * 0.5)
 	var rect: Rect2 = place(_screen, anchor, row + Vector2(4, 4), _occupied, bounds)

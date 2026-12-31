@@ -143,12 +143,37 @@ float nearest_squared() {
 	return closest;
 }
 
+// Общий порог для перекрывающихся ветвей, без периодической решётки.
+float paper_tooth(vec2 pixel) {
+	vec3 q = fract(pixel.xyx*vec3(.1031,.1030,.0973));
+	q += dot(q,q.yzx+33.33);
+	return fract((q.x+q.y)*q.z);
+}
+
 void fragment() {
-	vec3 paint = texture(sheet,UV).rgb;
+	vec2 sample_uv = UV;
+	float foot = 0.;
+	float trunk = 0.;
+	if (birch) {
+		// Оси двух берёз и уровень земли из проекции листа (forest/bake).
+		float axis = UV.x<.5 ? .25 : .746;
+		float x = UV.x-axis;
+		foot = smoothstep(.849,.889,UV.y);
+		// Небольшой раструб у земли. Уводим ровный обрез и белую
+		// бумагу ниже него за закруглённый, слегка рваный край коры.
+		if (foot>0.) {
+			float span = x/.012;
+			float end = .896-.009*span*span+.0015*sin(13.*span)+.001*sin(span*21.);
+			if (UV.y>end) { discard; }
+			sample_uv.x = axis+x/(1.+.33*foot*foot);
+			sample_uv.y = min(.884,UV.y-.011*foot*foot);
+		}
+		trunk = smoothstep(.49,.71,UV.y)*(1.-smoothstep(.007,.012,abs(sample_uv.x-axis)));
+	}
+	vec3 paint = texture(sheet,sample_uv).rgb;
 	// Бумага уходит в просветах, полутон у тонких веток переходит в тушь.
 	// Светлая береста на оси ствола не относится к белой бумаге.
-	float trunk = birch ? smoothstep(.49,.71,UV.y)*(1.-smoothstep(.007,.012,abs(fract(UV.x*2.)-.495)*.5)) : 0.;
-	if (paint.b>mix(.51,.91,trunk)) { discard; }
+	if (paint.b>mix(.51,.91,trunk*(1.-foot))) { discard; }
 	// Просвет со слегка неровным краем, закреплённым на земле.
 	float opening = 0.;
 	float subject = 0.;
@@ -171,11 +196,12 @@ void fragment() {
 	if (fade<0. && shadow_lift>0.) {
 		float closest = nearest_squared();
 		float amount = shadow_lift*(1.-smoothstep(2.25,10.,closest));
-		if (fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))))<amount) { discard; }
+		if (paper_tooth(floor(FRAGCOORD.xy))<amount) { discard; }
 	}
 	float edge = smoothstep(.032,.19,paint.b)*(1.-smoothstep(.07,.38,paint.r-paint.b));
 	if (birch) {
 		edge *= 1.-max(trunk,smoothstep(.04,.18,paint.r-paint.b)*.74);
+		edge = max(edge,foot*smoothstep(.035,.24,paint.b));
 	}
 	vec3 colour = mix(paint*tint*tone,vec3(.008,.005,.003),edge);
 	float canopy = max(fade,0.)*crown;
@@ -184,14 +210,14 @@ void fragment() {
 		float outline = max(max(texture(sheet,UV+vec2(px.x,0.)).b,texture(sheet,UV-vec2(px.x,0.)).b),
 			max(texture(sheet,UV+vec2(0.,px.y)).b,texture(sheet,UV-vec2(0.,px.y)).b));
 		float rim = smoothstep(.44,.9,outline);
-		float rank = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
+		float rank = paper_tooth(floor(FRAGCOORD.xy));
 		// Один порог для всех ярусов: ветки сохраняют контур, не наслаивая сетки.
 		float wash = max(opening,canopy);
-		float stroke = smoothstep(.65,.97,fract((FRAGCOORD.x+FRAGCOORD.y*.64)*.21));
+		float stroke = smoothstep(.025,.14,paint.r-paint.b);
 		// Плавно продолжаем комель вверх вдоль оси, сохраняя рисунок коры.
 		float spine = 1.-smoothstep(.06,birch ? .22 : .54,abs(axis_offset));
 		float mass = spine*(1.-smoothstep(2.,7.,elevation));
-		float veil = wash*(.68-.34*rim-.17*stroke)*(1.-.58*mass);
+		float veil = wash*(.84-.28*rim-.11*stroke)*(1.-.58*mass);
 		// В центре оставляем только тонкий штрих коры, по краям возвращаем силуэт.
 		float clear_body = .995-mass*(.065+.18*stroke);
 		if (rank<mix(veil,clear_body,subject*subject)) { discard; }
