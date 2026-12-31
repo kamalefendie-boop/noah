@@ -250,10 +250,11 @@
         "scenes/world_view.gd",
         "scenes/ground_step.gd",
         "tests/test_motion_transitions.gd",
-        "scenes/person_figure.gd"
+        "scenes/person_figure.gd",
+        "tests/test_wash.gd"
       ],
       "note": "Пункты 1 и 2 готовы локально f89bd141 с правками NO-500 a0752aa3. Перед публикацией ждём решения автора по видео до и после. Пункты 3–5 не включены.",
-      "updated": "2026-12-31T15:41:13+00:00"
+      "updated": "2026-12-31T16:29:44+00:00"
     },
     "NO-743": {
       "title": "Очистить и подключить реплики гоблинов на ломаном английском (Codex)",
