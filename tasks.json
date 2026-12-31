@@ -242,7 +242,7 @@
       "issue": 740,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-acec9c4146206888",
       "areas": [
         "scenes/combat_footwork.gd",
@@ -253,9 +253,10 @@
         "scenes/person_figure.gd",
         "tests/test_wash.gd"
       ],
-      "note": "Пункты 1 и 2 готовы локально f89bd141 с правками NO-500 a0752aa3. Перед публикацией ждём решения автора по видео до и после. Пункты 3–5 не включены.",
-      "updated": "2026-12-31T17:30:54+00:00",
-      "slot": true
+      "note": "NO-740 и NO-500. 3ced9ecb, GUT 2778/2778, повторно 43/43, запуск ОК. Ждём Actions.",
+      "updated": "2026-12-31T17:32:16+00:00",
+      "slot": true,
+      "pr": 745
     }
   }
 }
