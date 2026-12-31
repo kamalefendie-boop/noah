@@ -255,30 +255,6 @@
       ],
       "note": "Пункты 1 и 2 готовы локально f89bd141 с правками NO-500 a0752aa3. Перед публикацией ждём решения автора по видео до и после. Пункты 3–5 не включены.",
       "updated": "2026-12-31T16:29:44+00:00"
-    },
-    "NO-743": {
-      "title": "Очистить и подключить реплики гоблинов на ломаном английском (Codex)",
-      "issue": 743,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-776436b799290929",
-      "areas": [
-        "assets/sound/voices",
-        "assets/sound/licenses.csv",
-        "data/living_sounds.json",
-        "data/sounds.json",
-        "scenes/goblin_lines.gd",
-        "scenes/goblin_lines.gd.uid",
-        "scenes/living_sounds.gd",
-        "scenes/sfx.gd",
-        "tests/test_goblin_voice.gd"
-      ],
-      "note": "982c6bd6 на 2a33de2e. 30 реплик PCM, звук 95/95, GUT 2767/2767, запуск 0. Ожидаю CI.",
-      "updated": "2026-12-31T17:28:52+00:00",
-      "slot": true,
-      "pr": 744,
-      "merging": true
     }
   }
 }
