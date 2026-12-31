@@ -242,19 +242,13 @@
       "issue": 740,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-acec9c4146206888",
       "areas": [
-        "scenes/combat_footwork.gd",
-        "scenes/combat_motion.gd",
-        "scenes/world_view.gd",
-        "scenes/ground_step.gd",
-        "tests/test_motion_transitions.gd",
-        "scenes/person_figure.gd",
-        "tests/test_wash.gd"
+        "tests/test_motion_transitions.gd"
       ],
-      "note": "PR #745 0eed4132, NO-740 (1–2) и NO-500. GUT 2778/2778, Actions 4/4. Остальное после плейтеста.",
-      "updated": "2026-12-31T17:54:13+00:00",
+      "note": "PR #745, 0eed4132. Пункты 1–2 в main, остальные ждут плейтеста. Игровые файлы свободны.",
+      "updated": "2026-12-31T17:55:08+00:00",
       "merging": false,
       "merged": true
     }
