@@ -15,6 +15,7 @@ var _left: Dictionary = {}
 ## Код счётчика → сколько раз уже звучал.
 var _turn: Dictionary = {}
 var _beat: float = 0.0
+var lines: GoblinLines = GoblinLines.new()
 ## Последнее место Ноя: куст шуршит, когда он в него входит.
 var _cell: Vector2i = Vector2i(-99999, -99999)
 
@@ -28,6 +29,7 @@ func reload() -> void:
 	data = d if d is Dictionary else {}
 	_left.clear()
 	_turn.clear()
+	lines = GoblinLines.new()
 
 
 ## Число 0..1 от имени и номера: одинаковое всегда, случайности мира не трогает.
@@ -59,6 +61,7 @@ func due(key: String, every: Array, delta: float) -> bool:
 ## Раз в кадр из Sfx; сама работа — раз в BEAT секунд: чаще слуху не нужно. quiet — меню или показ смерти; часы стоят (пауза, меню человека) — тоже тишина.
 func advance(delta: float, quiet: bool) -> void:
 	if quiet or RunState.building or RunState.simulating or not Clock.running or Clock.paused or Clock.menu_open:
+		lines.cancel_reply()
 		return
 	_beat += delta
 	if _beat < BEAT:
@@ -159,6 +162,12 @@ func voice_event(who: String, word: String) -> String:
 
 ## Враги, которых Ной видит, подают голос, пока идёт бой. Кого не видно — молчит: крик не выдаёт засаду.
 func _foes(delta: float) -> void:
+	if World.skipping or Sfx.hidden():
+		lines.cancel_reply()
+		return
+	var config: Dictionary = data.get("goblin_lines", {})
+	if lines.advance(delta, config):
+		return
 	var row: Dictionary = data.get("foes", {})
 	if row.is_empty() or not due("foes", row["every"], delta):
 		return
@@ -175,6 +184,8 @@ func _foes(delta: float) -> void:
 	if voice_kind(one) == "goblin":
 		var every: int = int(row.get("laugh_every", 0))
 		var laugh: bool = every > 0 and int(_turn["foes"]) % every == 0
+		if not laugh and lines.idle(one, config):
+			return
 		Sfx.goblin_voice(one, str(row["laugh"] if laugh else row["sounds"]["goblin"]), true)
 		return
 	var at: Variant = Sfx.fighter_at(one)

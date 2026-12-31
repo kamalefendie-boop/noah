@@ -41,6 +41,13 @@
 	},
 	"_foes": "Враги подают голос посреди боя — по очереди и только те, кого Ной видит.",
 	"foes": {"every": [4, 9], "sounds": {"goblin": "cry_goblin_threat"}, "laugh_every": 3, "laugh": "cry_goblin_laugh", "swing": "cry_goblin_attack"},
+	"_goblin_lines": "Секунды между фразами всей группы. Ответ звучит после сигнала, если в показе наступила пауза.",
+	"goblin_lines": {
+		"gap": 9, "taunt_gap": 14, "delay": 0.95,
+		"taunts": ["missed", "taunting", "boots", "flinch", "shake", "caught", "revenge", "scent"],
+		"noah": {"вздрогнул": "flinch", "увернулся": "flinch", "вырвался": "unfair", "ранен": "bleeds"},
+		"foe": {"мимо": "missed", "броня": "taunting", "не берёт": "taunting", "открыт": "unfair", "ранен": "revenge"}
+	},
 	"_breath": "Ной тяжело дышит, пока за ним гонятся.",
 	"breath": {"sound": "noah_breath", "every": [1.1, 1.7]},
 	"_gear": "Броня человека (npcs.json → armor) → звук снаряжения вместе с его шагом.",
