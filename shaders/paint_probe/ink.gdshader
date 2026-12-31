@@ -16,6 +16,8 @@ uniform bool squad;
 uniform bool straighten;
 uniform bool terrain;
 uniform bool wagon;
+uniform float dusk;
+uniform vec4 porch_light;
 uniform bool tent;
 uniform bool near_side;
 uniform bool door_post;
@@ -134,6 +136,17 @@ void fragment() {
 	// Тени на земле пробы уже нарисованы. У ткани и дерева оставляем
 	// часть тона для настоящей тени и света фонаря, сохраняя чёрную тушь.
 	float response = terrain ? 0. : (tent ? .24 : .29);
+	if (wagon && dusk>0.) {
+		// Только верхние плоскости, с сохранением туши по швам и под кузовом.
+		float high = smoothstep(1.08,2.07,world.y-anchor.y);
+		float sky = smoothstep(.18,.82,(mat3(INV_VIEW_MATRIX)*NORMAL).y);
+		pigment *= 1.+vec3(.20,.36,.53)*high*sky*dusk;
+	}
+	if (tent && porch_light.w>0. && !furnishings && opening<.99) {
+		float glow = 1.-smoothstep(.22,1.67,distance(world,porch_light.xyz));
+		glow *= 1.-smoothstep(.0,.33,world.y-porch_light.y);
+		pigment *= 1.+vec3(1.32,.69,.14)*glow*glow*(1.-opening);
+	}
 	ALBEDO = pigment * response;
 	EMISSION = pigment - ALBEDO;
 }

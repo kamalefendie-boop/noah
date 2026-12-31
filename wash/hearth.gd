@@ -122,6 +122,11 @@ static func fire_beat(t: float, surge: float) -> float:
 	return .84 + .30 * surge + .032 * sin(2.34 * t) + .015 * sin(3.84 * t)
 
 
+## Более мягкая ближняя зона. Не сжигаем штрихи на ткани рядом с огнём.
+static func light_power(little: bool, dusk: float, beat: float, heat: float) -> float:
+	return lerpf(1.68 if little else 2.2, 2.74 if little else 4.12, dusk) * beat * heat
+
+
 func update_heat(age: float,dark: bool,burn: float = 1.) -> void:
 	if not is_instance_valid(prop): return
 	var dusk := SkyCycle.dusk(WorldState.step)
@@ -137,7 +142,7 @@ func update_heat(age: float,dark: bool,burn: float = 1.) -> void:
 	var surge := .5+.26*sin(t*.71)+.16*sin(t*1.39+.65)+.08*sin(t*2.85)
 	var beat := fire_beat(t, surge)
 	if ground_glow != null:
-		ground_glow.set_shader_parameter("strength", lerpf(.20,.65,dusk) * beat * glow)
+		ground_glow.set_shader_parameter("strength", lerpf(.20,.41,dusk) * beat * glow)
 	for mat: ShaderMaterial in surfaces:
 		mat.set_shader_parameter("pulse",t*.38)
 		mat.set_shader_parameter("heat",beat*lerpf(.76,1.31,dusk)*lerpf(.22,1.,burn))
@@ -157,10 +162,10 @@ func update_heat(age: float,dark: bool,burn: float = 1.) -> void:
 		# задают тени, исходное положение лампы не дрейфует.
 		var tip := Vector3(.079*sin(t*.9)+.048*sin(1.71*t),.12*(surge-.5),.073*cos(t*.76))
 		lamp.position = lamp_anchor + tip*burn*(.61 if small else 1.)
-		lamp.light_color = Color("ffac60").lerp(Color("ffad5c"),dusk)
-		lamp.omni_attenuation = lerpf(2.,1.48,dusk)
-		lamp.light_energy = lerpf(1.68 if small else 2.2,3.65 if small else 5.85,dusk) * beat * glow
-		var occlusion := .68 * burn * smoothstep(.08,.84,dusk) if DisplayOptions.shadows == "high" else 0.
+		lamp.light_color = Color("ffac60").lerp(Color("ffb66c"),dusk)
+		lamp.omni_attenuation = lerpf(2.,1.31,dusk)
+		lamp.light_energy = light_power(small, dusk, beat, glow)
+		var occlusion := .83 * burn * smoothstep(.08,.84,dusk) if DisplayOptions.shadows == "high" else 0.
 		if lamp.shadow_enabled != (occlusion > .001):
 			lamp.shadow_enabled = occlusion > .001
 		lamp.shadow_opacity = occlusion

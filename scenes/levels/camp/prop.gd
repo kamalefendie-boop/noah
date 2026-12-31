@@ -6,6 +6,11 @@ const UP: Vector3 = Vector3.UP
 const X: Vector3 = Vector3.RIGHT
 const Z: Vector3 = Vector3.BACK
 # Обе части помещаются внутри непроходимых клеток даже с рукоятью справа.
+# Границы ткани вместе с бахромой. За дальним краем стоят стойки занавеси.
+const TABLE_RUG := Rect2(-1.84, .74, 2.28, 1.23)
+const TABLE := Vector3(-.81,0,1.46)
+const WICK := TABLE + Vector3(.73,1.16,-.2)
+const BARRIER_HALF := .94
 const LOG_OFFSET := Vector3(-.24, 0, -.24)
 const CHOPPING_BLOCK := Vector3(.17, 0, .60)
 var k: Kit
@@ -145,13 +150,16 @@ func _pavilion(door: Vector3, view: Vector3) -> void:
 	k.near = false
 	k.layer = 1|CABIN
 	lamp = OmniLight3D.new()
-	lamp.position = UP*2.25
+	lamp.position = WICK + UP*.13
 	lamp.light_color = Color("ffe4c1")
-	lamp.light_energy = 2.1
+	lamp.light_energy = .52
 	lamp.light_cull_mask = CABIN
-	lamp.omni_range = 5.
+	lamp.omni_range = 2.15
 	add_child(lamp)
-	_print(4,Vector3(-.54,.04,.78),3.,2.4,true,.12,.75)
+	var center := TABLE_RUG.get_center()
+	# Белые поля у рисунка предмета — за пределами видимой ткани.
+	var rug_size := TABLE_RUG.size / Vector2(.94,.82)
+	_print(4,Vector3(center.x,.04,center.y),rug_size.x,rug_size.y,true,0.,.75).name = "TableRug"
 	var bed: Vector3 = Vector3(-2.,0,-.84)
 	k.box(bed+UP*.42,Vector3(1.18,.18,2.03))
 	for x: float in [-.54,.54]:
@@ -159,14 +167,14 @@ func _pavilion(door: Vector3, view: Vector3) -> void:
 			var foot: Vector3 = bed+X*x+Z*z
 			k.round_bar(foot,foot+UP*(.85 if z<0 else .59),.06)
 	_print(6,bed+UP*.53,1.61,2.17)
-	var table: Vector3 = Vector3(-.81,0,1.46)
+	var table: Vector3 = TABLE
 	k.box(table+UP*.8,Vector3(1.8,.12,.93),"boards")
 	for x: float in [-.71,.71]:
 		for z: float in [-.34,.34]:
 			var foot: Vector3 = table+X*x+Z*z
 			k.beam(foot,foot+UP*.8,.11)
 	_print(5,table+UP*.87,1.36,1.,true,.08)
-	var candle: Vector3 = table+Vector3(.73,.86,-.2)
+	var candle: Vector3 = WICK-UP*.3
 	k.round_bar(candle,candle+UP*.04,.113,"iron")
 	k.round_bar(candle+UP*.04,candle+UP*.27,.041,"flax",1.7)
 	k.round_bar(candle+UP*.27,candle+UP*.3,.008,"oak",.2)
@@ -388,7 +396,10 @@ func _spikes(trail: bool) -> void:
 	var across: Vector3 = Z if trail else X
 	var n: int = 12 if trail else 4
 	var length: float = 6.88 if trail else 2.09
-	k.round_bar(UP*.564-along*length*.5,UP*.564+along*length*.5,.078)
+	# На линии телег перекладина заканчивается сразу за крайним
+	# колом. Шаг кольев и ширина прохода остаются прежними.
+	var half_span := length*.5 if trail else BARRIER_HALF
+	k.round_bar(UP*.564-along*half_span,UP*.564+along*half_span,.078)
 	for i: int in n:
 		for s: float in [-1.,1.]:
 			var p: Vector3 = along*((i+.5-n*.5)*length/n+s*.068)

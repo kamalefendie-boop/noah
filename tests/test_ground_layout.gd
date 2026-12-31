@@ -101,6 +101,26 @@ func test_atlas_and_patch_materials() -> void:
 	assert_eq(used.size(), 77)
 
 
+func test_wear_follows_tent_mouth_bench_feet_and_wheel_tracks() -> void:
+	var plaza: Variant = add_child_autofree(preload("res://scenes/levels/paint_probe/plaza.tscn").instantiate())
+	plaza.set_process(false)
+	var paint: ShaderMaterial = plaza.ground_plate.material_override
+	assert_not_null(paint.get_shader_parameter("wear_map"))
+	var bounds: Vector4 = paint.get_shader_parameter("wear_rect")
+	var offset := Vector2(bounds.x,bounds.y)
+	var marks: Image = plaza._wear_map()
+	var ppm := float(marks.get_width())/bounds.z
+	var tent: Node3D = plaza.objects["squad_tent_2"]
+	var mouth := tent.to_global(Vector3((float(tent.get("half_length"))+.63)*float(tent.get("door")),0.,0.))
+	assert_gt(marks.get_pixelv(Vector2i((Vector2(mouth.x,mouth.z)-offset)*ppm)).r,.85)
+	var bench := Vector2(69.8,88.1)+Vector2.from_angle(-.34)*2.13
+	assert_gt(marks.get_pixelv(Vector2i((bench-offset)*ppm)).b,.75)
+	for side: float in [-1.,1.]:
+		var wheel: Vector3 = plaza.objects["cart_4"].to_global(Vector3(-1.22,0.,side*.79))
+		assert_gt(marks.get_pixelv(Vector2i((Vector2(wheel.x,wheel.z)-offset)*ppm)).b,.65)
+	assert_eq(marks.get_pixelv(Vector2i(4,4)),Color(0,0,0,0))
+
+
 func test_ground_scene() -> void:
 	var scene: Node3D = (load("res://scenes/levels/ground_test.tscn") as PackedScene).instantiate()
 	add_child_autofree(scene)

@@ -44,6 +44,8 @@ var ground_plate: MeshInstance3D
 var frames: Dictionary[MeshInstance3D,Material] = {}
 var ink: Dictionary[MeshInstance3D,ShaderMaterial] = {}
 var painted: bool = true
+const SOIL_RECT := Rect2(40.,68.,64.,36.)
+const SOIL_PPM := 24
 
 
 ## Проекция росписи совпадает с ракурсом атласа леса.
@@ -97,6 +99,8 @@ func _start() -> void:
 	for key: String in ["big_fire","small_fire"]:
 		var pos: Vector3 = objects[key].global_position
 		land.set_shader_parameter(key,Vector2(pos.x,pos.z))
+	land.set_shader_parameter("wear_map",ImageTexture.create_from_image(_wear_map()))
+	land.set_shader_parameter("wear_rect",Vector4(SOIL_RECT.position.x,SOIL_RECT.position.y,SOIL_RECT.size.x,SOIL_RECT.size.y))
 	ground_plate.material_override = land
 	for key: String in MARKS:
 		var source: Texture2D = HEARTHS if key.ends_with("_fire") else SUPPLIES
@@ -125,6 +129,80 @@ func _start() -> void:
 			ink[part] = mat
 	set_painted(true)
 	inspect(Vector2(68.1,87.55),11.)
+
+
+## Один лист на лагерь. Каналы — утоптанный грунт, пепел, вмятины и потёртые волокна.
+## Маленькие пятна наносим при загрузке, без перебора построек в каждом пикселе.
+static func _dab(image: Image, center: Vector2, axis: Vector2, radii: Vector2, channel: int, depth: float) -> void:
+	var p := (center-SOIL_RECT.position)*SOIL_PPM-Vector2(.5,.5)
+	var across := axis.orthogonal()
+	var r := radii*SOIL_PPM
+	var half := axis.abs()*r.x+across.abs()*r.y
+	var u := axis/r.x
+	var v := across/r.y
+	for y: int in range(maxi(0,floori(p.y-half.y)),mini(image.get_height(),ceili(p.y+half.y)+1)):
+		for x: int in range(maxi(0,floori(p.x-half.x)),mini(image.get_width(),ceili(p.x+half.x)+1)):
+			var d := Vector2(x,y)-p
+			var a := d.dot(u)
+			var b := d.dot(v)
+			var weight := 1.-a*a-b*b
+			if weight>0.:
+				var old := image.get_pixel(x,y)
+				old[channel] = maxf(old[channel],weight*depth)
+				image.set_pixel(x,y,old)
+
+
+static func _scuff(image: Image, center: Vector2, axis: Vector2, strength: float) -> void:
+	_dab(image,center,axis,Vector2(.22,.092),3,strength*.68)
+	_dab(image,center-axis*.085,axis,Vector2(.063,.057),2,strength)
+	_dab(image,center+axis*.072,axis,Vector2(.104,.068),2,strength*.63)
+
+
+func _wear_map() -> Image:
+	var img := Image.create_empty(int(SOIL_RECT.size.x)*SOIL_PPM,int(SOIL_RECT.size.y)*SOIL_PPM,false,Image.FORMAT_RGBA8)
+	img.fill(Color(0,0,0,0))
+	for tent: Shell in tents:
+		if not tent.visible:
+			continue
+		var forward := Vector2(tent.basis.x.x,tent.basis.x.z)*tent.door
+		var at := Vector2(tent.position.x,tent.position.z)+forward*tent.half_length
+		_dab(img,at+forward*.63,forward,Vector2(1.66,.76),0,.93)
+		for j: int in 5:
+			var angle := at.x*.8+at.y*2.1+j*1.74
+			var step := at+forward*(.11+.32*j)+forward.orthogonal()*(.28*sin(angle))
+			_scuff(img,step,forward.rotated(.39*cos(angle)),.62+.35*sin(angle))
+	for key: String in ["big_fire","small_fire"]:
+		var pos := objects[key].position
+		var at := Vector2(pos.x,pos.z)
+		var size := 1. if key=="big_fire" else .57
+		for i: int in 9:
+			var axis := Vector2.from_angle(i*2.4)
+			_dab(img,at+axis*size*(.98+.17*sin(i*7.)),axis,Vector2(.58,.27)*size,1,.52+.26*cos(i*5.))
+		if key=="big_fire":
+			for angle: float in Hearth.BENCH_ANGLES:
+				var radial := Vector2.from_angle(angle)
+				var axis := radial.orthogonal()
+				var bench := at+radial*Hearth.BENCH_DISTANCE
+				_dab(img,bench,axis,Vector2(1.12,.33),2,.88)
+				_dab(img,bench-radial*.46,axis,Vector2(1.33,.54),0,.89)
+				for side: float in [-1.,1.]:
+					_dab(img,bench+axis*side*.72,axis,Vector2(.30,.24),2,1.)
+					_scuff(img,bench+axis*side*.31-radial*.53,-radial.rotated(.28*side+angle*.04),.94)
+	for i: int in range(1,6):
+		var cart := objects["cart_%d"%i]
+		var axis := Vector2(cart.basis.x.x,cart.basis.x.z)
+		var rear := Vector2(cart.position.x,cart.position.z)-axis*1.22
+		for side: float in [-1.,1.]:
+			# У ремонтируемой телеги одно заднее колесо снято.
+			if i==5 and side>0.:
+				continue
+			var rut := rear-axis.orthogonal()*side*.79
+			for j: int in 6:
+				var d := float(j)*.46
+				var point := rut-axis*d+axis.orthogonal()*(.023*d*d*sin(i*1.8))
+				_dab(img,point,axis,Vector2(.52,.20),0,.7-.08*j)
+				_dab(img,point,axis,Vector2(.41,.077),2,.98-.13*j)
+	return img
 
 
 # Старая солома и прочие плоские накладки остаются над базовым полом,

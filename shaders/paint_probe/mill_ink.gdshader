@@ -66,6 +66,25 @@ vec3 worn_floor(vec3 ink) {
 	return max(soil, vec3(.002)) + vec3(.044,.030,.014)*flour*(.58+grit*12.);
 }
 
+// Край настила и второе стропило за щепой. Выбираем дерево на том же
+// листе. Нижняя плоскость балки почти не ловит свет из пролома.
+vec3 rafters(vec3 pigment) {
+	vec2 p = coords*extent_px-vec2(1822.,1506.);
+	float aperture = 1.-smoothstep(.75,1.08,length(p/vec2(346.,287.)));
+	if (aperture>0. && pigment.r<.012) {
+		float crossbar = p.y+.29*p.x-26.;
+		float back = p.x+.63*p.y-126.;
+		float grain = textureLod(paint,(vec2(1310.,1201.)+vec2(p.x*.26,crossbar*.62))/extent_px,0.).r;
+		float timber = 1.-smoothstep(23.,26.,abs(crossbar));
+		float strut = 1.-smoothstep(26.,31.,abs(back));
+		float face = 1.-smoothstep(3.,8.,crossbar);
+		float beam = timber*(.23+.77*face)+.38*strut*(1.-timber);
+		float depth = .0018 + beam*(.009+.26*grain);
+		pigment += vec3(1.,.68,.39)*depth*aperture*(1.-smoothstep(.001,.011,pigment.r));
+	}
+	return pigment;
+}
+
 void fragment() {
 	if (threshold>0. && texture(mask,mask_rect.xy+UV*mask_rect.zw).a<threshold) {
 		discard;
@@ -85,6 +104,7 @@ void fragment() {
 	}
 	// Выветренные балки над старой кладкой. Пол и мешки открываются ниже.
 	if (mill) {
+		if (!moving) { pigment = rafters(pigment); }
 		float grey = dot(pigment,vec3(.24,.65,.11));
 		float age = moving ? .53 : .84*smoothstep(3.1,3.33,world.y);
 		pigment = mix(pigment,grey*(moving ? vec3(.97,.94,.87) : vec3(1.34,.93,.61)),age);
@@ -110,16 +130,22 @@ void fragment() {
 		if (mill && !moving) {
 			// Раскрываем только силуэт за кровлей. Направление кромки
 			// на скатах берём из проекции ряда дранки.
-			float row = .045*sin(dot(coords*extent_px,vec2(.087,.115)));
-			// Под ногами оставляем полосу земли, чтобы герой за крышей
-			// не казался стоящим на самом скате.
-			vec2 gap = vec2(delta.x, max(abs(delta.y + .12) - .46, 0.));
-			circle = 1. - smoothstep(.44,1.08,length(gap)+row);
+			vec2 px = coords*extent_px;
+			float course = dot(px,vec2(-.61,.79))/48.;
+			float step_edge = .045*sin(6.283*course);
+			// Просвет доходит до дальнего свеса, а не висит овалом
+			// посреди крыши. Нижний край разбит вдоль рядов гонта.
+			float end = -.84-delta.y+.14*delta.x;
+			float width = abs(delta.x+.08*delta.y)-.61;
+			float gap = max(width,end) + .17*min(max(width,end)+.4,0.) + step_edge;
+			circle = 1.-smoothstep(-.08,.16,gap);
 		}
-		float cut = (near_wall ? inside : 0.) + outside*circle*step(-.65,delta.z);
+		float window = outside*circle;
+		float cut = (near_wall ? inside : 0.) + window*step(-.65,delta.z);
 		float rank = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 		if (world.y>rim && rank<cut) { discard; }
-		if (!moving && rank<inside+outside*circle) {
+		if (mill && !moving && rank<window && delta.z>-.98) { discard; }
+		if (!moving && rank<inside+(mill ? 0. : window)) {
 			pigment = texture(room,coords).rgb;
 			if (mill && UV2.y > .5 && !face_camera) {
 				pigment = worn_floor(pigment);

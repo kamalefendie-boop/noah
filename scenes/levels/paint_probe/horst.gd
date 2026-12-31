@@ -2,6 +2,9 @@ extends RefCounted
 ## Каркас шатра в примерке. Кровать, сундук, ковёр, карта и доспех — из NO-397.
 const Prop = preload("res://scenes/levels/camp/prop.gd")
 const Kit = preload("res://scenes/levels/mill/kit.gd")
+const CHEST := Vector2(4.12,-1.835)
+const BARRELS := [Vector2(3.28,-2.26),Vector2(4.32,-1.03)]
+const BRAZIER := Vector3(-1.67,0,2.24)
 const U: Vector3 = Vector3.UP
 
 
@@ -31,7 +34,7 @@ func furnish(tent: Prop, fire: Vector3) -> void:
 	kit.near = false
 	kit.layer = 1|Prop.CABIN
 	_curtains(kit)
-	_brazier(kit,Vector3(-1.67,0,2.24))
+	_brazier(kit,BRAZIER)
 	kit.beam(Vector3(1.35,0,-1.92),Vector3(1.35,1.68,-1.92),.085)
 	kit.beam(Vector3(.92,1.38,-1.66),Vector3(1.78,1.38,-2.18),.08)
 	var previous: Kit = tent.k
@@ -113,9 +116,9 @@ func _regalia(kit: Kit, axis: Vector3) -> void:
 		kit.panel(post-across*.22,post+across*.22,post+across*.37+U*2.32,post-across*.37+U*2.32,"olive")
 	var axes := Basis(across,U,axis)
 	kit.box(axis*3.49+across*1.79+U*.35,Vector3(1.19,.7,.74),"boards",.81,axes)
-	kit.box(axis*3.98-across*1.62+U*.459,Vector3(.86,.918,.72),"boards",.88,axes)
+	kit.box(axis*CHEST.x+across*CHEST.y+U*.459,Vector3(.86,.918,.72),"boards",.88,axes)
 	for i: int in 2:
-		var base := axis*(3.28+1.04*i)-across*(2.26-1.23*i)
+		var base: Vector3 = axis*BARRELS[i].x+across*BARRELS[i].y
 		var height := 1.04-.059*i
 		kit.round_bar(base,base+U*height,.37-.065*i)
 		for y: float in [.15,.78]:

@@ -78,15 +78,25 @@ func prepare(forest: FOREST, shelter: OmniLight3D, props: Dictionary) -> void:
 	for angle: float in preload("res://scenes/levels/paint_probe/hearth.gd").BENCH_ANGLES:
 		logs.append(Vector2.from_angle(angle))
 	paint.set_shader_parameter("timbers",logs)
-	if props.has("big_fire"):
-		var spot: Vector3 = props["big_fire"].global_position
-		paint.set_shader_parameter("pit",Vector2(spot.x,spot.z))
-	for id: String in ["big_fire","small_fire"]:
+	bind_hearths(props)
+
+
+## Центры опор не гуляют вслед за пламенем. У каждого костра свой слот,
+## даже если в проверочной сцене нет одного из них.
+func bind_hearths(props: Dictionary) -> void:
+	fires.clear()
+	for id: String in ["big_fire", "small_fire"]:
+		var light: OmniLight3D
+		var anchor := Vector2.ZERO
 		if props.has(id):
-			for part: Node in props[id].get_children():
+			var fire: Node3D = props[id]
+			anchor = Vector2(fire.global_position.x, fire.global_position.z)
+			for part: Node in fire.get_children():
 				if part is OmniLight3D:
-					fires.append(part)
+					light = part
 					break
+		fires.append(light)
+		paint.set_shader_parameter("pit" if id == "big_fire" else "spit_pit", anchor)
 
 
 func _process(delta: float) -> void:
@@ -102,9 +112,11 @@ func _process(delta: float) -> void:
 	paint.set_shader_parameter("air",Vector2(t,exposure))
 	for i: int in fires.size():
 		var lamp := fires[i]
-		var power := lamp.light_energy if lamp.is_visible_in_tree() else 0.
-		var p := lamp.global_position
-		paint.set_shader_parameter("hearth_a" if i == 0 else "hearth_b",Vector4(p.x,p.y,p.z,power))
+		var heat := Vector4.ZERO
+		if is_instance_valid(lamp) and lamp.is_visible_in_tree():
+			var p := lamp.global_position
+			heat = Vector4(p.x, p.y, p.z, lamp.light_energy)
+		paint.set_shader_parameter("hearth_a" if i == 0 else "hearth_b", heat)
 	weather.update(t, Cycle.dusk(step), exposure)
 	if weather.layer != null:
 		get_viewport().set_meta(&"outdoor_air", weather.last_flow)

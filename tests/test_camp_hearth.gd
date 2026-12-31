@@ -87,3 +87,14 @@ func test_outline_does_not_cross_flame() -> void:
 	log_part.name = "bark4"
 	assert_eq(marks.hearth_edges([stone, log_part]), [stone])
 	assert_eq(marks.hearth_edges([log_part]), [log_part])
+
+
+func test_lamp_keeps_daylight_and_decreases_with_wet_coals() -> void:
+	assert_almost_eq(Hearth.light_power(false, 0., 1., 1.), 2.2, .001)
+	assert_almost_eq(Hearth.light_power(true, 0., 1., 1.), 1.68, .001)
+	for small: bool in [true, false]:
+		var high := Hearth.light_power(small, 1., 1., 1.)
+		assert_gt(high, Hearth.light_power(small, 0., 1., 1.))
+		assert_lt(high, 3.65 if small else 5.85)
+		assert_almost_eq(Hearth.light_power(small, 1., 1., .25), high * .25, .001)
+		assert_eq(Hearth.light_power(small, 1., 1., 0.), 0.)

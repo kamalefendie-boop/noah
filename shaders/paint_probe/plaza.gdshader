@@ -67,7 +67,10 @@ float variation(vec2 p) {
 	return mix(mix(s.x,s.y,f.x),mix(s.z,s.w,f.x),f.y);
 }
 
+#include "camp_soil.gdshaderinc"
+
 void fragment() {
+	fire_grain = 1.;
 	vec4 pigment = texture(paint,coords);
 	if (floor_layer) {
 		// Выгоревшая почва следует центрам колец. Сама зола на отдельном слое.
@@ -192,6 +195,9 @@ void fragment() {
 			vec3 dirt = texture(verge_map,.5+tile/vec2(9.6,6.4)).rgb;
 			pigment.rgb = mix(pigment.rgb,dirt,blend);
 		}
+		vec4 soil_ink = worked_earth(pigment.rgb,p,ragged,charred);
+		pigment.rgb = soil_ink.rgb;
+		fire_grain = soil_ink.a;
 		// Разрывы отражения идут по уже нарисованной фактуре грязи.
 		if (damp > .001) {
 			vec2 mud = vec2(p.x-p.y,p.x+p.y);
@@ -257,6 +263,6 @@ void light() {
 		// Отблеск сохраняет роспись. Ближняя сторона брёвен теплее тыльной.
 		float facing = max(dot(NORMAL, LIGHT), 0.);
 		float wrap = floor_layer ? .54 + .46*facing : .08 + .92*facing;
-		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * hearth_light * wrap * (floor_layer ? 10.3 : 1.65) / PI;
+		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * hearth_light * wrap * (floor_layer ? 6.2*fire_grain : 1.65) / PI;
 	}
 }

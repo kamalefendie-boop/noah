@@ -82,6 +82,9 @@ void fragment() {
 	// На обочинах оставляем между пучками тёмную подстилку с протёртостями.
 	float verge = 1.-smoothstep(.44,.97,land.b);
 	meadow *= mix(1.,.44+.37*smoothstep(.35,.85,growth),verge);
+	// Сухие волокна и проплешины не образуют сплошной светлой каймы.
+	float stubble = verge*smoothstep(.28,.84,1.-growth+.32*noise2(p*5.));
+	meadow = mix(meadow,dirt*vec3(.63,.68,.55),.53*stubble);
 	vec3 forest = layer(forest_floor, uv, second, 0.);
 	vec3 sand = layer(bank, uv, second, 0.);
 	vec3 gravel = layer(rock, uv, second, 0.);

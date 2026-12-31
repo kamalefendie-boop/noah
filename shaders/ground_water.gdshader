@@ -52,6 +52,19 @@ float bank_mask(vec2 uv) {
 		+.07*(texture(water,uv+dx*2.).r+texture(water,uv-dx*2.).r);
 }
 
+// Мелкие камни неподвижны. Только прибой накрывает их и уходит.
+vec2 shingle(vec2 p) {
+	vec2 tile = floor(p);
+	float seed = hash(tile);
+	vec2 delta = fract(p)-.5+.35*(vec2(seed,hash(tile-8.))-.5);
+	delta.y += delta.x*(seed-.5)*.76;
+	float r = length(delta*vec2(.91,1.36));
+	float size = mix(.094,.31,hash(tile+4.));
+	float shape = 1.-smoothstep(size-.054,size+.047,r);
+	float bevel = smoothstep(.035,size,r)*(.53*delta.x-delta.y)*4.;
+	return vec2(shape,max(0.,.24+.42*seed+bevel));
+}
+
 void fragment() {
 	vec2 p = ground;
 	vec2 uv = (p + margin) / extent;
@@ -64,11 +77,14 @@ void fragment() {
 	// На краю маска отвечает за форму берега, но не может утопить опору.
 	// Отклонение линии воды от стыка клеток не больше 0,25 м.
 	float inset = min(p.y-banks.x,banks.y-p.y);
-	float contour = inset+.15*(cover-.5)+.11*(noise2(p*1.63)-.5);
-	float wave = .68*shore*sign(banks.x+banks.y-2.*p.y);
+	if (inset< -1.1) { discard; }
+	float bend = noise2(p*1.17);
+	float chipped = noise2(p*4.72+2.6*bend);
+	float contour = inset+.094*(cover-.5)+.182*(bend-.5)+.05*(chipped-.5)+.036*(noise2(p*10.)-.5);
+	float wave = .4*shore*sign(banks.x+banks.y-2.*p.y);
 	cover = smoothstep(-.42,.42,contour+wave);
 	// Влажный след шире прибоя и не повторяет каждое колебание.
-	float damp = smoothstep(-.46,-.09,contour+.12*(noise2(p*4.)-.5));
+	float damp = smoothstep(-.69,-.06,contour+.36*(chipped-.5)+.15*(bend-.5));
 	if (max(cover,damp)<.015) { discard; }
 	float ford = texture(water,centre).g;
 	// Переход на мель растягиваем вдоль +X, чтобы границы маски
@@ -106,10 +122,20 @@ void fragment() {
 	float flicker = sin(t*2.4+drift*4.+p.y*3.);
 	river += vec3(.56,.47,.32)*smoothstep(.63,.97,slow)*smoothstep(.8,.99,flicker)
 		*smoothstep(.04,.33,grain);
-	float wet = damp*(.76+.25*grain);
+	float wet = damp*(.71+.24*grain);
 	float edge = smoothstep(.467,.508,cover);
 	vec2 border = min(uv,1.-uv)*extent;
-	vec3 colour = mix(vec3(.004,.002,.001),river,edge);
+	vec3 shore_colour = vec3(.006,.003,.001);
+	if (edge<1.) {
+		vec2 stones = shingle(p*vec2(8.4,10.7)+vec2(.28*chipped,.62*bend));
+		vec2 chips = shingle(p*vec2(15.6,18.2)+.46*chipped);
+		float group = smoothstep(.22,.72,bend*.46+chipped*.54);
+		float gravel = max(stones.x,.64*chips.x)*group;
+		float top = stones.x>chips.x ? stones.y : chips.y;
+		shore_colour += vec3(.114,.086,.050)*gravel*top;
+		wet = max(wet,gravel*smoothstep(.07,.31,damp));
+	}
+	vec3 colour = mix(shore_colour,river,edge);
 	ALBEDO = mix(vec3(.011,.007,.005),colour,smoothstep(0.,10.,min(border.x,border.y)));
 	ALPHA = mix(.88*wet,.91+.09*depth-.36*mix(shoal,ford,.28),edge)*(grid ? .64 : 1.);
 }
