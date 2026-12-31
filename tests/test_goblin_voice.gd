@@ -131,3 +131,164 @@ func test_immediate_hit_uses_one_voice_and_keeps_the_weapon() -> void:
 	Combat.told.emit("", FOE, "ранен")
 	assert_eq(Sfx.played.count("cry_goblin_hurt"), 1)
 	assert_false(Sfx.goblin_voice(Combat.NOAH, "cry_goblin_attack"))
+
+
+
+func test_line_bank_is_lossless_and_licensed() -> void:
+	var licensed: Array[String] = Sfx.licensed_files()
+	var n: int = 0
+	for event: String in Sfx.data.events:
+		if not event.begins_with("goblin_"):
+			continue
+		n += 1
+		assert_eq(Sfx.event_info(event).bus, "Voices")
+		assert_eq(Sfx.files.get(event, []).size(), 1, event)
+		var path: String = Sfx.files[event][0]
+		assert_eq(licensed.count(path.get_file()), 1)
+		var wav: AudioStreamWAV = Sfx.load_stream(path) as AudioStreamWAV
+		assert_eq(wav.format, AudioStreamWAV.FORMAT_16_BITS)
+		assert_eq(wav.mix_rate, 48000)
+		assert_false(wav.stereo)
+		assert_eq(wav.loop_mode, AudioStreamWAV.LOOP_DISABLED)
+		assert_true(wav.data == AudioStreamWAV.load_from_file(path).data, path)
+	assert_eq(n, 30)
+
+
+func test_first_line_is_positional_and_yields_to_the_swing() -> void:
+	_fight()
+	Sfx.life._left["foes"] = 0.0
+	Sfx.life._foes(0.2)
+	assert_eq(Sfx.played, ["goblin_meat"] as Array[String])
+	assert_eq(Sfx._goblin.pitch_scale, 1.0)
+	assert_gt(Sfx.mood.duck_left, 0.0)
+	assert_eq(Sfx._speaking, FOE)
+	assert_false(Sfx.goblin_voice(FOE, "cry_goblin_laugh", true))
+	assert_true(Sfx.goblin_voice(FOE, "cry_goblin_attack"))
+	assert_eq(Sfx._speaking, "")
+	Sfx._goblin.stop()
+	assert_false(Sfx.life.lines.idle(FOE, Sfx.life.data.goblin_lines))
+	Sfx.life.lines.advance(9.1, Sfx.life.data.goblin_lines)
+	assert_true(Sfx.life.lines.idle(FOE, Sfx.life.data.goblin_lines))
+	assert_ne(Sfx.played.back(), "goblin_meat")
+
+
+func test_miss_reply_waits_and_silences_the_group() -> void:
+	var view: WorldView = _fight()
+	var cfg: Dictionary = Sfx.life.data.goblin_lines
+	view.said.emit("", FOE, "мимо")
+	assert_true(Sfx.life.lines.advance(0.4, cfg))
+	assert_false(Sfx.played.has("goblin_missed"))
+	Sfx.life._foes(0.7)
+	assert_eq(Sfx.played, ["goblin_missed"] as Array[String])
+	Sfx._goblin.stop()
+	Combat.told.emit("", Combat.NOAH, "увернулся")
+	Sfx.life.lines.advance(12.0, cfg)
+	assert_false(Sfx.played.has("goblin_flinch"))
+	assert_false(Sfx.life.lines.idle(FOE, cfg))
+	Sfx.life.lines.advance(2.1, cfg)
+	Combat.told.emit("", Combat.NOAH, "увернулся")
+	Sfx.life._foes(1.0)
+	assert_has(Sfx.played, "goblin_flinch")
+
+
+func test_no_hidden_dead_or_dodging_banter() -> void:
+	var view: WorldView = _fight()
+	var enemy: Node3D = WorldView.Motion.entry(view, FOE).node
+	view.said.emit("", FOE, "мимо")
+	enemy.hide()
+	Sfx.life._foes(1.0)
+	assert_false(Sfx.played.has("goblin_missed"))
+	enemy.show()
+	view.said.emit("", FOE, "броня")
+	WorldState.combat.units[FOE].out = "dead"
+	Sfx.life._foes(1.0)
+	assert_false(Sfx.played.has("goblin_taunting"))
+	WorldState.combat.units[FOE].out = ""
+	var phase: String = WorldState.combat.phase
+	assert_true(Sfx.life.lines.idle(FOE, Sfx.life.data.goblin_lines))
+	WorldState.combat.phase = CombatDodge.PHASE
+	Sfx._process(0.0)
+	assert_false(Sfx._goblin.playing)
+	assert_false(Sfx.goblin_voice(FOE, "goblin_stink", true))
+	WorldState.combat.phase = phase
+
+
+func test_context_depends_on_visible_allies_and_the_knife_pickup() -> void:
+	_fight()
+	var c: Dictionary = WorldState.combat
+	var alone: Array[String] = GoblinLines.options(c, FOE)
+	for line: String in ["rush", "behind", "flank", "ankles", "knife_lost", "shield"]:
+		assert_false(alone.has(line), line)
+	var u: Dictionary = c.units[FOE]
+	u.plan = {"way": "flee"}
+	assert_eq(GoblinLines.options(c, FOE), ["flee"] as Array[String])
+	u.plan = {}
+	u.down = 1
+	assert_eq(GoblinLines.options(c, FOE), ["panic"] as Array[String])
+	u.down = 0
+	u.traits.clear()
+	Combat.told.emit("", Combat.NOAH, "+1")
+	assert_eq(Sfx.life.lines._reply, "")
+	u.traits.append("thief")
+	Combat.told.emit("", Combat.NOAH, "+1")
+	Sfx.life._foes(1.0)
+	assert_has(Sfx.played, "goblin_knife_lost")
+
+
+func test_visible_pack_and_shield_ignore_fading_figures() -> void:
+	var view: WorldView = _fight()
+	var c: Dictionary = WorldState.combat
+	# В бою размер клетки может отличаться от лагеря.
+	var at: Vector2i = CombatGrid.noah(c)
+	c.units[FOE].x = at.x - 2
+	c.units[FOE].y = at.y
+	c.units[FOE].dir = 0
+	var pal: Dictionary = c.units[FOE].duplicate(true)
+	pal.x = at.x - 1
+	pal.y = at.y - 1
+	c.units["pal"] = pal
+	view._update_units()
+	assert_true(GoblinLines.can_speak("pal"))
+	var group: Array[String] = GoblinLines.options(c, FOE)
+	assert_has(group, "rush")
+	assert_false(group.has("ankles"))
+	c.units[FOE].x = at.x - 1
+	c.units[FOE].dir = 7
+	assert_has(GoblinLines.options(c, FOE), "ankles")
+	c.units[FOE].x = at.x - 2
+	c.units[FOE].dir = 0
+	assert_false(group.has("shield"))
+	var node: Node3D = view._units.pal.node
+	node.hide()
+	assert_false(GoblinLines.options(c, FOE).has("rush"))
+	node.show()
+	view._units.pal["sight_fade"] = true
+	assert_false(GoblinLines.options(c, FOE).has("rush"))
+	view._units.pal.erase("sight_fade")
+	pal.side = Combat.OURS
+	pal.kind = "human"
+	pal.figure = "knight"
+	c.units["pal2"] = c.units[FOE].duplicate(true)
+	c.units.pal2.x = at.x - 1
+	c.units.pal2.y = at.y + 1
+	view._update_units()
+	assert_has(GoblinLines.options(c, FOE), "shield")
+	node.hide()
+	assert_false(GoblinLines.options(c, FOE).has("shield"))
+
+
+func test_menu_forgets_pending_reply_and_weapon_wins_even_on_cooldown() -> void:
+	var view: WorldView = _fight()
+	view.said.emit("", FOE, "мимо")
+	assert_eq(Sfx.life.lines._reply, "missed")
+	Clock.menu_open = true
+	Sfx.life.advance(0.2, false)
+	Clock.menu_open = false
+	assert_eq(Sfx.life.lines._reply, "")
+	assert_true(Sfx.life.lines.idle(FOE, Sfx.life.data.goblin_lines))
+	Sfx._last_ms["cry_goblin_attack"] = Time.get_ticks_msec()
+	var enemy: Node3D = WorldView.Motion.entry(view, FOE).node
+	Sfx.play_at("blade_swing", enemy.global_position)
+	assert_has(Sfx.played, "blade_swing")
+	assert_false(Sfx._goblin.playing)
+	assert_false(Sfx.played.has("cry_goblin_attack"))

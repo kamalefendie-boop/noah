@@ -49,6 +49,7 @@ var life: LivingSounds
 ## Голоса гоблинов делят один канал. Ранение прерывает замах, гибель прерывает смех.
 var _goblin: AudioStreamPlayer3D
 var _goblin_priority: int = 0
+var _speaking: String = ""
 ## Последний удар ещё показывают, когда бой уже убран из мира.
 var _shown_units: Dictionary = {}
 ## Шаги в бою — по фигурам на экране (#551).
@@ -98,7 +99,9 @@ func _ready() -> void:
 		play("startle")
 		play("drop"))
 	Combat.told.connect(func(_t: String, who: String, word: String) -> void: _combat_word(word, who))
-	Combat.combat_ended.connect(func(_o: String) -> void: play("combat_end"))
+	Combat.combat_ended.connect(func(_o: String) -> void:
+		life.lines.reset()
+		play("combat_end"))
 	Knowledge.fact_learned.connect(func(_id: String) -> void: play("ui_quill"))
 	Knowledge.guessed.connect(func(_id: String, _t: String) -> void: play("ui_quill"))
 	Knowledge.chain_found.connect(func(_t: String) -> void: play("ui_chain"))
@@ -363,6 +366,10 @@ func _by_prefix(section: String, code: String) -> String:
 func _swing_voice(at: Vector3) -> void:
 	if not is_instance_valid(_view) or _view.held:
 		return
+	# Даже если крик замаха ещё на паузе, лезвие должно прозвучать отчётливо.
+	if _speaking != "":
+		_goblin.stop()
+		_speaking = ""
 	for uid: Variant in _view._units:
 		var actor: Node3D = _view._units[uid].get("node")
 		if is_instance_valid(actor) and actor.global_position.is_equal_approx(at):
@@ -375,26 +382,35 @@ func _is_goblin(who: String) -> bool:
 	return who != Combat.NOAH and str(units.get(who, {}).get("kind", "")) == "goblin"
 
 
+func fighter_visible(who: String) -> bool:
+	if not is_instance_valid(_view) or _view.held:
+		return false
+	var entry: Dictionary = _view._units.get(who, {})
+	var node: Node3D = entry.get("node")
+	return is_instance_valid(node) and node.is_visible_in_tree() and not entry.has("sight_fade")
+
+
 func goblin_voice(who: String, event: String, idle: bool = false) -> bool:
 	if event == "" or not ear.on or not is_instance_valid(_view) or _view.held or not _is_goblin(who):
 		return false
 	if music_state() in ["menu", "death"] or mood.silence_left > 0.0 or (idle and _view.is_playing()):
 		return false
-	var entry: Dictionary = _view._units.get(who, {})
-	var node: Node3D = entry.get("node")
-	if not is_instance_valid(node) or not node.is_visible_in_tree() or entry.has("sight_fade"):
+	if not fighter_visible(who) or (idle and CombatDodge.is_asking()):
 		return false
+	var node: Node3D = _view._units[who].node
 	var priority: int = int(event_info(event).get("priority", 0))
 	if _goblin.playing and priority <= _goblin_priority:
 		return false
 	if not play_at(event, node.global_position, "", _goblin):
 		return false
 	_goblin_priority = priority
+	_speaking = who if event.begins_with("goblin_") else ""
 	return true
 
 
 ## В обычном показе слова приходят от WorldView по ходу удара, без показа — от Combat.told.
 func _shown_voice(_text: String, who: String, word: String) -> void:
+	life.lines.heard(who, word, life.data.get("goblin_lines", {}))
 	if _is_goblin(who):
 		goblin_voice(who, str(life.data.get("voices", {}).get("goblin", {}).get(word, "")))
 
@@ -404,8 +420,8 @@ func _shown_voice(_text: String, who: String, word: String) -> void:
 func _combat_word(word: String, who: String = "") -> void:
 	var event: String = str((data.get("combat_words", {}) as Dictionary).get(word, ""))
 	var cry: String = life.voice_event(who, word)
+	_shown_voice("", who, word)
 	if _is_goblin(who):
-		_shown_voice("", who, word)
 		cry = ""
 	var at: Variant = fighter_at(who) if who != Combat.NOAH else null
 	for one: String in [event, cry]:
@@ -437,6 +453,7 @@ func _on_node_added(node: Node) -> void:
 		_view = node as WorldView
 		_shown_units = {}
 		_view.said.connect(_shown_voice)
+		life.lines.reset()
 		_goblin.stop()
 	elif node is VideoStreamPlayer:
 		if (node as VideoStreamPlayer).bus == &"Master":  # звук роликов слушается ползунка «Звуки» (#551)
@@ -468,8 +485,12 @@ func _process(delta: float) -> void:
 	var state: String = music_state()
 	ear.follow(state not in ["menu", "death"] and is_instance_valid(get_viewport().get_camera_3d()))
 	var quiet: bool = state in ["menu", "death"] or mood.silence_left > 0.0
-	if quiet:
+	if quiet or (_speaking != "" and _goblin.playing and (not GoblinLines.can_speak(_speaking) \
+			or CombatDodge.is_asking() or Clock.paused or Clock.menu_open or hidden() or World.skipping)):
 		_goblin.stop()
+		_speaking = ""
+	if quiet or state != "combat":
+		life.lines.reset()
 	if state == "combat":
 		_shown_units = WorldState.combat.get("units", {})
 	elif not is_instance_valid(_view) or not _view.is_playing():
