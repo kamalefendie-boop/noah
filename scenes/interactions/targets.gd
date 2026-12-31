@@ -94,9 +94,23 @@ static func state_line(id: String) -> String:
 	return str(WorldView.STATE_WORDS.get(visible_state(id), ""))
 
 
+func _can_talk(key: String) -> bool:
+	return speakers.has(key) and Dialogues.has_talk_with(key.get_slice(":", 1), false)
+
+
+## Обычному контуру нужен только цвет. Условия проверяем заново даже на той же клетке.
+func is_enabled(key: String) -> bool:
+	if builtins.has(key) or _can_talk(key):
+		return true
+	for id: String in ids[key]:
+		if reason(Actions.actions[id]).is_empty():
+			return true
+	return false
+
+
 func describe(key: String, hover: bool) -> Dictionary:
 	var who := key.get_slice(":", 1)
-	var talk: bool = speakers.has(key) and not Dialogues.talks_with(who, false).is_empty()
+	var talk := _can_talk(key)
 	var enabled := talk or builtins.has(key)
 	var rows: Array[Dictionary] = []
 	var active: Array[String] = []

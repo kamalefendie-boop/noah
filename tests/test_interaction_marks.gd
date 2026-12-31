@@ -43,6 +43,58 @@ func test_roles_and_hints_are_read_only() -> void:
 	assert_eq(WorldState.fingerprint(),before)
 
 
+func test_outline_matches_card_even_when_actions_change_without_moving() -> void:
+	var targets := Targets.new()
+	for busy: String in ["", "take_wine", ""]:
+		WorldState.busy_action = busy
+		targets.refresh_commands()
+		var before := WorldState.fingerprint()
+		for key: String in targets.ids:
+			if targets.has_target(key):
+				assert_eq(targets.is_enabled(key), targets.describe(key, true).enabled, key)
+		assert_eq(WorldState.fingerprint(), before)
+	targets.builtins["npc:yon"] = "Следить"
+	WorldState.set_npc_state("yon", "awake", 0)
+	assert_true(targets.is_enabled("npc:yon"))
+
+
+func test_talk_outline_rechecks_sleep_distance_and_open_conversation() -> void:
+	var who := "yon"
+	var cell := WorldState.person_cell(who)
+	WorldState.noah_x = cell.x
+	WorldState.noah_y = cell.y
+	WorldState.set_npc_state(who, "awake", 1)
+	assert_true(Dialogues.has_talk_with(who))
+	WorldState.noah_x += 30
+	assert_false(Dialogues.has_talk_with(who))
+	assert_true(Dialogues.has_talk_with(who, false))
+	WorldState.set_npc_state(who, "awake", 0)
+	assert_false(Dialogues.has_talk_with(who, false))
+	WorldState.set_npc_state(who, "awake", 1)
+	WorldState.dialogue = {"id": who}
+	assert_false(Dialogues.has_talk_with(who, false))
+	WorldState.dialogue = {}
+	for code: String in WorldState.npcs:
+		for near: bool in [true, false]:
+			assert_eq(Dialogues.has_talk_with(code, near), not Dialogues.talks_with(code, near).is_empty(), code)
+
+
+func test_floor_bounds_follow_loaded_map_even_with_same_zone_name() -> void:
+	var marks := Marks.new()
+	add_child_autofree(marks)
+	marks.add_child(marks.edges)
+	var original := Perception.zone_access_data
+	var id: String = Rules.ctx().zone_rects.keys()[0]
+	Perception.zone_access_data = {id: {"inside": {Vector2i(5,4): true, Vector2i(2,6): true}}}
+	assert_eq(marks.floor_box(id), Rect2i(2,4,4,3))
+	assert_eq(marks.floor_box(id), Rect2i(2,4,4,3))
+	Perception.zone_access_data = {id: {"inside": {Vector2i(9,1): true, Vector2i(8,1): true}}}
+	assert_eq(marks.floor_box(id), Rect2i(8,1,2,1))
+	Perception.zone_access_data = {id: {"inside": {}}}
+	assert_eq(marks.floor_box(id), Rules.ctx().zone_rects[id])
+	Perception.zone_access_data = original
+
+
 func test_no_state_leak_even_when_hovered() -> void:
 	var id := "wine_barrel"
 	var cell: Vector2i = Actions.object_cells[id]

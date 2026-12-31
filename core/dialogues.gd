@@ -198,6 +198,25 @@ func talks_with(who: String, need_near: bool = true) -> Array[Dictionary]:
 	return _talks(who, need_near)
 
 
+## Для подсветки достаточно первого подходящего разговора. Порядок и подписи нужны меню.
+func has_talk_with(who: String, need_near: bool = true) -> bool:
+	if is_open():
+		return false
+	for did: String in dialogues:
+		var d: Dictionary = dialogues[did]
+		if d["who"] == who and _offered(d, who, need_near):
+			return true
+	return false
+
+
+func _offered(d: Dictionary, who: String, need_near: bool) -> bool:
+	if str(WorldState.npcs[who]["out"]) != "" or int(WorldState.npc_state(who, "awake")) == 0:
+		return false
+	if need_near and Grid.metres(WorldState.noah_cell(), WorldState.person_cell(who)) > Actions.NEAR:
+		return false
+	return Rules.check(d["if"])
+
+
 func _talks(only: String, need_near: bool) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if is_open():
@@ -209,11 +228,7 @@ func _talks(only: String, need_near: bool) -> Array[Dictionary]:
 		var who: String = str(d["who"])
 		if only != "" and who != only:
 			continue
-		if str(WorldState.npcs[who]["out"]) != "" or int(WorldState.npc_state(who, "awake")) == 0:
-			continue
-		if need_near and Grid.metres(WorldState.noah_cell(), WorldState.person_cell(who)) > Actions.NEAR:
-			continue
-		if Rules.check(d["if"]):
+		if _offered(d, who, need_near):
 			out.append({"id": "talk:" + str(did), "who": who, "label": "%s: %s" % [d["label"], ArcData.npc_name(who)]})
 	return out
 
