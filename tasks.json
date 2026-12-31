@@ -302,18 +302,11 @@
       "state": "active",
       "owner": "codex-776436b799290929",
       "areas": [
-        "assets/sound/voices",
-        "assets/sound/licenses.csv",
-        "data/sounds.json",
-        "data/living_sounds.json",
-        "data/sound_levels.json",
-        "scenes/sfx.gd",
-        "scenes/living_sounds.gd",
         "tests/test_goblin_voice.gd",
         "tests/test_goblin_voice.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-31T13:09:59+00:00"
+      "updated": "2026-12-31T13:45:41+00:00"
     }
   }
 }
