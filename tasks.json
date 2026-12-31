@@ -254,9 +254,10 @@
         "tests/test_wash.gd"
       ],
       "note": "NO-740 и NO-500. 3ced9ecb, GUT 2778/2778, повторно 43/43, запуск ОК. Ждём Actions.",
-      "updated": "2026-12-31T17:32:16+00:00",
+      "updated": "2026-12-31T17:52:56+00:00",
       "slot": true,
-      "pr": 745
+      "pr": 745,
+      "merging": true
     }
   }
 }
