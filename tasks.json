@@ -261,7 +261,7 @@
       "issue": 743,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-776436b799290929",
       "areas": [
         "assets/sound/voices",
@@ -274,9 +274,10 @@
         "scenes/sfx.gd",
         "tests/test_goblin_voice.gd"
       ],
-      "note": "",
-      "updated": "2026-12-31T17:02:14+00:00",
-      "slot": true
+      "note": "982c6bd6 на 2a33de2e. 30 реплик PCM, звук 95/95, GUT 2767/2767, запуск 0. Ожидаю CI.",
+      "updated": "2026-12-31T17:03:19+00:00",
+      "slot": true,
+      "pr": 744
     }
   }
 }
