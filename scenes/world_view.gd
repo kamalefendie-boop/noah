@@ -102,6 +102,7 @@ var _lanes: Array[Motion] = []
 ## Номера событий, показ которых кончился; последний показанный шаг каждого бойца.
 var _shown_events: Dictionary = {}
 var _last_step: Dictionary = {}
+var _step_speed: Dictionary[Node3D, float] = {}
 var show_pace: float = 1.0
 var _stab_target: String = ""
 var _stab_result: Dictionary = {}
@@ -236,6 +237,7 @@ func _process(delta: float) -> void:
 	if _knife_pending and not figure.before_impact():
 		_finish_throw()
 		refresh()
+	_step_speed.clear()
 	_advance_play(delta)
 	_update_noah(delta)
 	figure.animate(delta, walking_in_combat())
@@ -244,16 +246,17 @@ func _process(delta: float) -> void:
 	_update_people(delta)
 	_place_fighters()
 	_place_lanes()
-	for unit: Dictionary in _units.values():
+	for uid: String in _units:
+		var unit: Dictionary = _units[uid]
 		var fighter: PersonFigure = unit["figure"]
 		if fighter != null:
 			var fighting := not WorldState.combat.is_empty() or is_playing()
 			fighter.show_gear(fighting)
 			# Падение может закончиться раньше возврата руки нападающего.
 			# До переноса модели в Fallen сохраняем последний кадр падения.
-			var down: bool = _falls_now(unit["node"])
+			var down: bool = _falls_now(unit["node"]) or (_falling.has(uid) and fighter.current_anim() == fighter.fall.clip_name)
 			var at_rest: bool = down and fighter._anim != null and not fighter._anim.is_playing()
-			fighter.animate(delta, at_rest, fighting)
+			fighter.animate(delta, at_rest, fighting, _step_speed.get(unit.node, 0.))
 	_animate_people(delta)
 	if _foresight == null and InkFx.can_show() and (CombatDodge.is_asking() or motion.event.get("k") == "hit"):
 		_foresight = ForeseenStrike.new()
@@ -826,6 +829,9 @@ func _add_patch(cell: Vector2i, color: Color, height: float, side: float) -> Mes
 
 ## Команда уже рассчитана. Показываем только пройденную часть, включая остановку на масле.
 var _walk: Array[Vector2i] = []
+var _walk_start: Vector3
+var _walk_travel := 0.
+var _walk_first := true
 var _pending_route: Array[Vector2i] = []
 
 
@@ -838,6 +844,9 @@ func play_walk(route: Array[Vector2i]) -> void:
 	if last < 0 or held or is_playing() or not WorldState.path.is_empty():
 		return
 	_walk = route.slice(0, last + 1)
+	_walk_start = noah.position
+	_walk_travel = 0.
+	_walk_first = true
 	_battle_hover = false
 
 
@@ -851,15 +860,24 @@ func _walk_frame(delta: float) -> Vector3:
 	var distance: float = maxf(delta, 0.0) * speed
 	while distance > 0.0 and not _walk.is_empty():
 		var dest: Vector3 = CombatGrid.center(_walk[0])
-		var length: float = pos.distance_to(dest)
+		var length := _walk_start.distance_to(dest)
+		var left := maxf(0., length - _walk_travel)
 		if length > 0.0001:
-			var dir: Vector3 = pos.direction_to(dest)
+			var dir := _walk_start.direction_to(dest)
 			var angle: float = atan2(dir.z, dir.x)
-			face_angle(rotate_toward(body_angle(), angle, 16.0 * minf(distance, length) / speed))
-		pos = pos.move_toward(dest, distance)
-		distance -= length
-		if distance >= 0.0:
-			_walk.pop_front()
+			if not facing_locked:
+				face_angle(rotate_toward(body_angle(), angle, 16.0 * minf(distance, left) / speed))
+		if distance < left:
+			_walk_travel += distance
+			var t := Motion.step_fraction(_walk_travel / length, length / speed, _walk_first, _walk.size() == 1)
+			return _walk_start.lerp(dest, t)
+		_walk.pop_front()
+		distance -= left
+		pos = dest
+		_walk_start = dest
+		_walk_travel = 0.
+		if length > .0001:
+			_walk_first = false
 	return pos
 
 
@@ -1178,11 +1196,27 @@ func _begin_event(lane: Motion, e: Dictionary) -> void:
 	lane.numbers = [int(e.get("n", -1))]
 	lane.says.assign(e.get("says", []))
 	if e.k == "step":
+		var prev: Dictionary = _last_step.get(e.who, {})
+		var following := _next_event(e.who)
+		lane.step_in = prev.is_empty() or prev.get("continues", -1) != e.get("n", -2)
+		lane.step_out = not _continuous_step(e, following)
+		if not lane.step_out:
+			e.continues = following.n
 		_last_step[e.who] = e
 	lane.start_event(self, e)
 	if e.k in ["step", "turn"]:
 		_update_units()
 		_place_lanes()
+
+
+## Удар, поворот или ожидание чужого события заканчивают цепочку.
+func _continuous_step(e: Dictionary, following: Dictionary) -> bool:
+	if following.get("k") != "step" or not following.has("n"):
+		return false
+	for dep: int in following.get("after", []):
+		if dep != e.get("n", -1) and not _shown_events.has(dep):
+			return false
+	return true
 
 
 ## То, что случилось в миг этого удара, а не после него (at_hit): замах, от которого ушёл Ной, достал других (#641).
@@ -1249,6 +1283,8 @@ func _play_on(lane: Motion, delta: float) -> float:
 	var left: float = delta
 	while not lane.event.is_empty():
 		var dt: float = minf(left, (lane.duration - lane.elapsed) / lane.rush)
+		if dt > 0. and lane.event.k == "step" and is_instance_valid(lane.attacker):
+			_step_speed[lane.attacker] = lane.start.distance_to(lane.finish) / lane.duration
 		left -= dt
 		var was_landed: bool = lane.landed
 		advance_contact(lane, dt)
@@ -1286,7 +1322,6 @@ func _play_on(lane: Motion, delta: float) -> float:
 			return -1.0
 		if lane.finish_turn(self):
 			continue
-		_falling.erase(lane.event.get("target", ""))
 		lane.stop()
 		_finish_event(lane)
 		_update_units()
@@ -1691,6 +1726,9 @@ func _keeps_melee_contact(uid: String, at: Vector2i, battle: Dictionary) -> bool
 func _update_units() -> void:
 	_update_bush_echoes()
 	if not is_playing():
+		# Пока идёт следующая атака, упавшие остаются видимыми в _units.
+		# Снимаем отметки только при передаче фигур в FallenView.
+		_falling.clear()
 		fallen.sync(self)
 	# Затихший бой рисуется в мире, как люди: враги на своих клетках (раздел 15, «Бой затихает»).
 	var quiet: bool = WorldState.combat.is_empty() and not WorldState.quiet_combat.is_empty()
@@ -2035,7 +2073,10 @@ func _update_noah(delta: float = -1.0) -> void:
 		pos = walk.pos
 		var dir: Vector3 = walk.dir
 		if dir.length_squared() > 0.0001 and not facing_locked:
-			_facing = dir.normalized()
+			if delta < 0.:
+				_facing = dir.normalized()
+			else:
+				face_angle(rotate_toward(body_angle(), atan2(dir.z, dir.x), 12. * delta))
 		_target.visible = true
 		_target.position = Footing.at(WorldState.path.back()) + Vector3(0, 0.02, 0)
 	else:
@@ -2390,7 +2431,7 @@ func _animate_people(delta: float) -> void:
 			fig.rest_out_of_sight(peaceful and not dead)
 			if dead and is_playing() and not _people[code].node.has_meta("fallen"):
 				continue  # смертельный удар ещё показывается
-			fig.animate(delta, dead, _people[code].get("fighting", false))
+			fig.animate(delta, dead, _people[code].get("fighting", false), _step_speed.get(_people[code].node, 0.))
 
 
 ## Имя относится к фигуре под мышью. Клетка под курсором может принадлежать соседу.

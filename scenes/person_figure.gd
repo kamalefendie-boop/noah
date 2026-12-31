@@ -28,6 +28,64 @@ const RUN_FROM: float = 4.0
 const STAND_BELOW: float = 0.3
 const ANIM_BLEND: float = 0.25
 
+## На попадании копьё отводится от корпуса. При обрыве реакции
+## следующий клип должен получить последнюю точку хвата, а не начало
+## стойки. Вторая рука следует за первой на штатном расстоянии.
+class SpearTransition extends Gear:
+	var _previous_take := ""
+	var _previous_time := 0.
+	var _rear_offset := Vector3.ZERO
+	var _handover := Vector3.ZERO
+	var _blending := false
+
+	func _pole_hand(sk: Skeleton3D, side: String, center: Vector3, shaft: Vector3) -> Transform3D:
+		if side == "Right" and player != null:
+			var take := player.assigned_animation
+			var hip := Pose.point(sk, "Hips")
+			if take != _previous_take or (_reaction(take) and player.current_animation_position < _previous_time):
+				_blending = take.begins_with("fight/") and _previous_take.begins_with("fight/") \
+						and (_reaction(take) or _reaction(_previous_take))
+				_handover = _rear_offset
+				_previous_take = take
+			_previous_time = player.current_animation_position
+			if _blending:
+				var at := player.current_animation_position / maxf(.001, absf(player.get_playing_speed()))
+				center = (hip + _handover).lerp(center, smoothstep(0., .14, at))
+				_blending = at < .14
+			_rear_offset = center - hip
+		return super._pole_hand(sk, side, center, shaft)
+
+	func _reaction(key: String) -> bool:
+		return key.contains("react_") or key.contains("dodge_")
+
+
+## В начале каждого клипа латник выпрямляет запястье. Когда предыдущая
+## реакция ещё не закончилась, сохраняем угол уже показанного хвата.
+## Меч привяжется к ладони после этой поправки, до проверки гарды.
+class ShieldTransition extends Gear:
+	var _from_hand := Quaternion.IDENTITY
+	var _recover := false
+
+	func _smooth_hands(sk: Skeleton3D) -> void:
+		var key := player.current_animation
+		var t := player.current_animation_position
+		var hand := sk.find_bone("RightHand")
+		if key != _last_move or t < _last_at:
+			_recover = _arm_clip.contains("react_") and _arm_pose.has(hand) \
+					and key.begins_with("fight/") and key != player.get_meta(&"guard_key", "")
+			if _recover:
+				_from_hand = _arm_pose[hand]
+		super._smooth_hands(sk)
+		if _recover:
+			var at := t / maxf(.001, absf(player.get_playing_speed()))
+			_recover = at < .14
+			if _recover:
+				var goal := sk.get_bone_pose_rotation(hand)
+				sk.set_bone_pose_rotation(hand, _from_hand.slerp(goal, smoothstep(0., .14, at)))
+				Pose.support(sk, "Right", "grip")
+				_wrists["Right"] = sk.get_bone_global_pose(hand).basis.get_rotation_quaternion()
+
+
 var model: Node3D
 var skeleton: Skeleton3D
 var equipment: Gear
@@ -191,7 +249,10 @@ func build_model(node: Node3D, key: String, order: int = 0, printed: bool = fals
 		cloth.name = "Cloth"
 		sk.add_child(cloth)
 	if ITEMS.has(key):
-		equipment = Gear.new()
+		match key:
+			"knight": equipment = ShieldTransition.new()
+			"spearman": equipment = SpearTransition.new()
+			_: equipment = Gear.new()
 		equipment.name = "Equipment"
 		sk.add_child(equipment)
 		equipment.equip(_anim, ITEMS[key], key == "knight")
@@ -243,10 +304,11 @@ func begin_fall(record: Dictionary) -> float:
 	rest_out_of_sight(false)
 	fall.configure(record)
 	var seconds: float = FallPose.SECONDS[fall.clip_name]
-	_anim.speed_scale = _anim.get_animation(fall.clip_name).length / seconds
-	# У записей разная скорость. Смешивание AnimationPlayer тоже
-	# ускоряется, поэтому задаём длительность входа в секундах боя.
-	_anim.play(fall.clip_name, minf(.18, seconds * .20) * _anim.speed_scale)
+	# Скорость меняется у одной записи. Исходный замах и переход
+	# в реакцию продолжаются в настоящем времени.
+	_anim.speed_scale = 1.0
+	var blend := .32 if equipment != null and equipment.is_bow() else .24
+	_anim.play(fall.clip_name, blend, _anim.get_animation(fall.clip_name).length / seconds)
 	return seconds
 
 
@@ -291,13 +353,19 @@ func drawing() -> bool:
 
 func freeze_fall(record: Dictionary) -> void:
 	rest_out_of_sight(false)
+	# Та же фигура переходит в FallenView до конца оседания. Не сбрасываем
+	# работу решателя и не перематываем её на последний кадр, как при загрузке.
+	if _anim.is_playing() and _anim.assigned_animation == fall.clip_name \
+			and fall.clip_name == FallPose.clip_for(record) and _anim.current_animation_position > 0.0:
+		_dead = true
+		return
 	fall.configure(record)
 	_dead = false
 	animate(0.0, true)
 
 
 ## Поза по движению узла; dead — лежит в том же положении, что в конце падения.
-func animate(delta: float, dead: bool, combatant: bool = false) -> void:
+func animate(delta: float, dead: bool, combatant: bool = false, step_speed: float = 0.) -> void:
 	if _anim == null:
 		return
 	if dead and _resting:
@@ -324,7 +392,15 @@ func animate(delta: float, dead: bool, combatant: bool = false) -> void:
 	if delta > 0.0:
 		var speed: float = 0.0 if moved > NoahFigure.TELEPORT_M else moved / delta
 		_speed = speed
-	var want: StringName = anim_for(_speed)
+	# В последний кадр клетки может оставаться всего сантиметр.
+	# Походку задаёт шаг целиком, фазу стоп — фактическое перемещение.
+	var want: StringName = anim_for(step_speed if step_speed > 0. and _speed > 0. else _speed)
+	if combatant and want != NoahFigure.ANIM_IDLE:
+		# Поворот уже принял опору на границе двух событий. Остаток
+		# шага в этом же кадре не должен запустить походку повторно.
+		var feet := skeleton.get_node_or_null("Footwork") as WorldView.Motion.Footwork
+		if feet != null and feet.active and feet.pivoting:
+			return
 	if tipsy != null:
 		tipsy.update(0 if combatant or not WorldState.npcs.has(_code) else int(WorldState.npc_state(_code, "drunk")), delta)
 	if combatant and not civilian and want == NoahFigure.ANIM_IDLE:
@@ -335,7 +411,11 @@ func animate(delta: float, dead: bool, combatant: bool = false) -> void:
 		if tipsy != null and tipsy.level > 0:
 			want = tipsy.idle()
 		if _anim.current_animation != String(want):
-			_anim.play(want, ANIM_BLEND)
+			var support := skeleton.get_node_or_null("Footwork") as WorldView.Motion.Footwork
+			var returned := support != null and support.finished_in_guard(want)
+			_anim.play(want, 0. if returned else ANIM_BLEND)
+			if returned:
+				_anim.advance(0.)
 		return
 	_ground.move(want, _speed, _stride(want), _node.global_basis * _node.basis.inverse() * offset)
 

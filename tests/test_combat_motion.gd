@@ -502,12 +502,30 @@ func test_fatal_throw_keeps_knife_attached_during_fall_then_allows_pickup() -> v
 	assert_eq(view.motion.event.get("k", ""), "knife_fall")
 	assert_true(view._units.g_cutter.node.visible)
 	var actor: Node3D = view._units.g_cutter.node
-	view._advance_play(1.0)
+	# Дорожка боя освобождается после приземления. Передача той же
+	# модели в FallenView не должна перематывать оставшееся оседание.
+	var victim: PersonFigure = view._units.g_cutter.figure
+	var remaining: float = view.motion.duration - view.motion.elapsed
+	victim._anim.advance(remaining)
+	var before: float = victim._anim.current_animation_position
+	assert_true(victim._anim.is_playing())
+	view._advance_play(remaining + .01)
+	assert_false(view.is_playing())
+	assert_true(victim._anim.is_playing())
+	assert_almost_eq(victim._anim.current_animation_position, before, .001)
+	# Проверяем оба края последнего кадра с учётом выбранного клипа.
+	var tail: float = PersonFigure.FallPose.SECONDS[victim.fall.clip_name] - remaining
+	var frame: float = 1.0 / 60.0
+	assert_gt(tail, frame)
+	victim._anim.advance(tail - frame)
+	assert_true(victim._anim.is_playing())
+	victim._anim.advance(2.0 * frame)
 	assert_eq(view.fallen.entries.size(), 1)
 	assert_eq(view._embedded.size(), 1)
 	if view.fallen.entries.is_empty():
 		return
 	assert_same(view.fallen.entries[0].node, actor)
+	assert_false(view._units.has("g_cutter"))
 	assert_true(actor.visible)
 	assert_false(view.fallen.entries[0].figure._anim.is_playing())
 	var count: int = 0
@@ -1477,6 +1495,70 @@ func _check_join(prev: Array[Vector3], sk: Skeleton3D, message: String) -> Array
 	return pts
 
 
+func test_reaction_to_guard_includes_the_last_frame_and_weapon_fit() -> void:
+	var view := _fight("g_cutter", 5)
+	for id: String in ["noah"] + PersonFigure.Style.data.people.keys():
+		if id in PersonFigure.Style.data.civilians:
+			continue
+		var hero := id == "noah"
+		var actor := Node3D.new()
+		view.add_child(actor)
+		var fig := PersonFigure.new()
+		assert_true(fig.build_model(actor, "goblin" if hero else id, 0, true, id))
+		view._units["probe"] = {"node":actor, "figure":fig}
+		var node := view.noah if hero else actor
+		var source := actor if hero else view.noah
+		var mixer: AnimationPlayer = view.figure._noah_anim if hero else fig._anim
+		var sk := view.figure._noah_skeleton if hero else fig.skeleton
+		var held: WorldView.Motion.Gear = view.figure._held_knife if hero else fig.equipment
+		var weapon := "" if hero or held == null else held.weapon
+		var bow := weapon in ["bow", "shortbow"]
+		node.position = Vector3(3.,0.,3.)
+		node.rotation.y = 0.
+		source.position = node.position + Vector3.BACK
+		source.rotation.y = PI
+		fig.show_gear(true)
+		fig.settle()
+		view.figure.settle()
+		WorldView.Motion.ready(mixer, bow, weapon, true)
+		for result: String in ["armor", "blood", "small", "miss"]:
+			mixer.advance(.48)
+			var guard := mixer.current_animation
+			var label := id + " " + result
+			WorldView.Motion.react(view, "noah" if hero else "probe", source, result)
+			assert_true(WorldView.Motion.acting(mixer), label)
+			var feet := sk.get_node("Footwork") as WorldView.Motion.Footwork
+			# На последнем такте current_animation уже пуст, а на скелете
+			# всё ещё последний кадр действия. Измеряем его вместе с оружием.
+			mixer.advance(mixer.current_animation_length / mixer.get_playing_speed() + .001)
+			var raw: Array[Transform3D] = []
+			for bone: int in sk.get_bone_count():
+				raw.append(sk.get_bone_pose(bone))
+			feet._process_modification()
+			if held != null:
+				held._process_modification()
+			var before := _joints(sk)
+			assert_true(feet.finished_in_guard(guard), label)
+			# В конце кадра движок откатывает изменения SkeletonModifier3D.
+			# Следующий кадр может быть нарисован до первого advance(dt).
+			for bone: int in sk.get_bone_count():
+				sk.set_bone_pose(bone, raw[bone])
+			WorldView.Motion.ready(mixer, bow, weapon)
+			assert_eq(mixer.current_animation, guard, label)
+			for tick: int in 5:
+				if tick > 0:
+					mixer.advance(1. / 60.)
+				feet._process_modification()
+				if held != null:
+					held._process_modification()
+				var after := _joints(sk)
+				for hand: int in 2:
+					assert_lt(before[hand].distance_to(after[hand]), .035, label + " кадр " + str(tick))
+				before = after
+		view._units.erase("probe")
+		actor.free()
+
+
 func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 	var view := _fight("g_cutter", 5)
 	for id: String in ["noah"] + PersonFigure.Style.data.people.keys():
@@ -1765,6 +1847,79 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 		actor.free()
 
 
+func test_counterattack_after_two_hits_inherits_visible_arm_pose() -> void:
+	var view := _fight("g_cutter", 5)
+	for id: String in ["goblin_scavenger", "goblin", "beggar", "knight", "archer"]:
+		var actor := Node3D.new()
+		view.add_child(actor)
+		var fig := PersonFigure.new()
+		assert_true(fig.build_model(actor, id, 0, true, id))
+		view._units["reply"] = {"node":actor, "figure":fig}
+		actor.position = view.noah.position - Vector3.BACK * (3.5 if id == "archer" else .75)
+		fig.settle()
+		fig.show_gear(true)
+		fig.animate(.01, false, true)
+		var mixer := fig._anim
+		mixer.advance(.5)
+		var feet := WorldView.Motion._support(fig.skeleton)
+		for count: int in [13, 33]:
+			WorldView.Motion.react(view, "reply", view.noah, "blood")
+			assert_lt(mixer.current_animation_position, .001, id + " — начало новой реакции")
+			for tick: int in count:
+				mixer.advance(1. / 60.)
+				feet._process_modification()
+		var before := _joints(fig.skeleton)
+		# Модель на экране обработана модификаторами. Перед следующим
+		# действием движок восстанавливает исходные дорожки проигрывателя.
+		mixer.seek(mixer.current_animation_position, true)
+		view.motion.begin(view, {"k":"hit", "who":"reply", "target":"noah", "fx":"blood", "near":true})
+		feet._process_modification()
+		var after := _joints(fig.skeleton)
+		for hand: int in 2:
+			assert_lt(after[hand].distance_to(before[hand]), .035, id + " — переход к ответному удару")
+		view.motion.stop()
+		view._units.erase("reply")
+		actor.free()
+
+
+func test_knight_keeps_blade_angle_when_a_reaction_is_interrupted() -> void:
+	var view := _fight("g_cutter", 5)
+	var actor := Node3D.new()
+	view.add_child(actor)
+	var fig := PersonFigure.new()
+	assert_true(fig.build_model(actor, "knight", 0, true, "knight"))
+	view._units["reply"] = {"node":actor, "figure":fig}
+	actor.position = view.noah.position - Vector3.BACK * .75
+	fig.settle()
+	fig.show_gear(true)
+	var mixer := fig._anim
+	WorldView.Motion.ready(mixer, false, "sword", true)
+	mixer.advance(.3)
+	WorldView.Motion.react(view, "reply", view.noah, "blood")
+	var feet := fig.skeleton.get_node("Footwork") as WorldView.Motion.Footwork
+	var hand := fig.skeleton.find_bone("RightHand")
+	for delay: int in [13, 21]:
+		for i: int in delay:
+			mixer.advance(1. / 60.)
+			feet._process_modification()
+			fig.equipment._process_modification()
+		var before := fig.skeleton.get_bone_global_pose(hand).basis.get_rotation_quaternion()
+		var blade := fig.equipment.main.basis.orthonormalized().get_rotation_quaternion()
+		mixer.seek(mixer.current_animation_position, true)
+		if delay == 13:
+			WorldView.Motion.react(view, "reply", view.noah, "blood")
+		else:
+			view.motion.begin(view, {"k":"hit", "who":"reply", "target":"noah", "fx":"blood", "near":true})
+		feet._process_modification()
+		fig.equipment._process_modification()
+		var after := fig.skeleton.get_bone_global_pose(hand).basis.get_rotation_quaternion()
+		assert_lt(rad_to_deg(before.angle_to(after)), 4., "Поворот кисти на стыке")
+		assert_lt(rad_to_deg(blade.angle_to(fig.equipment.main.basis.orthonormalized().get_rotation_quaternion())), 4., "Поворот меча на стыке")
+	view.motion.stop()
+	view._units.erase("reply")
+	actor.free()
+
+
 func test_counterattack_starts_from_visible_support_during_hit_reaction() -> void:
 	var view := _fight("g_cutter", 5)
 	for id: String in ["sivy", "archer", "goblin_archer"]:
@@ -1952,6 +2107,48 @@ func test_each_throw_keeps_both_feet_planted_from_guard_through_recovery() -> vo
 		assert_eq(player.current_animation, "fight/" + WorldView.Motion.GUARD)
 		assert_lt(drift, 0.012, key)
 		assert_lt(rad_to_deg(twist), 5.0, key)
+
+
+func test_throw_recovers_directly_to_knife_idle_between_release_and_last_frame() -> void:
+	var fig := _fight("g_cutter", 3).figure
+	var player := fig._noah_anim
+	var rig := fig._noah_skeleton
+	var right := rig.find_bone("RightHand")
+	var left := rig.find_bone("LeftHand")
+	var hips := rig.find_bone("Hips")
+	var chest := rig.find_bone("UpperChest")
+	for key: StringName in NoahFigure.HandGear.THROWS:
+		for fps: int in [30, 60]:
+			WorldView.Motion.ready(player)
+			player.advance(.5)
+			fig.throw_knife(1.5 if key == &"noah_throw_close" else 3.75,
+					"precise" if key == &"noah_throw_precise" else "body", true)
+			assert_eq(player.current_animation, String(key))
+			var step := 1. / fps
+			var release := fig._held_knife.release_time
+			var lowest := INF
+			var peak := 0.
+			var twist := 0.
+			var frames := ceili(player.current_animation_length * fps)
+			for tick: int in frames + 3:
+				var old := rig.get_bone_global_pose(right).origin
+				var prev := rig.get_bone_global_pose(chest).basis.get_rotation_quaternion()
+				player.advance(step)
+				fig.animate(step)
+				if tick * step < release + .10:
+					continue
+				var hand := rig.get_bone_global_pose(right).origin
+				var free := rig.get_bone_global_pose(left).origin
+				var turn := rig.get_bone_global_pose(chest).basis.get_rotation_quaternion()
+				lowest = minf(lowest, maxf(hand.y, free.y) - rig.get_bone_global_pose(hips).origin.y)
+				peak = maxf(peak, hand.distance_to(old) * fps)
+				twist = maxf(twist, rad_to_deg(prev.angle_to(turn)) * fps)
+			# Оба запястья не должны проваливаться к поясу. Измеряем весь
+			# возврат, включая смену клипа, а не только совпадение поз в конце.
+			assert_gt(lowest, .11, key)
+			assert_lt(peak, 2.4, key)
+			assert_lt(twist, 270., key)
+			assert_eq(player.current_animation, "fight/" + WorldView.Motion.GUARD)
 
 
 func test_throw_turns_during_windup_and_faces_target_at_release() -> void:

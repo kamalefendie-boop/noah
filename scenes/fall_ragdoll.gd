@@ -6,9 +6,9 @@ const Limb = preload("res://scenes/fall_limb.gd")
 var _limbs: Array[Limb] = []
 const STEP: float = 1.0 / 60.0
 const STEPS: int = 78
-## Доли записи: тело коснулось земли; тело замерло.
-const LANDED: float = 0.45
-const STILL: float = 0.75
+## Время физики отсчитываем от потери опоры, а не от начала реакции.
+var duration: float
+var support_until: float
 const JOINTS: Array[String] = [
 	"Hips", "UpperChest", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand",
 	"RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg",
@@ -97,6 +97,8 @@ func start(anim: StringName, limits: Rect2, facing: Basis, direction: Vector3, t
 	frame = 0
 	_was_live = false
 	var source: Animation = player.get_animation(anim)
+	duration = source.length
+	support_until = 0.0
 	var lateral: Vector3 = direction.cross(Vector3.UP)
 	var room: Vector2 = bounds.get_center()
 	if lateral.dot(Vector3(room.x, 0, room.y)) < 0:
@@ -162,7 +164,9 @@ func start(anim: StringName, limits: Rect2, facing: Basis, direction: Vector3, t
 			var opening := .65 if tight else .47 + _spread
 			velocity += axes.x * (opening if i == 5 else -opening)
 		_old.append(_point[i] - velocity * STEP)
-	_kneel = anim in [&"death_forward", &"falls/arrow", &"falls/pitch", &"falls/buckle"]
+	# Для падения на спину колени не должны уходить под тело как при
+	# падении лицом вниз, иначе ноги резко перебрасывает через таз.
+	_kneel = anim in [&"death_forward", &"falls/pitch"]
 	_limbs.clear()
 	for i: int in [3, 6, 9, 12]:
 		_limbs.append(Limb.new(sk, _id[i], _id[i + 1], _id[i + 2], i < 9, _kneel))
@@ -322,10 +326,10 @@ func _process_modification_with_delta(delta: float) -> void:
 			sk.set_bone_pose_rotation(id, _last[id])
 		return
 	var t: float = player.current_animation_position / player.current_animation_length
-	# Пока тело падает, физика идёт вровень с записью; коснулось земли — в обычном времени и до покоя,
-	# иначе лежачий ещё полторы секунды медленно двигает руками (#617).
-	# В тесном проходе тело сползает по стенам: там нужно всё время записи.
-	var goal: int = roundi(t * 58.0) if t < LANDED or _tight else roundi(remap(minf(t, STILL), LANDED, STILL, LANDED * 58.0, STEPS))
+	# Один шаг симуляции за 1/60 с и до, и после касания. Берём позицию
+	# проигрывателя, чтобы остановка при ударе не двигала частицы.
+	var elapsed: float = maxf(0.0, t * duration - support_until)
+	var goal: int = roundi(elapsed / STEP)
 	if player.is_playing():
 		_was_live = true
 	elif not _was_live:
@@ -334,7 +338,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		goal = maxi(goal, frame + maxi(1, roundi(delta / STEP)))
 	while frame < mini(goal, STEPS):
 		_step()
-	var weight: float = smoothstep(0.0, _takeover, t)
+	var weight: float = smoothstep(0.0, _takeover, elapsed)
 	_apply(sk, weight, delta)
 	# Частицы уже замерли, но кости догоняют их с ограниченной скоростью: позу запоминаем в конце записи.
 	if frame == STEPS and (t >= 0.999 or not _was_live):

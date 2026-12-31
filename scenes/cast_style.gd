@@ -348,8 +348,9 @@ static func knife_finish(source: Animation, guard: Animation, marker: StringName
 	var clip := source.duplicate() as Animation
 	var hit := source.get_marker_time(marker)
 	var tail := source.length - hit
-	var begin := hit + tail * (.12 if marker == &"release" else .22)
-	var end := hit + tail * .88
+	var throwing := marker == &"release"
+	var begin := hit + tail * (.06 if throwing else .22)
+	var end := hit + tail * (.99 if throwing else .88)
 	if end <= begin:
 		return clip
 	for track: int in source.get_track_count():
@@ -358,8 +359,7 @@ static func knife_finish(source: Animation, guard: Animation, marker: StringName
 		var path := source.track_get_path(track)
 		var bone := String(path.get_subname(0))
 		if not (bone.ends_with("Arm") or bone.ends_with("Hand") or bone.ends_with("Shoulder")
-				or (marker == &"contact" and bone == "Hips")
-				or bone in ["Spine", "Chest", "UpperChest", "Neck", "Head"]):
+				or bone in ["Hips", "Spine", "Chest", "UpperChest", "Neck", "Head"]):
 			continue
 		var rest := guard.find_track(path, Animation.TYPE_ROTATION_3D)
 		if rest < 0:
@@ -372,8 +372,20 @@ static func knife_finish(source: Animation, guard: Animation, marker: StringName
 		var count := ceili((end - begin) * 60.)
 		for j: int in count + 1:
 			var t := lerpf(begin, end, float(j) / count)
-			var q := source.rotation_track_interpolate(track, t).normalized()
-			clip.rotation_track_insert_key(track, t, q.slerp(target, smoothstep(begin, end, t)).normalized())
+			var sample := t
+			var weight := smoothstep(begin, end, t)
+			if throwing:
+				# В исходной записи обе руки опускаются в нейтральную позу.
+				# Доигрываем проводку, гасим её скорость и переходим прямо
+				# в Knife Idle. Свободная рука прикрывает корпус первой.
+				var coast := tail * .14
+				sample = begin + coast * (1. - exp(-(t - begin) / coast))
+				if bone.begins_with("Left") or bone == "RightLowerArm":
+					weight = smoothstep(begin, hit + tail * .60, t)
+				elif bone == "RightUpperArm":
+					weight = smoothstep(hit + tail * .20, end, t)
+			var q := source.rotation_track_interpolate(track, sample).normalized()
+			clip.rotation_track_insert_key(track, t, q.slerp(target, weight).normalized())
 		clip.rotation_track_insert_key(track, clip.length, target)
 	return clip
 
@@ -636,6 +648,16 @@ static func _narrow(sk: Skeleton3D, source: Animation, width: float) -> Animatio
 	return clip
 
 
+static func _idle_position(pose: Transform3D, p: Dictionary, axis: Vector3, left: Support, right: Support, t: float) -> Vector3:
+	var phase: float = TAU * (p.phase + p.cycles * t)
+	var shift := axis * float(p.sway) * .01 * sin(phase)
+	pose.origin.x = shift.x
+	pose.origin.z = shift.z
+	var rise := minf(left.height(pose, p.reach), right.height(pose, p.reach))
+	pose.origin.y += minf(.055, rise) + .004 * sin(phase*2.)
+	return pose.origin
+
+
 ## Подготовка клипа при первом подключении. Бросок использует те же точки
 ## опоры, но сохраняет записанное движение таза и момент выпуска ножа.
 static func planted(sk: Skeleton3D, original: Animation, id: String, stance: Animation = null) -> Animation:
@@ -658,17 +680,18 @@ static func planted(sk: Skeleton3D, original: Animation, id: String, stance: Ani
 	for j: int in range(clip.track_get_key_count(track)-1, -1, -1):
 		clip.track_remove_key(track,j)
 	var frames := ceili(original.length * 30.)
+	var release := original.get_marker_time(&"release") if stance != null and original.has_marker(&"release") else INF
+	var ready := Vector3.ZERO
+	if release < original.length:
+		ready = _idle_position(NoahFigure.bone_pose_at(base, sk, root, 0.), p, axis, left, right, 0.)
 	for i: int in frames + 1:
 		var t := original.length * i / frames
 		var pose := NoahFigure.bone_pose_at(original, sk, root, t)
 		if stance == null:
-			var phase: float = TAU * (p.phase + p.cycles * float(i)/frames)
-			var shift := float(p.sway)*.01 * sin(phase)
-			var weight := axis*shift
-			pose.origin.x = weight.x
-			pose.origin.z = weight.z
-			var rise := minf(left.height(pose, p.reach), right.height(pose, p.reach))
-			pose.origin.y += minf(.055, rise) + .004 * sin(phase*2.)
+			pose.origin = _idle_position(pose, p, axis, left, right, float(i) / frames)
+		elif t > release:
+			pose.origin = pose.origin.lerp(ready, smoothstep(release, original.length, t))
+			pose.origin.y += minf(0., minf(left.height(pose, .996), right.height(pose, .996)))
 		else:
 			# В начале и конце броска возвращаем высоту новой стойки.
 			var rest := NoahFigure.bone_pose_at(base, sk, root, 0.)

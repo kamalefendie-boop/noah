@@ -70,6 +70,21 @@ var feet: Footwork
 var attack_time: float
 var guarded: bool = false
 var hit_weapon: String = ""
+var step_in := true
+var step_out := true
+
+
+## Смягчаем только края пути. Кубическая дуга приходит в прямой
+## участок с той же скоростью, не сдвигая границы клеток во времени.
+static func step_fraction(t: float, seconds: float, entering: bool, leaving: bool) -> float:
+	var width := minf(.38, .09 / maxf(.001, seconds))
+	if entering and t < width:
+		var x := t / width
+		return t * x * (2. - x)
+	if leaving and t > 1. - width:
+		var x := (1. - t) / width
+		return 1. - (1. - t) * x * (2. - x)
+	return t
 
 
 static func library() -> AnimationLibrary:
@@ -230,6 +245,11 @@ static func ready(mixer: AnimationPlayer, archer: bool = false, weapon: String =
 	mixer.set_meta(&"guard_key", key)
 	mixer.speed_scale = 1.0
 	if mixer.current_animation != key:
+		# Скелет уже дошёл до стойки через Footwork. У AnimationPlayer ещё
+		# хранится исходный конец клипа без модификаторов. Не подмешиваем его.
+		var support := mixer.get_parent().find_child("Footwork", true, false) as Footwork
+		if support != null and support.finished_in_guard(key):
+			settled = true
 		var pace := clampf(mixer.get_animation(key).length / 2.45, .76, 1.)
 		var blend := .23 if key == "fight/" + GUARD else .22
 		if archer:
@@ -238,7 +258,18 @@ static func ready(mixer: AnimationPlayer, archer: bool = false, weapon: String =
 			blend = .42 if archer else .32
 		if weapon == "spear":
 			mixer.set_meta(&"pole_enter", not mixer.assigned_animation.begins_with("fight/"))
+		if not settled and mixer.current_animation == "idle":
+			var profile: Dictionary = Gear._clearance.get(mixer.get_meta(&"cast_style", ""), {})
+			if profile.has(key):
+				var gear := mixer.get_parent().find_child("Equipment", true, false) as Gear
+				if gear != null:
+					_support(gear.get_skeleton()).enter_guard(mixer, key, profile[key], blend)
 		mixer.play(key, 0. if settled else blend, pace)
+		if settled:
+			# В живом кадре AnimationPlayer мог уже отработать до WorldView.
+			# После снятия модификаторов на костях снова сырой конец удара.
+			# Ставим первый кадр стойки сейчас, без продвижения времени.
+			mixer.advance(0.)
 
 
 static func acting(mixer: AnimationPlayer) -> bool:
@@ -294,7 +325,8 @@ static func fall(data: Dictionary, uid: String) -> float:
 		for i: int in range(FallenState.of().bodies.size() - 1, -1, -1):
 			var record: Dictionary = FallenState.of().bodies[i]
 			if record.uid == uid or record.npc == uid:
-				return fighter.begin_fall(record)
+				fighter.begin_fall(record)
+				return fighter.fall.blocking_time()
 		return fighter.begin_fall({})
 	return 0.77
 
@@ -315,6 +347,9 @@ static func play(data: Dictionary, name: String, seconds: float, alternate_take:
 		key = key.get_base_dir() + "/alt_" + name
 	if not mixer.has_animation(key):
 		return
+	# Тот же дубль можно передать как полное имя клипа или как флаг.
+	# В обоих случаях используем тайминг атаки и один способ возврата.
+	name = name.trim_prefix("alt_").trim_prefix("close_")
 	# Меняем скорость только нового клипа. Общий speed_scale ускорял ещё
 	# и смешивание, на длинных исходниках на него оставалось 1–2 кадра.
 	var rate: float = mixer.get_animation(key).length / seconds
@@ -338,22 +373,36 @@ static func play(data: Dictionary, name: String, seconds: float, alternate_take:
 	# доводки кистей, иначе возможное приседание сместит остриё.
 	var fig: Variant = data.get("figure")
 	var sk: Skeleton3D = fig._noah_skeleton if fig is NoahFigure else fig.skeleton
-	if sk != null and name not in [EVADE_LEFT, EVADE_RIGHT, DODGE]:
+	if sk != null:
 		var stance := _support(sk)
+		if fig is PersonFigure and fig.civilian:
+			mixer.set_meta(&"guard_key", String(NoahFigure.ANIM_IDLE))
+		elif not mixer.has_meta(&"guard_key"):
+			var gear := sk.get_node_or_null("Equipment") as Gear
+			mixer.set_meta(&"guard_key", "fight/" + _guard(gear != null and gear.is_bow(), gear.weapon if gear != null else ""))
 		stance.plant(sk, mixer, key, data.node.global_position)
-		if name in [STABBING, STAB, CUT, SHOT, SLASH, CHOP, SPEAR, PUNCH]:
+		if name in [STABBING, STAB, CUT, SHOT, SLASH, CHOP, SPEAR, PUNCH, BAYONET, SWORD]:
 			var take := mixer.get_animation(key)
 			var at: float = take.get_marker_time(&"contact") if take.has_marker(&"contact") else take.length * CONTACT.get(name,.4)
 			if name == SPEAR and mixer.current_animation == "fight/" + POLE_GUARD:
 				mixer.set_meta(&"spear_start", mixer.current_animation_position / mixer.current_animation_length)
 			elif name == SPEAR:
 				mixer.set_meta(&"spear_start", 0.)
-			if stance.attack_blend(sk, rate, Gear.RELEASE/rate if name == SHOT else at/rate, seconds, name == SHOT):
+			if stance.action_blend(sk, rate, Gear.RELEASE/rate if name == SHOT else at/rate, seconds, name == SHOT):
 				blend = 0. if name == STABBING else .055
+		else:
+			stance.action_blend(sk, rate, -1., seconds, false, name in [EVADE_LEFT, EVADE_RIGHT, DODGE])
+		var style: String = mixer.get_meta(&"cast_style", "")
+		stance.blend_grip(sk, Gear._clearance.get(style, {}), blend)
 		if fig._ground != null and fig._ground.active:
 			fig._ground.hand_over(stance)
 			blend = maxf(blend, .13)
+	var repeat := mixer.current_animation == key
 	mixer.play(key, blend, rate)
+	if repeat:
+		# Два попадания подряд могут вызвать одну и ту же реакцию.
+		# play() на текущем клипе сам по себе не начинает её заново.
+		mixer.seek(0.)
 	mixer.advance(0.)
 
 
@@ -705,6 +754,11 @@ func place() -> void:
 			feet.phase = t
 		return
 	var turn: float = smoothstep(0.0, .38, t)
+	if event.k == "step":
+		var angle := absf(angle_difference(yaw, goal))
+		var end := clampf(angle / (12. * maxf(.001, duration)), .38, 1.)
+		turn = smoothstep(0., end, t)
+		t = step_fraction(t, duration, step_in, step_out)
 	if clip == STABBING:
 		turn = smoothstep(0.0, contact * 0.75, elapsed)
 	attacker.rotation.y = lerp_angle(yaw, goal, turn)

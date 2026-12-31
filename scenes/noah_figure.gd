@@ -288,6 +288,10 @@ func play_noah_death(back: bool, speed: float = 1.0, from: float = 0.0, in_world
 			_fall_space.lie_open()
 		else:
 			_fall_space.plan(anim, not back, way.signed_angle_to(push, Vector3.UP) if not push.is_zero_approx() else 0.0)
+			# В тесноте сохраняем удар о землю на отметке камеры и звука.
+			# От потери опоры до касания корпусом проходит около 0,42 с.
+			if _fall_space.ragdoll.active:
+				_fall_space.ragdoll.support_until = LAID - .42
 		_own_body.show(_noah_skeleton)
 	else:
 		_fall_space.reset()
@@ -459,7 +463,7 @@ static func _noah_library(lib: AnimationLibrary, sk: Skeleton3D) -> AnimationLib
 	return out
 
 
-## Смешиваем таз до привязки стоп. При выпуске ножа играет исходная запись.
+## Вход из стойки. После выпуска таз возвращается вместе с плечами в knife_finish.
 static func _throw_from_guard(source: Animation, guard: Animation) -> Animation:
 	var take := source.duplicate() as Animation
 	var hips := ^"%GeneralSkeleton:Hips"
@@ -467,18 +471,14 @@ static func _throw_from_guard(source: Animation, guard: Animation) -> Animation:
 	var rest := guard.find_track(hips, Animation.TYPE_ROTATION_3D)
 	var start := guard.rotation_track_interpolate(rest, 0.).normalized()
 	var release := take.get_marker_time(&"release")
-	var edge := minf(HandGear.THROW_ENTRY, minf(release, take.length - release) * .6)
-	# В конце есть выдержка без ключей. Доводим поворот до границы клипа.
-	for i: int in range(take.track_get_key_count(track)-1, -1, -1):
-		var t := take.track_get_key_time(track, i)
-		if minf(t, take.length - t) <= edge:
-			take.track_remove_key(track, i)
+	var edge := minf(HandGear.THROW_ENTRY, release * .6)
+	while take.track_get_key_count(track) > 0 and take.track_get_key_time(track, 0) <= edge:
+		take.track_remove_key(track, 0)
 	var steps := ceili(edge * 60.)
 	for i: int in steps + 1:
-		var distance := edge * i / steps
-		for t: float in [distance, take.length - distance]:
-			var q := source.rotation_track_interpolate(track, t).normalized()
-			take.rotation_track_insert_key(track, t, start.slerp(q, smoothstep(0., edge, distance)))
+		var t := edge * i / steps
+		var q := source.rotation_track_interpolate(track, t).normalized()
+		take.rotation_track_insert_key(track, t, start.slerp(q, smoothstep(0., edge, t)))
 	return take
 
 
@@ -614,7 +614,10 @@ func animate(delta: float, combat_walk: bool = false) -> void:
 	# После последнего броска рука пустая, но ноги остаются в боевой стойке.
 	if want == ANIM_IDLE and not WorldState.sneak and not rehearse_throws \
 			and (_held_knife.visible or WorldState.combat.get("noah", false)):
-		WorldView.Motion.ready(_noah_anim)
+		# Последний кадр броска уже совпадает с началом Knife Idle.
+		# Повторное смешивание задерживало руки на месте ещё на несколько кадров.
+		var returned := not _noah_anim.is_playing() and HandGear.THROWS.has(_noah_anim.assigned_animation)
+		WorldView.Motion.ready(_noah_anim, false, "", returned)
 		return
 	if want == ANIM_IDLE:
 		_noah_anim.speed_scale = 1.0

@@ -10,6 +10,147 @@ func after_each() -> void:
 	WorldState.combat = {}
 
 
+func test_start_and_stop_keep_the_last_height_for_every_gait_profile() -> void:
+	# Лия и Пия используют одну модель с разными записями движения.
+	for role: String in PersonFigure.Style.data.people:
+		var actor := Node3D.new()
+		add_child(actor)
+		var fig := PersonFigure.new()
+		var model := "pia" if role == "lia" else role
+		assert_true(fig.build_model(actor, model, 0, true, role), role)
+		var sk := fig.skeleton
+		var hips := sk.find_bone("Hips")
+		var last := 0.
+		var peak := 0.
+		var drift := 0.
+		for frame: int in 180:
+			if frame >= 60 and frame < 150:
+				actor.position.z += 2.667 / 60.
+			fig.animate(1./60., false)
+			fig._anim.advance(1./60.)
+			if fig._ground.active:
+				fig._ground._process_modification()
+			var h := sk.get_bone_global_pose(hips).origin.y
+			if frame in [60, 61, 62] or frame >= 150:
+				peak = maxf(peak, absf(h - last))
+			last = h
+			if frame >= 60 and frame < 150:
+				for i: int in 2:
+					if fig._ground.planted[i]:
+						var leg := fig._ground.legs[i]
+						var pos := sk.to_global(sk.get_bone_global_pose(leg.foot).origin)
+						drift = maxf(drift, pos.distance_to(leg.base.origin))
+		assert_lt(peak, .036, role + " — высота таза за кадр")
+		assert_lt(drift, .005, role + " — опора")
+		actor.free()
+
+
+func test_only_ends_of_the_route_ease_and_the_clock_stays_the_same() -> void:
+	for duration: float in [.12, .28125, .39775]:
+		for first: bool in [false, true]:
+			for last: bool in [false, true]:
+				var previous := 0.
+				var monotone := true
+				for i: int in 101:
+					var t := i / 100.
+					var f := WorldView.Motion.step_fraction(t, duration, first, last)
+					monotone = monotone and f >= previous and f <= 1.
+					if i in [0, 50, 100] or (not first and not last):
+						assert_almost_eq(f, t, .00001)
+					previous = f
+				assert_true(monotone)
+				assert_eq(WorldView.Motion.step_fraction(.05, duration, first, last) < .05, first)
+				assert_eq(WorldView.Motion.step_fraction(.95, duration, first, last) > .95, last)
+
+
+func test_short_remainder_at_cell_edge_does_not_switch_running_to_walking() -> void:
+	var actor := Node3D.new()
+	add_child(actor)
+	var fig := PersonFigure.new()
+	assert_true(fig.build_model(actor, "goblin_chief", 0, true, "goblin_chief"))
+	for speed: float in [6.25, 1.25, 6.25]:
+		actor.position.z += speed / 60.
+		fig.animate(1./60., false, true, 6.25)
+		fig._anim.advance(1./60.)
+		assert_eq(fig._anim.current_animation, "run")
+		assert_almost_eq(fig._speed, speed, .001)
+	actor.free()
+
+
+func test_chief_running_landing_follows_the_turn_not_the_last_walking_step() -> void:
+	var actor := Node3D.new()
+	add_child_autofree(actor)
+	var fig := PersonFigure.new()
+	assert_true(fig.build_model(actor, "goblin_chief", 0, true, "goblin_chief"))
+	var feet := fig._ground
+	actor.position.x += 2.667 / 60.
+	fig.animate(1./60., false)
+	fig._anim.advance(1./60.)
+	assert_gt(feet._corner, 0.)
+	actor.position.x -= 6.25 / 60.
+	fig.animate(1./60., false, true, 6.25)
+	assert_eq(feet.gait, "run")
+	assert_eq(feet._corner, 0.)
+	for i: int in 2:
+		var contact := feet._at(i, 0., .26)
+		var centre := feet._at(i, .13, .26)
+		var reach := contact.origin - centre.origin
+		assert_almost_eq(reach.length(), feet.cycle * .13, .0001)
+		assert_almost_eq(reach.normalized().z, cos(feet._landing_yaw), .0001)
+
+
+func test_goblin_turn_starts_at_the_last_walking_height() -> void:
+	var actor := Node3D.new()
+	add_child(actor)
+	var fig := PersonFigure.new()
+	assert_true(fig.build_model(actor, "goblin", 0, true, "goblin"))
+	var mixer := fig._anim
+	var sk := fig.skeleton
+	fig.animate(0., false, true)
+	mixer.advance(.5)
+	var dt := 1./60.
+	for i: int in 50:
+		actor.position.z += 2.667 * dt
+		fig.animate(dt, false, true)
+		mixer.advance(dt)
+		fig._ground._process_modification()
+	var last := sk.get_bone_global_pose(sk.find_bone("Hips")).origin.y
+	var lane := WorldView.Motion.new()
+	lane.attacker = actor
+	lane.event = {"k":"turn"}
+	lane.goal = PI * .25
+	lane._pivot({"node":actor, "figure":fig})
+	actor.position.z += .015
+	fig.animate(dt, false, true, 2.667)
+	assert_ne(mixer.current_animation, "walk")
+	assert_true(lane.feet.from_walk)
+	mixer.advance(dt)
+	lane.feet._process_modification()
+	var h := sk.get_bone_global_pose(sk.find_bone("Hips")).origin.y
+	assert_almost_eq(h, last, .025)
+	actor.free()
+
+
+func test_noah_changes_direction_on_a_route_without_overriding_aim() -> void:
+	var view := WorldView.new()
+	add_child_autofree(view)
+	view.set_process(false)
+	var cell := WorldState.noah_cell()
+	WorldState.path = [cell + Vector2i.RIGHT] as Array[Vector2i]
+	view.face_angle(PI * .5)
+	view._update_noah(1./60.)
+	assert_gt(view.body_angle(), 1.3)
+	assert_lt(view.body_angle(), PI * .5)
+	view.facing_locked = true
+	var locked := view.body_angle()
+	view._update_noah(1./30.)
+	assert_almost_eq(view.body_angle(), locked, .0001)
+	view.facing_locked = false
+	for i: int in 12:
+		view._update_noah(1./60.)
+	assert_almost_eq(view.body_angle(), 0., .001)
+
+
 func test_noah_guard_keeps_mixamo_knife_idle_from_hips_to_hands() -> void:
 	var view := WorldView.new()
 	add_child_autofree(view)

@@ -154,7 +154,15 @@ func test_end_of_fall_does_not_restart_the_guard() -> void:
 	assert_gt(view.motion.contact,0.)
 	view.motion.duration = maxf(view.motion.duration, 2.4)
 	view._advance_play(view.motion.contact + .01)
+	# На прежней отметке 1,3 с гоблин ещё оседает. Проверяем и эту
+	# фазу, и первый кадр после конца выбранного варианта падения.
+	var duration: float = PersonFigure.FallPose.SECONDS[victim.fall.clip_name]
 	victim._anim.advance(1.3)
+	view._process(.01)
+	assert_true(victim._anim.is_playing())
+	assert_eq(StringName(victim._anim.assigned_animation), victim.fall.clip_name)
+	assert_true(view._units.g_cutter.node.is_visible_in_tree())
+	victim._anim.advance(duration - 1.3 + 1./60.)
 	view._process(.01)
 	assert_true(view.motion.landed)
 	assert_false(victim._anim.is_playing())
