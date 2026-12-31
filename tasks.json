@@ -283,10 +283,11 @@
         "shaders/ford_wake.gdshader",
         "tests/test_ground_layout.gd",
         "tests/test_river.gd",
-        "tests/test_grass.gd"
+        "tests/test_grass.gd",
+        "scenes/afterlife/camp.gd"
       ],
       "note": "",
-      "updated": "2026-12-31T17:58:17+00:00"
+      "updated": "2026-12-31T18:03:04+00:00"
     }
   }
 }
