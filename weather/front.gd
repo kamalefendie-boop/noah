@@ -127,9 +127,12 @@ func update(t: float, night: float, outdoors: float) -> void:
 		conditions = Vector4(smoothstep(0.,.68,a), smoothstep(.18,.90,a), smoothstep(.33,1.,a), a)
 	local_weather = Storm.pulse(t,conditions,Clock.speed,Settings.calm_flashback_on())
 	layer.set_shader_parameter("storm",local_weather)
+	# В лагере укрытие задаётся высотой кровли в каждой точке.
+	# Если у сцены нет карты крыш, остаётся общий режим помещения.
+	var outside := 1. if basins != null and basins.roofs != null else outdoors
 	if basins != null:
 		basins.soaked = conditions.z
-		basins.wet = conditions.z * outdoors
+		basins.wet = conditions.z * outside
 		basins.night = night
 		basins.rain = conditions.y
 	var wind := breeze(t,conditions.x)
@@ -145,22 +148,24 @@ func update(t: float, night: float, outdoors: float) -> void:
 	var dripping := conditions.z*smoothstep(.18,.64,conditions.z)
 	if is_instance_valid(threads):
 		var cut := maxf(awning.get("inside_cut"),awning.get("screen_cut"))
-		var water := dripping*outdoors*(1.-cut)
+		var water := dripping*outside*(1.-cut)
 		threads.visible = water > .06
 		if threads.visible:
 			stream.set_shader_parameter("flow",flow)
 			stream.set_shader_parameter("water",Vector2(water,night))
-	shower.visible = maxf(conditions.y,dripping) * outdoors > .005
+	shower.visible = maxf(conditions.y,dripping) * outside > .005
 	if shower.visible:
 		if shower.multimesh == null:
 			_build()
 		rain.set_shader_parameter("squall", flow)
-		rain.set_shader_parameter("strength", conditions.y * outdoors)
+		rain.set_shader_parameter("strength", conditions.y * outside)
+		rain.set_shader_parameter("cutaway", 1. - outdoors)
 		rain.set_shader_parameter("night", night)
-		rain.set_shader_parameter("drip",dripping*outdoors)
+		rain.set_shader_parameter("drip",dripping*outside)
 		rain.set_shader_parameter("storm",local_weather)
 		if lamps != null:
 			rain.set_shader_parameter("lantern",lamps.points[0])
 		rain.set_shader_parameter("hearth", layer.get_shader_parameter("hearth_a"))
 	last_flow = flow * Vector4(outdoors,outdoors,1.,1.)
-	if basins!=null: basins.wind=last_flow
+	if basins != null:
+		basins.wind = flow * Vector4(outside,outside,1.,1.)

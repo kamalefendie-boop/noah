@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 uniform sampler2D ink : source_color, filter_linear_mipmap, repeat_disable;
 uniform mat4 rest;
 uniform vec2 center_px;
@@ -57,5 +57,18 @@ void fragment() {
 				ALBEDO += ochre*tint*rim*(.45+.53*side+.31*midrib);
 			}
 		}
+	}
+	// На рисунке одежды уже есть собственное освещение.
+	vec3 pigment = ALBEDO;
+	ALBEDO *= figure ? 0. : (tree ? .19 : .24);
+	EMISSION = pigment - ALBEDO;
+}
+
+void light() {
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += vec3(ATTENUATION);
+	} else {
+		float wrap = .22 + .78 * max(dot(NORMAL, LIGHT), 0.);
+		DIFFUSE_LIGHT += min(LIGHT_COLOR * ATTENUATION / PI, vec3(1.6)) * wrap;
 	}
 }

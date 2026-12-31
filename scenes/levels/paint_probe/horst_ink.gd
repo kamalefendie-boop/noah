@@ -46,7 +46,7 @@ func setup(tent: Prop) -> void:
 		mat.set_shader_parameter("anchor",tent.global_position)
 		mat.set_shader_parameter("floor_layer",part==floor_disk)
 		mat.set_shader_parameter("near_wall",orig!=null and orig.get_shader_parameter("near_wall")==true)
-		mat.set_shader_parameter("radius",.79)
+		mat.set_shader_parameter("radius",.43)
 		mat.set_shader_parameter("rim",Prop.RIM)
 		mat.set_shader_parameter("inside",tent.inside_cut)
 		mat.set_shader_parameter("outside",tent.screen_cut)
@@ -71,7 +71,7 @@ func sync(tent: Prop, point: Vector3, cam: Camera3D, delta: float) -> void:
 	var p := point-tent.global_position
 	var side := absf(p.dot(cam.global_basis.x))
 	var away := -p.dot(cam.global_basis.z.slide(Vector3.UP).normalized())
-	var pad := 24.*cam.size/maxf(1.,cam.get_viewport().get_visible_rect().size.y)
+	var pad := minf(.07, 4.*cam.size/maxf(1.,cam.get_viewport().get_visible_rect().size.y))
 	# Полуширина плеч 28 см. Ближняя к центру точка силуэта.
 	var x := maxf(0.,side-.28-pad)
 	var hit := false

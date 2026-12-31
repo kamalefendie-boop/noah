@@ -202,7 +202,11 @@ func _mesh_list(root: Node3D, key: String) -> Array:
 	if root is MeshInstance3D:
 		meshes.append(root)
 	for part: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		if part.layers == 0 or part.mesh is QuadMesh or part.mesh is PlaneMesh or part.mesh is TorusMesh:
+		if part.layers == 0 or part.mesh is TorusMesh:
+			continue
+		# QuadMesh наследует PlaneMesh. Отдельно сохраняем вырезанные
+		# по альфе знамя и щит, не включая плоские тени на земле.
+		if part.mesh is PlaneMesh and not Edges.painted_flag(part):
 			continue
 		if part.get_parent().name in [&"Smoke", &"Flame"]:
 			continue
@@ -224,8 +228,38 @@ func update_marks(cam: Camera3D, active: bool, focus: String, inspect: bool) -> 
 	if active:
 		for key: String in targets.ids:
 			_one(key, cam, focus == key, inspect)
+		if not borders.is_empty() and not _reserved.is_empty():
+			borders = clip_borders(borders, _reserved)
 	edges.finish()
 	queue_redraw()
+
+
+## Штрих лежит на земле. Убираем только перекрытые части, сохраняя
+## свободные отрезки даже если длинная сторона пересекает несколько фигур.
+static func clip_borders(rows: Array[Dictionary], busy: Array[Rect2]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for row: Dictionary in rows:
+		var line: PackedVector2Array = row.line
+		var area := Rect2(line[0], Vector2.ZERO)
+		for p: Vector2 in line:
+			area = area.expand(p)
+		var pieces: Array[PackedVector2Array] = [line]
+		for rect: Rect2 in busy:
+			var box := rect.grow(3.)
+			if not box.intersects(area, true):
+				continue
+			var polygon := PackedVector2Array([box.position, Vector2(box.end.x, box.position.y),
+					box.end, Vector2(box.position.x, box.end.y)])
+			var kept: Array[PackedVector2Array] = []
+			for piece: PackedVector2Array in pieces:
+				kept.append_array(Geometry2D.clip_polyline_with_polygon(piece, polygon))
+			pieces = kept
+			if pieces.is_empty():
+				break
+		for piece: PackedVector2Array in pieces:
+			if piece.size() > 2 or (piece.size() == 2 and piece[0].distance_squared_to(piece[1]) > 9.):
+				result.append({"line": piece, "color": row.color})
+	return result
 
 
 func _one(key: String, cam: Camera3D, focused: bool, inspect: bool) -> void:
@@ -282,6 +316,8 @@ func _one(key: String, cam: Camera3D, focused: bool, inspect: bool) -> void:
 		for part: Variant in _mesh_list(root, key):
 			if is_instance_valid(part):
 				edges.trace(part, style, _parts[key].hearth)
+		if _parts[key].hearth:
+			screen = cam.unproject_position(anchor + Vector3.UP * .4)
 	if focused or inspect:
 		var side := 32.0 if focused else 24.0
 		var role := primary(info)

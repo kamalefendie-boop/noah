@@ -2,6 +2,7 @@ extends RefCounted
 ## Роспись обозной линии. На составной пластине #399 телега и рогатка имеют общий ноль.
 const Prop = preload("res://scenes/levels/camp/prop.gd")
 const INK := preload("res://shaders/paint_probe/ink.gdshader")
+const CONTACT := preload("res://shaders/paint_probe/wagon_contact.gdshader")
 const PLATE := Vector3(97.45,0.,95.35)
 const DIR := "res://assets/paint_probe/"
 const FILES := {
@@ -11,6 +12,7 @@ const FILES := {
 var frames: Dictionary[MeshInstance3D,Material] = {}
 var ink: Dictionary[MeshInstance3D,ShaderMaterial] = {}
 var wagons: Dictionary[Prop,ShaderMaterial] = {}
+var contacts: Dictionary[Prop,MeshInstance3D] = {}
 var enabled: bool = false
 
 
@@ -36,10 +38,32 @@ func setup(objects: Dictionary) -> void:
 				continue
 			frames[part] = part.material_override
 			ink[part] = mat
+		if obj.cart:
+			_contact(obj)
+
+
+func _contact(obj: Prop) -> void:
+	var paint := ShaderMaterial.new()
+	paint.shader = CONTACT
+	paint.set_shader_parameter("front_axis", obj.front_axis)
+	paint.set_shader_parameter("repair", obj.cargo == "repair")
+	var patch := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(6.6, 3.0) if obj.cargo == "repair" else Vector2(5.0, 2.5)
+	patch.mesh = plane
+	patch.name = "WheelContact"
+	patch.position.y = .012
+	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	patch.material_override = paint
+	patch.visible = enabled
+	obj.add_child(patch)
+	contacts[obj] = patch
 
 
 func set_painted(value: bool) -> void:
 	enabled = value
+	for patch: MeshInstance3D in contacts.values():
+		patch.visible = value
 	for part: MeshInstance3D in frames:
 		part.material_override = ink[part] if value else frames[part]
 
@@ -51,3 +75,5 @@ func sync(actor: Vector3) -> void:
 		var mat := wagons[obj]
 		mat.set_shader_parameter("actor",actor+Vector3.UP*.85)
 		mat.set_shader_parameter("outside",obj.screen_cut)
+		var contact := contacts[obj].material_override as ShaderMaterial
+		contact.set_shader_parameter("outside", obj.screen_cut)

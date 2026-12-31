@@ -23,6 +23,15 @@ func _ready() -> void:
 	land.set_shader_parameter("weights1", preload("res://assets/ground/weights1_pad.png"))
 	var river: ShaderMaterial = _plane($Water, preload("res://shaders/ground_water.gdshader"), .008)
 	river.set_shader_parameter("water", preload("res://assets/ground/water_pad.png"))
+	# Поперечный профиль прямого русла. Как в CampGrid, клетку определяет
+	# её центр. Волна гуляет между последней сухой и первой мокрой клетками.
+	var land_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+			preload("res://scenes/levels/camp_grid.gd").GROUND))
+	var banks := Vector2(INF,-INF)
+	for point: Array in land_data.water[0].polygon:
+		banks.x = minf(banks.x,point[1])
+		banks.y = maxf(banks.y,point[1])
+	river.set_shader_parameter("banks",banks.round())
 	# Вода, пена, круги от ног, камни. Порядок не зависит от центра большой плоскости.
 	river.render_priority = -2
 	_details($Details)

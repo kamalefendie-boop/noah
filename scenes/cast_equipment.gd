@@ -116,6 +116,7 @@ func equip(mixer: AnimationPlayer, item: String, shield: bool = false) -> void:
 		quiver = _item("reed_quiver" if item == "shortbow" else "quiver")
 		arrow = _item("arrow")
 		var cord: StandardMaterial3D = StandardMaterial3D.new()
+		cord.resource_name = "Linen"
 		cord.albedo_color = Color("c2ae84")
 		for i: int in 2:
 			var segment: MeshInstance3D = MeshInstance3D.new()

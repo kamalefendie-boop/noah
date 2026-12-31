@@ -155,7 +155,11 @@ void fragment() {
 	vec3 colour = ink.rgb*wash*light*tint*line*sun;
 	// Сухой полутон объединяет тёмный штрих с подстилкой.
 	colour += vec3(.010,.007,.002)*smoothstep(.15,.55,blade);
-	vec3 mean = vec3(.048,.039,.014);
-	colour = mix(colour,mean,.49*distant);
+	// У корня тёплая тень сохраняется и на дальнем плане. У низкой
+	// травы у обочины нет отдельного светлого пятна под каждым пучком.
+	float stem = smoothstep(.06,.56,blade);
+	vec3 mean = mix(vec3(.015,.009,.004),vec3(.048,.039,.014),stem);
+	colour = mix(colour,mean*(.46+.63*tint),.49*distant);
+	colour = mix(colour*vec3(.78,.60,.49)+vec3(.004,.002,.001),colour,stem);
 	ALBEDO = colour*(1.-.34*pressure);
 }

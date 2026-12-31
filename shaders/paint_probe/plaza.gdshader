@@ -159,7 +159,6 @@ void fragment() {
 			}
 		}
 		edge = max(edge,grass);
-		float rank = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 		// За кольями оставляем истоптанную землю на 3–5 м. Дальше
 		// возвращается луг из раскладки, включая основу под живой травой.
 		vec2 p = world.xz;
@@ -173,6 +172,15 @@ void fragment() {
 		// и вытоптанный участок у белья и рва вплоть до берега.
 		float approach = smoothstep(85.,89.,p.y+ragged);
 		float reveal = max(verge*(1.-far_side),pasture*max(verge,far_side)*(1.-approach));
+		// На боковых лугах тёмная земля росписи входит в траву языками.
+		// Колеи, площадка лагеря и лесная подстилка остаются на своих листах.
+		float wing = smoothstep(26.,32.,abs(p.x-71.5)+ragged*3.)*smoothstep(85.,90.,p.y);
+		float gravel = smoothstep(97.,101.,p.y+ragged*2.);
+		reveal = max(reveal,wing*max(gravel,smoothstep(.44,.92,fields.b+.31*ragged)));
+		// На противоположном берегу возвращаем полосу гальки целиком,
+		// иначе прямоугольный край листа разрезает её между водой и тропой.
+		float south_bank = 1.-smoothstep(1.2,3.,abs(p.y+ragged-111.5));
+		reveal = max(reveal,south_bank);
 		// Метровая полоса смешивания у обочины на дальнем берегу.
 		vec2 delta = p-verge_center;
 		vec2 tile = vec2(.70710678*(delta.x-delta.y),.54167522*(delta.x+delta.y));
@@ -195,7 +203,12 @@ void fragment() {
 			pigment.rgb *= 1.-.12*damp;
 			pigment.rgb = mix(pigment.rgb,reflected_sky,water*(.145+.085*glint));
 		}
-		if (rank>=blend && (edge<=0. || edge+ragged*185. <= rank*168. || rank<reveal)) { discard; }
+		// Край привязан к грунту. Собираем просветы по мазкам, чтобы мостовая
+		// не рассыпалась в экранный растр при движении камеры вдоль берега.
+		if (edge<305. || reveal>0. || blend>0.) {
+			float rank = .65*variation(p*5.8)+.35*variation(p*19.);
+			if (rank>=blend && (edge<=0. || edge+ragged*185. <= rank*168. || rank<reveal)) { discard; }
+		}
 	} else {
 		if (cutout && pigment.a<.48) { discard; }
 		if (wood_layer != 0) {

@@ -211,9 +211,12 @@ void fragment() {
 		torch=long_shadow(wp.xz,hearth_a.xyz)*smoothstep(.1,2.5,hearth_a.w)*night;
 		torch*=1.-smoothstep(2.75,5.6,reach);
 	}
-	ink+=(1.-ink)*air.y*clamp(shade_wind+.57*torch,0.,.74);
+	// Открытая улица сохраняет погоду и следы, даже когда Ной под крышей.
+	vec2 shelter = texture(covers,wp.xz/land_size).rg;
+	float below = smoothstep(.05,.39,shelter.x*8.-max(wp.y,0.));
+	float strength = 1.-below*(1.-air.y);
+	ink+=(1.-ink)*strength*clamp(shade_wind+.57*torch,0.,.74);
 	float light=(.196*column+1.25*sparks)*(1.-.81*shadow);
-	float strength = air.y;
 	// Низкая дымка под деревьями и размытые края туч, без молочной пелены на лицах.
 	fog += weather.w*(.012+.108*cloud)*(.18+.82*height)*(.58+.40*woods+1.04*distance_fade);
 	mist = mix(mist,mix(vec3(.14,.18,.215),vec3(.040,.069,.104),night),weather.x*.84);
@@ -225,7 +228,6 @@ void fragment() {
 		// Привязка к земле сохраняет рисунок луж при прокрутке. Тон и
 		// отражения складываются с тушью за один проход, без размытия.
 		float floor_mask = 1.-smoothstep(.038,.145,abs(wp.y));
-		vec2 shelter = texture(covers,wp.xz/land_size).rg;
 		float open_air = 1.-smoothstep(.007,.058,shelter.x);
 		float runoff = smoothstep(.012,.064,shelter.y);
 		float damp = weather.z*strength*open_air;
@@ -304,7 +306,7 @@ void fragment() {
 	// Примятая трава и борозда следуют земле, а не экрану.
 	if (scarred && abs(wp.y)<.13) {
 		vec2 mark = texture(scar_field,foot/land_size).rg;
-		float soil = (1.-smoothstep(.03,.13,abs(wp.y)))*air.y;
+		float soil = (1.-smoothstep(.03,.13,abs(wp.y)))*strength;
 		float torn = smoothstep(.24,.78,mark.x+.41*(grain-.54));
 		float groove = smoothstep(.10,.63,mark.y+.17*(grain-.46));
 		float imprint = max(torn*.45,groove*.60)*soil;

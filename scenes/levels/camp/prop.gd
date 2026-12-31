@@ -14,6 +14,9 @@ var clothes: Array[MeshInstance3D] = []
 var cargo: String
 var cabin: bool
 var cart: bool
+var front_axis := Vector2.DOWN
+var _cargo_bounds: Array[AABB] = []
+var _to_bed := Transform3D.IDENTITY
 
 
 func build(row: Dictionary, fire: Vector3, view: Vector3) -> void:
@@ -52,11 +55,16 @@ func track(point: Vector3, view: Vector3, delta: float) -> void:
 	if cabin:
 		follow(point,view,delta,contains(point))
 	elif cart:
-		# Отсекаем только при пересечении луча к герою с кузовом.
-		var p: Vector3 = to_local(point)+UP*.65
-		var ray: Vector3 = global_basis.inverse()*view
-		var hull: AABB = AABB(Vector3(-1.95,0,-.9),Vector3(3.9,peak,1.8))
-		var hit: bool = hull.intersects_segment(p,p+ray*3.)!=null
+		# Верхние углы общего габарита пусты. Смотрим на борт и груз
+		# отдельно, иначе телега исчезает даже при проходе мимо оглобель.
+		var p := _to_bed * (to_local(point) + UP * .54)
+		var end := p + _to_bed.basis * (global_basis.inverse() * view) * 3.
+		var hit := false
+		if absf(p.x) < 5. and absf(p.z) < 4.:
+			for box: AABB in _cargo_bounds:
+				if box.intersects_segment(p, end) != null:
+					hit = true
+					break
 		follow(point,view if hit else UP,delta,false)
 
 
@@ -280,6 +288,8 @@ func _wagon(index: int) -> void:
 		var r: float = .405 if front else .55
 		var axle: Vector3 = X*end*1.22+UP*r
 		var pivot: Basis = Basis(UP,(-.63 if index<=2 else .13*sin(index)) if front else 0.)
+		if front:
+			front_axis = Vector2(pivot.z.x, pivot.z.z)
 		if cargo=="repair" and front:
 			k.flush()
 			k.parent = self
@@ -295,6 +305,7 @@ func _wagon(index: int) -> void:
 	if cargo=="repair":
 		k.flush()
 		k.parent = bed
+	_cargo_bounds.append(AABB(Vector3(-1.9,.58,-.71),Vector3(3.8,.58,1.42)))
 	k.box(UP*.65,Vector3(3.8,.14,1.39),"boards",.61)
 	for side: float in [-1.,1.]:
 		for j: int in 3:
@@ -313,6 +324,9 @@ func _wagon(index: int) -> void:
 			var b: float = (j+1)*PI/12.
 			var p: Vector3 = Vector3(0,1.092+.61*sin(a),.64*cos(a))
 			var q: Vector3 = Vector3(0,1.092+.61*sin(b),.64*cos(b))
+			# Хорды тента совпадают с делениями видимой дуги.
+			_cargo_bounds.append(AABB(Vector3(-1.79,1.09,q.z),
+					Vector3(3.58,maxf(p.y,q.y)-1.09,p.z-q.z)))
 			for segment: int in 32:
 				var x1: float = (segment-16)*1.79/16.
 				var x2: float = (segment-15)*1.79/16.
@@ -328,6 +342,7 @@ func _wagon(index: int) -> void:
 		for i: int in 5:
 			var p: Vector3 = Vector3((i%3-1)*1.07,.72,-.305 if i<3 else .31)
 			var h: float = .79+.145*cos(i)
+			_cargo_bounds.append(AABB(p-Vector3(.30,0,.30),Vector3(.60,h,.60)))
 			k.round_bar(p,p+UP*h*.5,.245,"oak",1.15,.302)
 			k.round_bar(p+UP*h*.5,p+UP*h,.302,"oak",1.15,.245)
 			for t: float in [.1,.52,.93]:
@@ -337,6 +352,9 @@ func _wagon(index: int) -> void:
 		# Передок остаётся на земле. Задняя ось наклонена к снятому колесу.
 		bed.rotation = Vector3(.137,0,.044)
 		bed.position.y = -.047
+		# Проверяем луч в наклонённом кузове. Охватывающий прямоугольник
+		# захватывал пустой угол над колесом со стороны берега.
+		_to_bed = bed.transform.affine_inverse()
 		k.parent = self
 		_wheel(Vector3(-2.56,.153,-.82),.55,Basis(X,PI*.5))
 		k.beam(Vector3(-1.31,0,.78),Vector3(-1.21,.46,.62),.135)

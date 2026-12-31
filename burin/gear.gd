@@ -5,18 +5,22 @@ static var cache: Dictionary={}
 
 static func install(model: Node3D) -> void:
 	var gear:=model.find_child("Equipment",true,false)
-	if gear==null or gear.has_meta(&"burin_stock"): return
+	var holder: Node = gear if gear != null else model
+	if holder.has_meta(&"burin_stock"): return
 	# Все поверхности живут до освобождения дочерних MeshInstance3D.
 	var mounted: Array[Material]=[]
-	var primary:=gear.get("main") as Node3D
-	var kind:=String(gear.get("weapon"))
+	var primary: Node3D = gear.get("main") as Node3D if gear != null else null
+	var kind := String(gear.get("weapon")) if gear != null else ""
 	var scanned:=ResourceLoader.exists("res://foundry/stock.res")
-	for part: MeshInstance3D in gear.find_children("*","MeshInstance3D",true,false):
+	for part: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 		if not part.mesh: continue
 		for i: int in part.mesh.get_surface_count():
 			var base:=part.get_active_material(i) as StandardMaterial3D
 			if not base: continue
 			var key:=base.resource_name.trim_suffix(" | engraving")
+			# Рога находятся на теле, в том числе у безоружных фигур.
+			# Прочие поверхности тела остаются у материала персонажа.
+			if key != "Horn" and (gear == null or not gear.is_ancestor_of(part)): continue
 			# Старые одноповерхностные GLB несут случайное имя текстуры.
 			# Различаем их по назначению в правой руке, не по идентификатору файла.
 			var held:=scanned and primary!=null and primary.is_ancestor_of(part)
@@ -28,7 +32,7 @@ static func install(model: Node3D) -> void:
 				elif key in ["iron","cold","black","edge","brass"]:key="Steel"
 			var steel:=key in ["Steel","Honed steel"]
 			var gear_plate:=single or (base.resource_name.ends_with(" | engraving") and base.albedo_texture!=null)
-			if not steel and not gear_plate and key not in ["Wood","Hide"]: continue
+			if not steel and not gear_plate and key not in ["Wood","Hide","Wire","Ink","Linen","Horn"]: continue
 			var id:=str(base.get_instance_id())+":"+key
 			var mat: ShaderMaterial=cache[id].get_ref() if cache.has(id) else null
 			if mat==null:
@@ -54,5 +58,8 @@ static func install(model: Node3D) -> void:
 				mat.next_pass=base.next_pass
 				cache[id]=weakref(mat)
 			mounted.append(mat)
-			part.set_surface_override_material(i,mat)
-	gear.set_meta(&"burin_stock",mounted)
+			if part.material_override == base:
+				part.material_override = mat
+			else:
+				part.set_surface_override_material(i,mat)
+	holder.set_meta(&"burin_stock",mounted)

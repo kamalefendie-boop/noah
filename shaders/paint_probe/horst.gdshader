@@ -32,18 +32,20 @@ void fragment() {
 		if (min(stamp.r,min(stamp.g,stamp.b))>.64) { discard; }
 	}
 	vec3 delta = mat3(VIEW_MATRIX)*(world-actor);
-	float distance_to_rim = length(delta.xy*vec2(1.,.82))-radius;
-	float circle = step(distance_to_rim,0.);
-	float stroke = (1.-smoothstep(.012,.029,distance_to_rim))*step(0.,distance_to_rim);
+	// Узкая просветлённая полоса по силуэту героя. Край уходит в складки
+	// полотна, без чёрной дуги поперёк клиньев.
+	vec2 gap = vec2(delta.x, max(abs(delta.y)-.34,0.));
+	float fold = sin(dot(sheet_uv,vec2(71.,-43.))) * .035;
+	float fade = 1. - smoothstep(radius-.12,radius+.31,length(gap)+fold);
 	float rank = fract(52.982 * fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
-	float cut = (near_wall ? inside : 0.) + outside*circle*step(-.65,delta.z);
+	float cut = (near_wall ? inside : 0.) + outside*fade*step(-.65,delta.z);
 	if (world.y>rim && rank<cut) { discard; }
-	bool opened = rank<inside+outside*circle;
+	bool opened = rank<inside+outside*fade;
 	if ((floor_layer || awning) && !opened) { discard; }
 	if (regalia && opened) { discard; }
 	vec3 linen = texture(cover,sheet_uv).rgb;
 	vec3 local = world-anchor;
-	float canopy = 0.;
+	float canopy = .18;
 	if (!opened && local.y>2.33) {
 		// Крутизну клиньев задаёт наклон нормали к солнцу. Альбедо
 		// принимает тень шеста и полотнища от той же лампы, что и грунт.
@@ -60,9 +62,6 @@ void fragment() {
 		canopy = .65;
 	}
 	vec3 pigment = opened ? texture(room,sheet_uv).rgb : linen;
-	if (rank<outside) {
-		pigment = mix(pigment,vec3(.008,.004,.002),stroke);
-	}
 	ALBEDO = pigment*canopy;
 	EMISSION = pigment-ALBEDO;
 }
@@ -70,5 +69,8 @@ void fragment() {
 void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
 		DIFFUSE_LIGHT += vec3(ATTENUATION);
+	} else {
+		float wrap = .22 + .78 * max(dot(NORMAL, LIGHT), 0.);
+		DIFFUSE_LIGHT += min(LIGHT_COLOR * ATTENUATION / PI, vec3(1.6)) * wrap;
 	}
 }

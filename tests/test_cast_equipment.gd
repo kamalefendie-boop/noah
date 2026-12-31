@@ -223,3 +223,28 @@ func test_catalog_poses_and_equipment() -> void:
 	assert_gt(heights["goblin"], heights["noah"])
 	assert_lt(heights["goblin"], heights["noah"] * 1.05)
 
+
+
+func test_horns_bowstrings_and_quiver_keep_their_ink_and_colour() -> void:
+	var gear := preload("res://burin/gear.gd")
+	for key: String in ["goblin","goblin_archer","goblin_scavenger","goblin_chief","archer"]:
+		var actor := Node3D.new()
+		add_child_autofree(actor)
+		var fig := PersonFigure.new()
+		assert_true(fig.build_model(actor,key,0,true))
+		var details: Array[Dictionary] = []
+		for part: MeshInstance3D in fig.model.find_children("*","MeshInstance3D",true,false):
+			if part.mesh == null: continue
+			for i: int in part.mesh.get_surface_count():
+				var original := part.get_active_material(i) as StandardMaterial3D
+				if original != null and original.resource_name.trim_suffix(" | engraving") in ["Horn","Linen","Wire","Ink"]:
+					details.append({"part":part,"index":i,"base":original})
+		assert_gt(details.size(),0,key)
+		gear.install(fig.model)
+		for item: Dictionary in details:
+			var mat := item.part.get_active_material(item.index) as ShaderMaterial
+			assert_not_null(mat,key)
+			if mat == null: continue
+			assert_eq(mat.shader,preload("res://burin/gear.gdshader"))
+			assert_eq(mat.get_shader_parameter("gear_tint"),item.base.albedo_color)
+			assert_false(mat.get_shader_parameter("gear_iron"))

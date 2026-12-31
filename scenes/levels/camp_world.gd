@@ -193,3 +193,17 @@ func _update_units() -> void:
 		var root: Node3D = unit.node
 		if not root.is_in_group("forest_figures"):
 			root.add_to_group("forest_figures")
+		var actor := unit.get("figure") as PersonFigure
+		if _bounce != null and actor != null and is_instance_valid(actor.model):
+			light_fighter(actor.model, _bounce.light_cull_mask)
+
+
+## Боец может получить модель после появления мишени. Назначаем слой
+## один раз на модель, не затрагивая скрытые меши и служебные проходы.
+static func light_fighter(model: Node3D, light_mask: int) -> void:
+	if model.has_meta(&"camp_fill"):
+		return
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if part.layers == 1:
+			LastSight.switch_layer(part, 1 | light_mask)
+	model.set_meta(&"camp_fill", true)

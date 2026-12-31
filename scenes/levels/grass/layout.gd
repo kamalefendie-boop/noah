@@ -144,7 +144,7 @@ func scatter(cell: Vector2i, zone: Vector2) -> PackedFloat32Array:
 			index = 9 if _sample()<.54 else 10
 			if index==10:
 				height *= .57
-		height = maxf(.05,height)
+		height = maxf(.05,height*lerpf(.54,1.,smoothstep(.05,.74,zone.x)))
 		var angle := PI*.25+(_sample()-.5)*(1. if index==11 else 1.5)
 		var tone := .63+.44*_sample()
 		out.append_array(PackedFloat32Array([p.x,p.y,height,angle,index,tone]))
@@ -161,7 +161,7 @@ func undergrowth(cell: Vector2i, zone: Vector2) -> PackedFloat32Array:
 	for i: int in 25:
 		var p := Vector2(cell)+(Vector2(i%5,i/5)+Vector2(_sample(),_sample())*.94+Vector2.ONE*.03)*.2
 		var fullness := smoothstep(-.55,.14,patches_noise.get_noise_2dv(p))
-		if _sample()>zone.x*(.52+.40*fullness):
+		if _sample()>sqrt(zone.x)*(.52+.40*fullness):
 			continue
 		var clear := true
 		for rock: Vector2 in rocks:
@@ -208,12 +208,24 @@ func fringe(p: Vector2) -> float:
 func border(cell: Vector2i) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	state = 9410+(cell.y*size.x+cell.x)*739
-	for i: int in 6:
-		var p := Vector2(cell)+(Vector2(i%3,i/3)+Vector2(_sample(),_sample()))/Vector2(3.,2.)
+	# Перья одной куртины близки по тону и растут рядом. Промежутки
+	# следуют тому же шуму, что и основной луг, а не метровой сетке.
+	for i: int in 4:
+		var p := Vector2(cell)+(Vector2(i%2,i/2)+Vector2(_sample(),_sample()))*.5
 		var density := fringe(p)
-		if _sample()>=density*.72:
+		var growth := smoothstep(-.58,.24,patches_noise.get_noise_2dv(p))
+		if _sample()>=density*(.27+.65*growth):
 			continue
-		var index: int = [1,2,5,9,10,17][floori(_sample()*6.)]
-		var height := .075+.12*_sample()*sqrt(density)+(.06 if index==17 else .0)
-		out.append_array(PackedFloat32Array([p.x,p.y,height,.16+_sample()*1.25,index,.6+.35*_sample()]))
+		var tone := .52+.24*growth+.08*_sample()
+		var height := .072+.118*sqrt(density)*(.52*growth+.48*_sample())
+		var angle := TAU*_sample()
+		for j: int in (3 if growth>.48 else 2):
+			var root := p
+			if j>0:
+				root += Vector2.from_angle(angle+2.4*j)*(.08+.09*_sample())
+				if root.floor()!=Vector2(cell) or fringe(root)<=0.:
+					continue
+			var index: int = [1,2,5,9,10,17][floori(_sample()*6.)] if j==0 else [1,2,5][floori(_sample()*3.)]
+			var h := height+(.05 if index==17 else .0) if j==0 else height*(.53+.35*_sample())
+			out.append_array(PackedFloat32Array([root.x,root.y,h,.16+_sample()*1.25,index,tone]))
 	return out

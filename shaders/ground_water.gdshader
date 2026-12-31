@@ -4,6 +4,7 @@ uniform sampler2D water : filter_linear, repeat_disable;
 uniform float frozen_time = -1.0;
 uniform vec2 extent;
 uniform vec2 margin;
+uniform vec2 banks;
 uniform bool grid;
 varying vec2 ground;
 
@@ -60,10 +61,14 @@ void fragment() {
 	vec2 centre = uv+vec2(0.,shore/extent.y);
 	vec2 dy = vec2(0.,.26/extent.y);
 	float cover = .54*bank_mask(centre)+.23*(bank_mask(centre+dy)+bank_mask(centre-dy));
-	// Вторая компонента маски — мель. Берега ищем поперёк русла.
-	// Маска, расширенная на сушу, оставляет неровный след предыдущей волны.
-	vec2 reach = vec2(0.,(.27+.18*noise2(p*4.))/extent.y);
-	float damp = max(texture(water,uv+reach).r,texture(water,uv-reach).r);
+	// На краю маска отвечает за форму берега, но не может утопить опору.
+	// Отклонение линии воды от стыка клеток не больше 0,25 м.
+	float inset = min(p.y-banks.x,banks.y-p.y);
+	float contour = inset+.15*(cover-.5)+.11*(noise2(p*1.63)-.5);
+	float wave = .68*shore*sign(banks.x+banks.y-2.*p.y);
+	cover = smoothstep(-.42,.42,contour+wave);
+	// Влажный след шире прибоя и не повторяет каждое колебание.
+	float damp = smoothstep(-.46,-.09,contour+.12*(noise2(p*4.)-.5));
 	if (max(cover,damp)<.015) { discard; }
 	float ford = texture(water,centre).g;
 	// Переход на мель растягиваем вдоль +X, чтобы границы маски
@@ -101,7 +106,7 @@ void fragment() {
 	float flicker = sin(t*2.4+drift*4.+p.y*3.);
 	river += vec3(.56,.47,.32)*smoothstep(.63,.97,slow)*smoothstep(.8,.99,flicker)
 		*smoothstep(.04,.33,grain);
-	float wet = smoothstep(.07,.55,damp)*(.87+.25*grain);
+	float wet = damp*(.76+.25*grain);
 	float edge = smoothstep(.467,.508,cover);
 	vec2 border = min(uv,1.-uv)*extent;
 	vec3 colour = mix(vec3(.004,.002,.001),river,edge);

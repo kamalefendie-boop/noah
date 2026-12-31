@@ -547,3 +547,17 @@ func test_residents_can_reach_all_places_and_change_shifts() -> void:
 	assert_eq(late, 0)
 	assert_eq(moved.size(), Schedules.codes.size())
 	assert_gt(slept.size(), 0)
+
+
+func test_fighters_share_fill_without_revealing_hidden_meshes() -> void:
+	var model := Node3D.new()
+	add_child_autofree(model)
+	for layer: int in [1,0,8]:
+		var part := MeshInstance3D.new()
+		model.add_child(part)
+		part.layers = layer
+	var camp_world := preload("res://scenes/levels/camp_world.gd")
+	camp_world.light_fighter(model, 1 << 19)
+	assert_eq((model.get_child(0) as MeshInstance3D).layers, 1 | (1 << 19))
+	assert_eq((model.get_child(1) as MeshInstance3D).layers, 0)
+	assert_eq((model.get_child(2) as MeshInstance3D).layers, 8)

@@ -107,3 +107,60 @@ func test_cause_and_fallback_for_older_commands() -> void:
 	a.requires = wait
 	assert_true(Targets.reason(a).contains("время"))
 	assert_eq(Signs.role_of("talk:example"),"say")
+
+
+func test_zone_strokes_pass_behind_bodies_at_each_zoom() -> void:
+	var line := PackedVector2Array([Vector2(10,50), Vector2(170,50)])
+	var rows: Array[Dictionary] = [{"line":line, "color":Color.WHITE}]
+	for zoom: float in [7.,11.,13.]:
+		var busy: Array[Rect2] = [Rect2(33,36,160./zoom,33), Rect2(111,24,24,50)]
+		var pieces := Marks.clip_borders(rows,busy)
+		assert_eq(pieces.size(),3)
+		for piece: Dictionary in pieces:
+			assert_eq(piece.color,Color.WHITE)
+			for box: Rect2 in busy:
+				for p: Vector2 in piece.line:
+					assert_false(box.grow(2.).has_point(p))
+	assert_eq(Marks.clip_borders(rows, [Rect2(0,0,200,100)]).size(),0)
+	assert_eq(rows[0].line,line)
+
+
+func test_rack_mask_uses_the_painted_cutout_only() -> void:
+	var marks := Marks.new()
+	add_child_autofree(marks)
+	marks.add_child(marks.edges)
+	var rack := Node3D.new()
+	add_child_autofree(rack)
+	var part := MeshInstance3D.new()
+	rack.add_child(part)
+	part.mesh = QuadMesh.new()
+	var ink := ShaderMaterial.new()
+	ink.shader = preload("res://shaders/paint_probe/plaza.gdshader")
+	part.material_override = ink
+	assert_false(Marks.Edges.painted_flag(part))
+	ink.set_shader_parameter("cutout",true)
+	assert_false(Marks.Edges.painted_flag(part))
+	ink.set_shader_parameter("rack",true)
+	assert_true(Marks.Edges.painted_flag(part))
+	assert_has(marks._mesh_list(rack, "object:weapon_rack"),part)
+	part.mesh = BoxMesh.new()
+	assert_false(Marks.Edges.painted_flag(part))
+
+
+func test_fire_outline_has_a_single_filled_footprint() -> void:
+	var ring := TorusMesh.new()
+	ring.inner_radius = .85
+	ring.outer_radius = 1.1
+	var ray := Basis.from_euler(Vector3(deg_to_rad(-50.),deg_to_rad(45.),0.)).z
+	var surface := Marks.Edges.hearth_surface(ring,ray)
+	assert_not_null(surface)
+	if surface == null: return
+	var points: PackedVector3Array = surface.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var center_covered := false
+	for i: int in range(0,points.size(),3):
+		var a := Vector2(points[i].x,points[i].z)
+		var b := Vector2(points[i+1].x,points[i+1].z)
+		var c := Vector2(points[i+2].x,points[i+2].z)
+		if Geometry2D.point_is_inside_triangle(Vector2(.03,.08),a,b,c):
+			center_covered = true
+	assert_true(center_covered)

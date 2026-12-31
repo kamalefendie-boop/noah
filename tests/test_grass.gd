@@ -104,6 +104,30 @@ func test_fringe_is_sparse_and_keeps_paths_water_and_camp_open() -> void:
 	assert_gt(samples,0)
 
 
+func test_camp_verges_group_short_stems_without_spilling_onto_paths() -> void:
+	var land := Layout.new()
+	for start: Vector2i in [Vector2i(40,91),Vector2i(99,93)]:
+		var count := 0
+		var neighbours := 0
+		var invalid := 0
+		for y: int in range(start.y,start.y+6):
+			for x: int in range(start.x,start.x+6):
+				var cell := Vector2i(x,y)
+				var stems := land.border(cell)
+				for j: int in range(0,stems.size(),6):
+					var p := Vector2(stems[j],stems[j+1])
+					count += 1
+					if Vector2i(p)!=cell or land.fringe(p)<=0. or stems[j+2]>.25:
+						invalid += 1
+					for k: int in range(0,stems.size(),6):
+						if k!=j and p.distance_to(Vector2(stems[k],stems[k+1]))<.18:
+							neighbours += 1
+							break
+		assert_eq(invalid,0,str(start))
+		assert_gt(count,12,str(start))
+		assert_gt(neighbours*2,count,str(start))
+
+
 func test_mix_heights_and_waterside_sedge() -> void:
 	var land := Layout.new()
 	var counts: Array[int] = [0,0,0,0,0]
