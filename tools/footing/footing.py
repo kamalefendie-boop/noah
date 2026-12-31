@@ -7,8 +7,9 @@ from scipy.ndimage import distance_transform_edt as edt
 HERE = Path(__file__).parent; ROOT = HERE.parent.parent
 RES = .04                                                   # клетка растра, м
 BANDS = ((.16, .50, .13), (.50, 1.32, .20), (1.32, 1.66, .10))   # рост от — до и полуширина тела в нём
-# Траве, пару и пологу лечебных трав уступать незачем; «Regalia/iron0» — нарисованная темнота входа в шатёр.
-SOFT = re.compile(r"Grass|FullShadow|MapAir|Spray|Flame|Loose|herb|Regalia/iron0")
+# Траве, пару и пологу лечебных трав уступать незачем; «Regalia/iron0» — нарисованная темнота входа в шатёр;
+# прямо в «CampTraces» лежат туман и мошкара, вещи у палаток — глубже.
+SOFT = re.compile(r"Grass|FullShadow|MapAir|Spray|Flame|Loose|herb|Regalia/iron0|CampTraces/@?MeshInstance3D")
 TIGHT = ((90.8, 77.4, 95.8, 82.6), (79.4, 84.8, 81.2, 86.4))     # низкая палатка и узкий вход: проходят боком
 FIGHT = .75
 RADII = [.28, .33, .13, .16, .076, .093] + [0] * 10 + [.30, .31]                    # atlas.gd → RADII
@@ -152,7 +153,7 @@ def world(scene, keep, floor):
         shut |= pick; walk -= pick
 
 
-def fight(scene, shut, rooms):
+def fight(scene, shut, rooms, reach, far):
     """Бойцы стоят ровно по клеткам; сдвиг — только в палатках и у входа, остальное закрывается."""
     S = FIGHT; walk = {tuple(c) for c in scene.d["walk"]} - shut; of = lambda c: (int((c[0] + .5) * S), int((c[1] + .5) * S))
     room = {tuple(c): k for k, v in rooms.items() for c in v}; hall = {c for c in walk if any((c[0] + i, c[1] + j) in room for i in (-1, 0, 1) for j in (-1, 0, 1))}
@@ -169,7 +170,7 @@ def fight(scene, shut, rooms):
                     seen.add(n); q.append(n)
         return collections.Counter(room[of(c)] for c in seen if of(c) in room)
     while True:
-        F = Lattice(scene, walk, S, start).solve(.55, .95, tent); dead = F.dead(False); now = inside(walk, set(dead))
+        F = Lattice(scene, walk, S, start).solve(reach, far, tent); dead = F.dead(False); now = inside(walk, set(dead))
         print(f"бой: клеток {len(F.seen)}, шагов сквозь предмет {len(dead)}")
         if not dead: break
         out = [e for e in dead if not (e[0] in tent or e[1] in tent)]; left = out or dead; pick = set()
@@ -179,10 +180,11 @@ def fight(scene, shut, rooms):
                 if out: break
                 after = inside(walk - pick - {k}, set(dead))
                 if all(after[r] >= min(now[r], max(3, .45 * now[r])) for r in rooms): break
-            else: sys.exit(f"вход не освободить: {left}")
+            else: print("  вход не освободить:", left); return None
             pick.add(k); left = [e for e in left if k not in e]
         walk -= pick
-    now = inside(walk, set()); print("бой в палатках:", dict(now)); assert all(now[r] >= 3 for r in rooms), "палатка отрезана"
+    now = inside(walk, set()); print("бой в палатках:", dict(now)); cut = [r for r in rooms if now[r] < 3]
+    if cut: print("  отрезаны:", cut); return None
     return F, set(every.seen) - F.seen
 
 
@@ -191,7 +193,12 @@ if __name__ == "__main__":
     for f in glob.glob(str(ROOT / "data/*/map.json")):      # места людей во всех арках этого лагеря
         if not json.load(open(f)).get("painted_camp"): continue
         z = json.load(open(Path(f).parent / "zones.json")); keep |= {tuple(c) for v in z.get("zones", z).values() if isinstance(v, dict) for c in v.get("spots", [])}
-    L, shut = world(scene, keep, floor); F, closed = fight(scene, shut, rooms); r = lambda v: round(float(v), 2)
+    L, shut = world(scene, keep, floor); r = lambda v: round(float(v), 2)
+    for reach, far in ((.55, .95), (.60, 1.1), (.50, .80), (.70, 1.2), (.45, .95)):     # вход узкий: запас сдвига подбирается
+        print(f"бой: сдвиг до {reach} м, у стен до {far} м"); got = fight(scene, shut, rooms, reach, far)
+        if got: break
+    else: sys.exit("в бою палатку не открыть: отодвинуть предмет от входа")
+    F, closed = got
     rows = {"soft": [SOFT.pattern], "closed": sorted(shut), "stand": [(*c, r(p[0]), r(p[1])) for c, p in sorted(L.at.items()) if np.abs(p - L.mid(c)).max() > .015],
             "round": [(*a, *b, *(r(v) for q in w for v in q)) for (a, b), w in sorted(L.via.items())],
             "fight_closed": sorted(closed), "fight_stand": [(*c, r(p[0]), r(p[1])) for c, p in sorted(F.at.items()) if np.abs(p - F.mid(c)).max() > .015]}
