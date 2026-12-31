@@ -163,12 +163,12 @@ func test_menu_during_fall_does_not_play_a_late_thud() -> void:
 	var view: WorldView = _throw(true)
 	_land(view)
 	assert_has(Sfx.played, "cry_goblin_dead")
-	var old: CanvasLayer = Sfx._menu
-	var menu := CanvasLayer.new()
+	var menu: StartMenu = StartMenu.new()
 	add_child_autofree(menu)
-	Sfx._menu = menu
+	assert_eq(Sfx.music_state(), "menu")
 	view._advance_play(2.0)
-	Sfx._menu = old
+	menu.hide()
+	assert_ne(Sfx.music_state(), "menu")
 	view._advance_play(0.1)
 	assert_false(Sfx.played.has("body_fall"))
 
