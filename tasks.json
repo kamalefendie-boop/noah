@@ -110,24 +110,12 @@
       "issue": 500,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "Согласованные анимации вошли в #731 main 8ba50a56, GUT 2718/2718. Дальше по сигналу автора.",
-      "updated": "2026-12-31T14:55:27+00:00",
+      "state": "blocked",
+      "note": "Этап в PR #745, 0eed4132. GUT 2778/2778, падение проверено на арене. Пауза до плейтеста.",
+      "updated": "2026-12-31T17:55:30+00:00",
       "owner": "codex-acec9c4146206888",
       "areas": [
-        "duel/two_hand.gd",
-        "tests/test_two_hand.gd",
-        "scenes/noah_draw.gd",
-        "scenes/noah_figure.gd",
-        "scenes/cast_style.gd",
-        "scenes/fall_pose.gd",
-        "scenes/fall_space.gd",
-        "scenes/fall_ragdoll.gd",
-        "tests/test_fall_space.gd",
-        "tests/test_combat_motion.gd",
-        "tests/test_person_figure.gd",
-        "scenes/fallen_view.gd",
-        "scenes/fall_limb.gd"
+        "tests/test_combat_motion.gd"
       ]
     },
     "NO-516": {
