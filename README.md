@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 2/5: NO-713, NO-736 · Слияние и проверка main — NO-736
+Места PR · Codex 0/3 · Claude 1/5: NO-713 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -33,4 +33,3 @@
 | [NO-695](https://github.com/kamalefendie-boop/noah/issues/695) | Карты навыков и на пробуждении, которое закрепляет точку | Свободно | — |  |
 | [NO-696](https://github.com/kamalefendie-boop/noah/issues/696) | Срыв не стирает узнанное в трёх жизнях | Свободно | — |  |
 | [NO-713](https://github.com/kamalefendie-boop/noah/issues/713) | Голоса: своя манера речи у каждого именного персонажа | На ревью | agent-94490bd96fd0673a | [PR #717](https://github.com/kamalefendie-boop/noah/pull/717) · ce0f61616f, только docs; ждёт решения автора, до него не сливать · docs/voices.md, docs/reviews/voices-fable-2026-12-28.md |
-| [NO-736](https://github.com/kamalefendie-boop/noah/issues/736) | Пересчёт проходов: туман — не предмет, вход низкой палатки | На ревью | agent-a69b70d604d43196 | [PR #737](https://github.com/kamalefendie-boop/noah/pull/737) · Инструмент проходов; полный GUT 2742/2742, ждёт CI · tools/footing, data/camp_footing.json |

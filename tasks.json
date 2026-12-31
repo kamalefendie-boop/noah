@@ -240,23 +240,6 @@
       "updated": "2026-12-28T02:38:05+00:00",
       "slot": true,
       "pr": 717
-    },
-    "NO-736": {
-      "title": "Пересчёт проходов: туман — не предмет, вход низкой палатки",
-      "issue": 736,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-a69b70d604d43196",
-      "areas": [
-        "tools/footing",
-        "data/camp_footing.json"
-      ],
-      "note": "Инструмент проходов; полный GUT 2742/2742, ждёт CI",
-      "updated": "2026-12-31T08:31:41+00:00",
-      "slot": true,
-      "pr": 737,
-      "merging": true
     }
   }
 }
