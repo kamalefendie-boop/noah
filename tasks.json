@@ -275,9 +275,10 @@
         "tests/test_goblin_voice.gd"
       ],
       "note": "982c6bd6 на 2a33de2e. 30 реплик PCM, звук 95/95, GUT 2767/2767, запуск 0. Ожидаю CI.",
-      "updated": "2026-12-31T17:03:19+00:00",
+      "updated": "2026-12-31T17:28:52+00:00",
       "slot": true,
-      "pr": 744
+      "pr": 744,
+      "merging": true
     }
   }
 }
