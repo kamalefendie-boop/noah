@@ -1,6 +1,7 @@
 {
 	"_note": "Поправка громкости файла, дБ: варианты одного события звучат ровно. Пишет tools/sound_levels.py.",
 	"files": {
+		"voice_goblin_hurt_01.wav": 3.0,
 		"armor_block_01.ogg": -1.5,
 		"armor_block_02.ogg": 1.2,
 		"armor_block_04.ogg": -2.4,
