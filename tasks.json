@@ -246,15 +246,16 @@
       "issue": 736,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-a69b70d604d43196",
       "areas": [
         "tools/footing",
         "data/camp_footing.json"
       ],
-      "note": "",
-      "updated": "2026-12-31T08:12:25+00:00",
-      "slot": true
+      "note": "Инструмент проходов; полный GUT 2742/2742, ждёт CI",
+      "updated": "2026-12-31T08:12:37+00:00",
+      "slot": true,
+      "pr": 737
     }
   }
 }
