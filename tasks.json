@@ -301,15 +301,16 @@
       "issue": 739,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-776436b799290929",
       "areas": [
         "tests/test_goblin_voice.gd",
         "tests/test_goblin_voice.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-31T14:45:22+00:00",
-      "slot": true
+      "note": "874fb64b, GUT 2746/2746, звук 49/49, WAV 24, запуск 0, жду CI.",
+      "updated": "2026-12-31T14:46:21+00:00",
+      "slot": true,
+      "pr": 742
     },
     "NO-740": {
       "title": "Плавность движений: таз, старт и стоп, инерция (Codex)",
