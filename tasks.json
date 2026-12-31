@@ -239,32 +239,6 @@
       "updated": "2026-12-31T17:55:08+00:00",
       "merging": false,
       "merged": true
-    },
-    "NO-746": {
-      "title": "Лагерь днём и ночью — свет, быт, земля, крыши и пересечения предметов (Codex)",
-      "issue": 746,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-bf67085b3ca62275",
-      "areas": [
-        "scenes/levels/camp/prop.gd",
-        "scenes/levels/paint_probe/horst.gd",
-        "scenes/levels/paint_probe/horst_ink.gd",
-        "scenes/levels/paint_probe/camp_details.gd",
-        "scenes/levels/paint_probe/camp_details.gd.uid",
-        "shaders/paint_probe/horst.gdshader",
-        "shaders/paint_probe/mill_ink.gdshader",
-        "tests/test_camp_details.gd",
-        "tests/test_camp_details.gd.uid",
-        "shaders/paint_probe/camp_soil.gdshaderinc",
-        "shaders/paint_probe/camp_soil.gdshaderinc.uid"
-      ],
-      "note": "4a872db3, GUT 2786/2786, запуск, 152 кадра и 8 проходов. Проверка Actions и просмотр автором. Без слияния до согласования с координатором.",
-      "updated": "2026-12-31T20:59:50+00:00",
-      "slot": true,
-      "pr": 750,
-      "merging": true
     }
   }
 }

@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-746 · Claude 1/5: NO-713 · Слияние и проверка main — NO-746
+Места PR · Codex 0/3 · Claude 1/5: NO-713 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -34,4 +34,3 @@
 | [NO-696](https://github.com/kamalefendie-boop/noah/issues/696) | Срыв не стирает узнанное в трёх жизнях | Свободно | — |  |
 | [NO-713](https://github.com/kamalefendie-boop/noah/issues/713) | Голоса: своя манера речи у каждого именного персонажа | На ревью | agent-94490bd96fd0673a | [PR #717](https://github.com/kamalefendie-boop/noah/pull/717) · ce0f61616f, только docs; ждёт решения автора, до него не сливать · docs/voices.md, docs/reviews/voices-fable-2026-12-28.md |
 | [NO-740](https://github.com/kamalefendie-boop/noah/issues/740) | Плавность движений: таз, старт и стоп, инерция (Codex) | Пауза | codex-acec9c4146206888 | PR #745, 0eed4132. Пункты 1–2 в main, остальные ждут плейтеста. Игровые файлы свободны. · tests/test_motion_transitions.gd |
-| [NO-746](https://github.com/kamalefendie-boop/noah/issues/746) | Лагерь днём и ночью — свет, быт, земля, крыши и пересечения предметов (Codex) | На ревью | codex-bf67085b3ca62275 | [PR #750](https://github.com/kamalefendie-boop/noah/pull/750) · 4a872db3, GUT 2786/2786, запуск, 152 кадра и 8 проходов. Проверка Actions и просмотр автором. Без слияния до согласования с координатором. · scenes/levels/camp/prop.gd, scenes/levels/paint_probe/horst.gd, scenes/levels/paint_probe/horst_ink.gd, scenes/levels/paint_probe/camp_details.gd, scenes/levels/paint_probe/camp_details.gd.uid, shaders/paint_probe/horst.gdshader, shaders/paint_probe/mill_ink.gdshader, tests/test_camp_details.gd, tests/test_camp_details.gd.uid, shaders/paint_probe/camp_soil.gdshaderinc, shaders/paint_probe/camp_soil.gdshaderinc.uid |
