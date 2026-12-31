@@ -275,7 +275,8 @@
         "tests/test_goblin_voice.gd"
       ],
       "note": "",
-      "updated": "2026-12-31T15:27:55+00:00"
+      "updated": "2026-12-31T17:02:14+00:00",
+      "slot": true
     }
   }
 }
