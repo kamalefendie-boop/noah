@@ -314,7 +314,21 @@
       "issue": 743,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-776436b799290929",
+      "areas": [
+        "assets/sound/voices",
+        "assets/sound/licenses.csv",
+        "data/living_sounds.json",
+        "data/sounds.json",
+        "scenes/goblin_lines.gd",
+        "scenes/goblin_lines.gd.uid",
+        "scenes/living_sounds.gd",
+        "scenes/sfx.gd",
+        "tests/test_goblin_voice.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-31T15:27:55+00:00"
     }
   }
 }
