@@ -317,7 +317,8 @@
         "core/dialogues.gd"
       ],
       "note": "",
-      "updated": "2026-12-31T18:50:01+00:00"
+      "updated": "2026-12-31T19:35:41+00:00",
+      "slot": true
     }
   }
 }
