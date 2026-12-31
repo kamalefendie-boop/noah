@@ -14,7 +14,9 @@ func _initialize() -> void:
 	print("Звук: событий %d, со звуком %d, молчат %d." % [events.size(), (r["ready"] as Array).size(),
 			(r["silent"] as Array).size()])
 	for e: String in r["ready"]:
-		var n: String = "%d файл(ов)" % (found[e] as Array).size() if found.has(e) else "файлы поверхностей"
+		# Как в Sfx._take: явное поле files важнее старых файлов под именем события.
+		var key: String = str((events[e] as Dictionary).get("files", e))
+		var n: String = "%d файл(ов)" % (found[key] as Array).size() if found.has(key) else "файлы поверхностей"
 		print("  ✓ %s — %s: %s" % [e, n, (events[e] as Dictionary).get("what", "")])
 	for e: String in r["silent"]:
 		print("  · %s молчит — %s" % [e, (events[e] as Dictionary).get("what", "")])
