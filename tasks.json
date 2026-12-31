@@ -319,10 +319,11 @@
         "scenes/combat_motion.gd",
         "scenes/world_view.gd",
         "scenes/ground_step.gd",
-        "tests/test_motion_transitions.gd"
+        "tests/test_motion_transitions.gd",
+        "scenes/person_figure.gd"
       ],
       "note": "",
-      "updated": "2026-12-31T14:49:22+00:00"
+      "updated": "2026-12-31T14:55:55+00:00"
     }
   }
 }
