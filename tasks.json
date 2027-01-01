@@ -266,7 +266,8 @@
         "addons/dialogue_manager/utilities/dialogue_cache.gd"
       ],
       "note": "",
-      "updated": "2027-01-01T15:06:37+00:00"
+      "updated": "2027-01-01T15:46:34+00:00",
+      "slot": true
     }
   }
 }
