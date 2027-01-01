@@ -225,6 +225,13 @@
       "updated": "2026-12-31T17:55:08+00:00",
       "merging": false,
       "merged": true
+    },
+    "NO-755": {
+      "title": "Плейтест. Начало обучения, действие до цели и реакция на скольжение (Codex)",
+      "issue": 755,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
