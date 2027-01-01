@@ -200,7 +200,20 @@
       "issue": 695,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/development.gd",
+        "core/loop_manager.gd",
+        "scenes/hud.gd",
+        "scenes/main.gd",
+        "tests/test_wake_cards.gd",
+        "tests/test_wake_cards.gd.uid",
+        "docs/world-system.md",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2027-01-01T15:50:34+00:00"
     },
     "NO-696": {
       "title": "Срыв не стирает узнанное в трёх жизнях",
