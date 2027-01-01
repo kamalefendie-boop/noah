@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [gut-1, gut-2, project]
+        suite: [gut-1, gut-2, gut-3, project]
     steps:
       - uses: actions/checkout@v4
 
@@ -65,7 +65,7 @@ jobs:
           GUT_SUITE: ${{ matrix.suite }}
         run: |
           set -o pipefail
-          scripts="$(python3 -B .github/gut_shards.py "${GUT_SUITE#gut-}")"
+          scripts="$(python3 -B .github/gut_shards.py "${GUT_SUITE#gut-}" --groups 3)"
           timeout 1500 "$GODOT" --headless -s addons/gut/gut_cmdln.gd "-gtest=$scripts" -gexit 2>&1 | tee "$RUNNER_TEMP/gut.log"
           # GUT без падений, но с ошибками скрипта — тоже провал
           if grep -qE "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/gut.log"; then

@@ -1,12 +1,11 @@
-"""Формирует два списка файлов для обычного набора GUT."""
+"""Распределяет полный набор GUT по группам. Локально по умолчанию две."""
 
 import argparse
 from pathlib import Path
 
 
-# Длительность тяжёлых файлов по Actions 53034999269. Для десяти новых
-# прохождений закладываем запас: на 53161045798 они не уложились в оставшиеся
-# 496 с после погони и обычных путей. Оценка влияет только на распределение.
+# Длительность тяжёлых файлов по Actions 53034999269 и 53164869452 с запасом
+# для десяти прохождений «Срока». Оценка влияет только на распределение.
 SLOW_TEST_SECONDS = {
     "test_srok_paths.gd": 630,
     "test_demo_arc.gd": 308,
@@ -34,21 +33,21 @@ SLOW_TEST_SECONDS = {
 DEFAULT_TEST_SECONDS = 2
 
 
-def split_tests(directory: Path) -> tuple[list[str], list[str]]:
+def split_tests(directory: Path, count: int = 2) -> tuple[list[str], ...]:
     tests = [
         path.name
         for path in directory.iterdir()
         if path.is_file() and path.name.startswith("test_") and path.suffix == ".gd"
     ]
-    if len(tests) < 2:
-        raise ValueError("Для двух групп GUT нужно хотя бы два файла тестов.")
+    if not 1 <= count <= len(tests):
+        raise ValueError("Каждой группе GUT нужен хотя бы один файл тестов.")
 
     # Сначала раскладываем долгие тесты, чтобы группы завершались примерно одновременно.
     tests.sort(key=lambda name: (-SLOW_TEST_SECONDS.get(name, DEFAULT_TEST_SECONDS), name))
-    groups: tuple[list[str], list[str]] = ([], [])
-    totals = [0, 0]
+    groups: tuple[list[str], ...] = tuple([] for _ in range(count))
+    totals = [0] * count
     for name in tests:
-        index = 0 if totals[0] <= totals[1] else 1
+        index = totals.index(min(totals))
         groups[index].append(name)
         totals[index] += SLOW_TEST_SECONDS.get(name, DEFAULT_TEST_SECONDS)
 
@@ -59,7 +58,10 @@ def split_tests(directory: Path) -> tuple[list[str], list[str]]:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("group", type=int, choices=(1, 2))
+    parser.add_argument("group", type=int)
+    parser.add_argument("--groups", type=int, default=2)
     args = parser.parse_args()
-    group = split_tests(Path("tests"))[args.group - 1]
+    if not 1 <= args.group <= args.groups:
+        parser.error("Номер группы вне диапазона")
+    group = split_tests(Path("tests"), args.groups)[args.group - 1]
     print(",".join(f"res://tests/{name}" for name in group))
