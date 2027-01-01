@@ -253,9 +253,6 @@
         "tests/test_srok_paths.gd.uid",
         "scenes/figure_labels.gd",
         "tests/test_figure_labels.gd",
-        "scenes/world_view.gd",
-        "tests/test_playtest_frame.gd",
-        "tests/test_playtest_frame.gd.uid",
         "scenes/own_body.gd",
         "tests/test_own_body.gd",
         "scenes/arena/arena.gd",
@@ -265,13 +262,11 @@
         "tests/test_death_show.gd",
         "core/paths.gd",
         "scenes/combat_motion.gd",
-        "tests/test_motion_import.gd",
-        "tests/test_motion_import.gd.uid",
         "addons/gut/gut_plugin.gd",
         "addons/dialogue_manager/utilities/dialogue_cache.gd"
       ],
       "note": "",
-      "updated": "2027-01-01T14:45:23+00:00"
+      "updated": "2027-01-01T15:06:37+00:00"
     }
   }
 }
