@@ -9,6 +9,8 @@ var impact: float = 0.0
 var finish: float = 0.0
 var duration: float = 0.0
 var _config: Dictionary
+var _pending: Array[Dictionary] = []
+var _sync_only := false
 
 
 func _init(config: Dictionary) -> void:
@@ -17,12 +19,14 @@ func _init(config: Dictionary) -> void:
 
 func reset() -> void:
 	frames.clear()
+	_pending.clear()
 	clock = 0.0
 	due = 0.0
 
 
 func tick(delta: float) -> bool:
 	clock += delta
+	_collect()
 	while not frames.is_empty() and clock - float(frames[0].at) > float(_config.history):
 		frames.pop_front()
 	if clock + 0.00001 < due:
@@ -37,8 +41,63 @@ func push(img: Image) -> void:
 		frames.append({"at": clock, "image": img})
 
 
+## Читаем уже отрисованное изображение. У каждого запроса своё время съёмки.
+## При откате reset отцепляет очередь, поздние ответы не попадают в новую жизнь.
+func capture(texture: Texture2D) -> void:
+	if _sync_only or RenderingServer.get_rendering_device() == null:
+		push(texture.get_image())
+		return
+	var shot := {"at": clock, "done": false, "image": null}
+	_pending.append(shot)
+	RenderingServer.call_on_render_thread(_request.bind(texture.get_rid(), Vector2i(texture.get_size()), shot))
+
+
+## Поток рендера не обращается к узлам игры и не меняет очередь.
+static func _request(texture: RID, size: Vector2i, shot: Dictionary) -> void:
+	var rd := RenderingServer.get_rendering_device()
+	var rid := RenderingServer.texture_get_rd_texture(texture)
+	if rid.is_valid():
+		var fmt := rd.texture_get_format(rid)
+		if fmt != null and fmt.format in [RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM, RenderingDevice.DATA_FORMAT_R8G8B8A8_SRGB] \
+				and fmt.usage_bits & RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT:
+			if rd.texture_get_data_async(rid, 0, _received.bind(size, shot)) == OK:
+				return
+	_complete.call_deferred(shot, null)
+
+
+static func _received(data: PackedByteArray, size: Vector2i, shot: Dictionary) -> void:
+	var image: Image
+	if data.size() == size.x * size.y * 4:
+		image = Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, data)
+		image.convert(Image.FORMAT_RGB8)
+	_complete.call_deferred(shot, image)
+
+
+static func _complete(shot: Dictionary, image: Image) -> void:
+	shot.image = image
+	shot.done = true
+
+
+func _collect() -> void:
+	while not _pending.is_empty():
+		var shot: Dictionary = _pending.front()
+		if not shot.done:
+			if clock - float(shot.at) <= float(_config.history):
+				return
+			_pending.clear()
+			_sync_only = true
+			return
+		_pending.pop_front()
+		if shot.image == null:
+			_pending.clear()
+			_sync_only = true
+			return
+		frames.append({"at": shot.at, "image": shot.image})
+
+
 ## Префикс p сортируется перед t. Пишем понемногу по ходу падения, не при каждом шаге игры.
 func flush_one(dir: String) -> String:
+	_collect()
 	if frames.is_empty():
 		return ""
 	var sample: Dictionary = frames.pop_front()
