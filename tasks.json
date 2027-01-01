@@ -262,10 +262,11 @@
         "scenes/death_show.gd",
         "scenes/death_memory.gd",
         "tests/test_arena.gd",
-        "tests/test_death_show.gd"
+        "tests/test_death_show.gd",
+        "core/paths.gd"
       ],
       "note": "",
-      "updated": "2027-01-01T14:33:04+00:00"
+      "updated": "2027-01-01T14:38:04+00:00"
     }
   }
 }
