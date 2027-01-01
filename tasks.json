@@ -271,7 +271,7 @@
       "issue": 752,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "data/srok/paths",
@@ -292,7 +292,7 @@
         "addons/dialogue_manager/utilities/dialogue_cache.gd"
       ],
       "note": "4ca9e90a, GUT 2804/2804, 63315 утверждений, запуск двух режимов и пересборка чистые. Жду CI и сверку сборки Windows.",
-      "updated": "2027-01-01T15:47:18+00:00",
+      "updated": "2027-01-01T16:17:05+00:00",
       "slot": true,
       "pr": 753
     }
