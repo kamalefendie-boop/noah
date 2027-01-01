@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-752 · Claude 1/5: NO-713 · Слияние и проверка main — NO-752
+Места PR · Codex 0/3 · Claude 1/5: NO-713 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -32,4 +32,4 @@
 | [NO-689](https://github.com/kamalefendie-boop/noah/issues/689) | Опрокинутая бочка: лежит на боку, лужа видна (Codex) | В работе | codex-1ce235fa7466f328 | Масло и огонь в #731 main 8ba50a56, GUT 2718/2718. Остался выбор падения с автором. · scenes/oil_slip.gd |
 | [NO-713](https://github.com/kamalefendie-boop/noah/issues/713) | Голоса: своя манера речи у каждого именного персонажа | На ревью | agent-94490bd96fd0673a | [PR #717](https://github.com/kamalefendie-boop/noah/pull/717) · ce0f61616f, только docs; ждёт решения автора, до него не сливать · docs/voices.md, docs/reviews/voices-fable-2026-12-28.md |
 | [NO-740](https://github.com/kamalefendie-boop/noah/issues/740) | Плавность движений: таз, старт и стоп, инерция (Codex) | Пауза | codex-acec9c4146206888 | PR #745, 0eed4132. Пункты 1–2 в main, остальные ждут плейтеста. Игровые файлы свободны. · tests/test_motion_transitions.gd |
-| [NO-752](https://github.com/kamalefendie-boop/noah/issues/752) | Плейтест — время кадра, значок вожака, пять исходов Срока и диагностика Godot | На ревью | codex-b8aeec422a390123 | [PR #753](https://github.com/kamalefendie-boop/noah/pull/753) · 52151ce9, GUT 2804/2804, 5 финалов, 330 файлов в 3 группах. Жду CI. · data/srok/paths, tests/test_srok_paths.gd, tests/test_srok_paths.gd.uid, scenes/figure_labels.gd, tests/test_figure_labels.gd, scenes/own_body.gd, tests/test_own_body.gd, scenes/arena/arena.gd, scenes/death_show.gd, scenes/death_memory.gd, tests/test_arena.gd, tests/test_death_show.gd, core/paths.gd, scenes/combat_motion.gd, addons/gut/gut_plugin.gd, addons/dialogue_manager/utilities/dialogue_cache.gd, .github/gut_shards.py, .github/test_gut_shards.py, .github/workflows/tests.yml |
+| [NO-752](https://github.com/kamalefendie-boop/noah/issues/752) | Плейтест — время кадра, значок вожака, пять исходов Срока и диагностика Godot | В работе | codex-b8aeec422a390123 | PR #753 слит b5693437. В main также #754. Проверяю общий GUT и выпуск Windows. · data/srok/paths, tests/test_srok_paths.gd, tests/test_srok_paths.gd.uid, scenes/figure_labels.gd, tests/test_figure_labels.gd, scenes/own_body.gd, tests/test_own_body.gd, scenes/arena/arena.gd, scenes/death_show.gd, scenes/death_memory.gd, tests/test_arena.gd, tests/test_death_show.gd, core/paths.gd, scenes/combat_motion.gd, addons/gut/gut_plugin.gd, addons/dialogue_manager/utilities/dialogue_cache.gd, .github/gut_shards.py, .github/test_gut_shards.py, .github/workflows/tests.yml |

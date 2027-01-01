@@ -231,7 +231,7 @@
       "issue": 752,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "data/srok/paths",
@@ -254,11 +254,10 @@
         ".github/test_gut_shards.py",
         ".github/workflows/tests.yml"
       ],
-      "note": "52151ce9, GUT 2804/2804, 5 финалов, 330 файлов в 3 группах. Жду CI.",
-      "updated": "2027-01-01T17:11:09+00:00",
-      "slot": true,
-      "pr": 753,
-      "merging": true
+      "note": "PR #753 слит b5693437. В main также #754. Проверяю общий GUT и выпуск Windows.",
+      "updated": "2027-01-01T17:12:30+00:00",
+      "merging": false,
+      "merged": true
     }
   }
 }
