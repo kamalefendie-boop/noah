@@ -255,10 +255,12 @@
         "tests/test_figure_labels.gd",
         "scenes/world_view.gd",
         "tests/test_playtest_frame.gd",
-        "tests/test_playtest_frame.gd.uid"
+        "tests/test_playtest_frame.gd.uid",
+        "scenes/own_body.gd",
+        "tests/test_own_body.gd"
       ],
       "note": "",
-      "updated": "2027-01-01T14:27:25+00:00"
+      "updated": "2027-01-01T14:28:40+00:00"
     }
   }
 }
