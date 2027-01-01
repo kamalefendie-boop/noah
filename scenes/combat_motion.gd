@@ -12,7 +12,10 @@ const SWORD: String = "lite_sword_and_shield_pack_sword_and_shield_attack_4"
 const PUNCH := BOW + "melee_punch"
 const SHOT: String = "shooting_arrow"
 const BAYONET: String = "bayonet_stab"
-const POLEARMS: AnimationLibrary = Gear.POLEARMS
+## При импорте статическая библиотека оружия ещё не инициализирована.
+static var POLEARMS: AnimationLibrary:
+	get:
+		return Gear.POLEARMS
 const SPEAR: String = Gear.POLE_ATTACK
 const SLASH: String = AXE + "melee_attack_horizontal"
 const HEAVY: AnimationLibrary = preload("res://assets/anim/bossy.res")
