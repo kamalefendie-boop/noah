@@ -245,7 +245,20 @@
       "issue": 752,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-b8aeec422a390123",
+      "areas": [
+        "data/srok/paths",
+        "tests/test_srok_paths.gd",
+        "tests/test_srok_paths.gd.uid",
+        "scenes/figure_labels.gd",
+        "tests/test_figure_labels.gd",
+        "scenes/world_view.gd",
+        "tests/test_playtest_frame.gd",
+        "tests/test_playtest_frame.gd.uid"
+      ],
+      "note": "",
+      "updated": "2027-01-01T14:27:25+00:00"
     }
   }
 }
