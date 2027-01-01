@@ -300,10 +300,21 @@
         "tests/test_tutorial_cask.gd.uid",
         "tests/test_first_errand.gd.uid",
         "scenes/action_choice.gd.uid",
-        "scenes/slip_reaction.gd.uid"
+        "scenes/slip_reaction.gd.uid",
+        "scenes/pause_page.gd",
+        "tests/test_controls_page.gd",
+        "scenes/fight_panel.gd",
+        "tests/test_combat_hud_layout.gd",
+        "tests/test_action_preview.gd",
+        "scenes/combat_intent.gd",
+        "scenes/exploration/bar.gd",
+        "scenes/battle_reach.gd",
+        "tests/test_field_motion.gd",
+        "tests/test_arena.gd",
+        "tests/test_prologue_orders.gd"
       ],
       "note": "",
-      "updated": "2027-01-01T18:36:16+00:00"
+      "updated": "2027-01-01T18:47:15+00:00"
     }
   }
 }
