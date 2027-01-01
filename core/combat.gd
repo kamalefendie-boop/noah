@@ -657,11 +657,13 @@ func _end(c: Dictionary, outcome: String) -> void:
 	# Копилка: бой кончился, а Ной жив — очко за новых противников (#284) и «выжить» с теми, кто уже
 	# убивал Ноя (#120).
 	var foes: Array[String] = []
+	var ways: Dictionary = {}  # чем грозил — для карт на пробуждении (#695)
 	for uid: String in unit_ids(c):
 		if uid != NOAH and unit_side(c, uid) != unit_side(c, NOAH):
 			var u: Dictionary = c["units"][uid]
 			foes.append(str(u["npc"]) if str(u["npc"]) != "" else "kind:" + str(u["kind"]))
-	Growth.fought(foes, outcome == "flee" and not bool(c.get("noah_earned", false)))
+			ways[foes[-1]] = ArcData.death_way(str(u["cause"]))
+	Growth.fought(foes, outcome == "flee" and not bool(c.get("noah_earned", false)), ways)
 	for foe: String in foes:
 		Growth.survived(foe, "combat")
 	var pending: Array = (c["pending"] as Array).duplicate()

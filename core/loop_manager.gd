@@ -230,7 +230,7 @@ func resolve_death() -> void:
 				"by_cell": by_cell})
 	if ends_arc:
 		Development.on_death(cause, by)  # шрамы, обида, раздача — как у любой смерти
-		Head.survived_life.clear()
+		Head.forget_life()
 		Head.close_calls = {}
 		World.clear_queue()
 		Head.flashback_pending = false
@@ -248,7 +248,7 @@ func resolve_death() -> void:
 
 	# Навыки, порча памяти, срыв.
 	Development.on_death(cause, by)
-	Head.survived_life.clear()  # пережитое — для карт этой смерти (#120); новая жизнь — с нуля
+	Head.forget_life()  # пережитое — для карт этой смерти (#120); новая жизнь — с нуля
 	Head.close_calls = {}  # что было рядом, осталось в той жизни (#562)
 
 	# Одним файлом, уже с восстановленным миром, до любого показа смерти.
@@ -292,16 +292,20 @@ func record_wake() -> void:
 		return
 	Head.wakes.append({"id": id, "step": WorldState.step, "world": Head.as_saved(WorldState.snapshot()),
 			"head": Head.snapshot_for_wake()})
+	var fixed: bool = false
 	if Head.wakes.size() >= 2:
 		var candidate: Dictionary = Head.wakes[Head.wakes.size() - 2]
 		if int(candidate["step"]) > Snapshots.point_step(Head.current_point):
 			Head.current_point = str(candidate["id"])
+			fixed = true
 	var oldest: int = WorldState.step - ArcData.return_setting("keep_wake_days") * Clock.STEPS_PER_DAY
 	var point: String = Head.current_point
 	var zero: String = Head.zero_point  # точку ноль не выбрасывают: туда ведёт глубокий срыв (#226)
 	Head.wakes = Head.wakes.filter(func(w: Dictionary) -> bool:
 		return int(w["step"]) >= oldest or str(w["id"]) == point or str(w["id"]) == zero)
 	Head.dirty = true
+	if fixed:
+		Development.on_point_fixed()
 
 
 ## Начать жизнь заново с той же точки, пока Ной ещё ничего не сделал (для «Повторить путь»):

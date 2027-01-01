@@ -211,7 +211,7 @@ func _skill_card(sid: String, face_down: bool, w: float) -> VBoxContainer:
 static func bank_words() -> String:
 	var have: int = Head.skill_points
 	var left: int = maxi(0, Growth.points_cap() - Head.arc_points)
-	var now: String = "Сейчас в копилке %s — столько карт навыков возьму, когда умру." % LifeWords.bank_marks(have) \
+	var now: String = "Сейчас в копилке %s — столько карт навыков возьму, когда умру или когда утро, в которое возвращаюсь, сдвинется вперёд." % LifeWords.bank_marks(have) \
 			if have > 0 else ("Целых кружков нет." if Growth.has_half() else "Сейчас копилка пуста.")
 	if Growth.has_half():
 		now += " И ещё половина."

@@ -320,7 +320,7 @@ func _start_play() -> void:
 	_show_data_errors()
 	_rebuild_view()
 	_quiet_thoughts.reset()
-	if not Head.skill_deal.is_empty():
+	if not Head.skill_deal.is_empty() and not Head.wake_deal:
 		_hud.return_line = _return_words()
 		_return_thought()
 	_on_ticked()
@@ -481,6 +481,8 @@ func _can_skip_sleep() -> bool:
 ## а перемотка к бою уже пропускает отрисовку и не должна получить второй цикл шагов.
 func _skip_sleep(delta: float) -> bool:
 	if _hud.wants_pause() or Replay.rewinding() or WorldState.arc_outcome != "":
+		if _hud.skill_panel.visible:
+			_sleep.clear()  # карты на пробуждении (#695): после выбора экран второй раз не темнеет
 		_sleep.visible = false
 		_view.visible = true
 		return false

@@ -164,6 +164,7 @@ func on_death(cause: String, by: String = "") -> void:
 	if ArcData.npcs().has(by):
 		Growth.add_grudge(by, "mortal")
 	_grant_scars()
+	Head.wake_deal = false  # выбор, не сделанный на пробуждении, ждёт и после смерти — с её шапкой
 	if Head.skill_deal.is_empty():
 		deal(cause)
 	# Порча памяти: на высоких стадиях одна запись журнала становится неуверенной. Запись, которую
@@ -171,7 +172,7 @@ func on_death(cause: String, by: String = "") -> void:
 	if Growth.stage_index() >= Growth._stage_index_of(corrupt_from):
 		var weak: Array[String] = []
 		for f: String in Head.facts:
-			if Head.fact_life_count(f) < 3:
+			if not Head.is_firm(f):
 				weak.append(f)
 		if not weak.is_empty():
 			Head.corrupted[weak[Rng.head.randi_range(0, weak.size() - 1)]] = true
@@ -189,7 +190,20 @@ func on_death(cause: String, by: String = "") -> void:
 
 # --- обиды, месть, пакости, близость (раздел 5, «Обиды и месть») ---------
 
-# --- три карты после смерти ----------------------------------------------
+# --- три карты: после смерти и на пробуждении, которое закрепило точку ------
+
+## Ной проснулся, и точка возврата ушла вперёд (#695): карты за очки копилки, как после смерти, —
+## чтобы навыки были и у того, кто редко умирает. Точка идёт только вперёд: второй раз за то же
+## пробуждение карт не будет.
+func on_point_fixed() -> void:
+	if RunState.simulating or RunState.building or not Head.skill_deal.is_empty():
+		return
+	Head.wake_deal = true
+	deal("")
+	if Head.skill_deal.is_empty():
+		Head.wake_deal = false
+
+
 
 ## Колода: навыки арки со свободной ступенью, у которых выполнен requires (учитель известен).
 func deck() -> Array[String]:
@@ -207,6 +221,8 @@ func deck() -> Array[String]:
 
 ## Раздать карты, если есть очко и выбор ещё не ждёт. Две карты — навыки, связанные
 ## с причиной смерти, третья — любой другой из колоды; связанных меньше — добор из колоды.
+## На пробуждении (Head.wake_deal, #695) причины нет: за неё — способы, которые Ной в этой жизни
+## пережил или впервые встретил в противнике, и навыки знакомого учителя.
 ## Стадия стресса закрывает карты (stress.json, closed_cards), после срыва одна под кляксой.
 ## Всё решает поток головы; мир раздача не трогает. Колода пуста — очко копится.
 func deal(cause: String) -> void:
@@ -222,8 +238,15 @@ func deal(cause: String) -> void:
 		keys.append("way:" + ArcData.death_way(cause))
 	for w: String in Head.survived_life:
 		keys.append("survived:" + w)
+	if Head.wake_deal:
+		for w: String in Head.survived_life + Head.faced_life:
+			keys.append("way:" + w)
+			keys.append("survived:" + w)
 	var related: Array[String] = []
 	for sid: String in pool:
+		if Head.wake_deal and str((skills[sid] as Dictionary).get("teacher", "")) != "":
+			related.append(sid)  # в колоде навык с учителем — только когда учитель знаком (deck)
+			continue
 		for k: Variant in (skills[sid] as Dictionary).get("offered_on", []):
 			if keys.has(str(k)):
 				related.append(sid)
@@ -252,10 +275,10 @@ func deal(cause: String) -> void:
 		if not closed.has(i):
 			Head.note_skill(picks[i])
 	Head.dirty = true
-	SessionLog.cards_dealt(cause, Head.skill_deal)
+	SessionLog.cards_dealt("wake" if Head.wake_deal else cause, Head.skill_deal)
 
 
-## Не брать карты (#120): очко остаётся в копилке до следующей смерти.
+## Не брать карты (#120): очко остаётся в копилке до следующей раздачи.
 func skip_cards() -> void:
 	if Head.skill_deal.is_empty():
 		return
@@ -380,7 +403,8 @@ func choose_breakdown(depth: String) -> void:
 
 
 ## Срыв (каркас, раздел 4): голова сдвигается, тело остаётся. Мир и память — как в выбранной точке;
-## навыки, стресс, шрамы, трещина, смерти — нет. Всё после точки теряется и проживается заново.
+## навыки, стресс, шрамы, трещина, смерти — нет. Всё после точки теряется и проживается заново,
+## кроме узнанного в трёх разных жизнях (Head.is_firm, #696).
 ## От предела стресса — трещина и стресс до after_breakdown; добровольный — стресс растёт на
 ## return_points.json → voluntary_breakdown_stress, трещину не ставит (решение автора 17.12, #219).
 ## Запись в списке смертей — причина Head.BREAKDOWN (словами Ноя из deaths.json), без места.
@@ -411,7 +435,7 @@ func _apply_breakdown(point: String, voluntary: bool) -> void:
 	WorldState.noah_frozen_until = WorldState.step + frozen_steps
 	World.clear_queue()
 	Recorder.start_life()
-	Knowledge.update_leads()
+	Knowledge.after_breakdown()
 	Head.dirty = true
 	broke_down.emit(voluntary)
 
