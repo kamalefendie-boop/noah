@@ -257,10 +257,15 @@
         "tests/test_playtest_frame.gd",
         "tests/test_playtest_frame.gd.uid",
         "scenes/own_body.gd",
-        "tests/test_own_body.gd"
+        "tests/test_own_body.gd",
+        "scenes/arena/arena.gd",
+        "scenes/death_show.gd",
+        "scenes/death_memory.gd",
+        "tests/test_arena.gd",
+        "tests/test_death_show.gd"
       ],
       "note": "",
-      "updated": "2027-01-01T14:28:40+00:00"
+      "updated": "2027-01-01T14:33:04+00:00"
     }
   }
 }
