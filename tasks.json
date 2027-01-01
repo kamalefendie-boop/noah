@@ -266,10 +266,12 @@
         "core/paths.gd",
         "scenes/combat_motion.gd",
         "tests/test_motion_import.gd",
-        "tests/test_motion_import.gd.uid"
+        "tests/test_motion_import.gd.uid",
+        "addons/gut/gut_plugin.gd",
+        "addons/dialogue_manager/utilities/dialogue_cache.gd"
       ],
       "note": "",
-      "updated": "2027-01-01T14:42:25+00:00"
+      "updated": "2027-01-01T14:45:23+00:00"
     }
   }
 }
