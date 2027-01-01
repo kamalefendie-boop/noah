@@ -248,7 +248,7 @@
       "issue": 752,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "data/srok/paths",
@@ -271,8 +271,8 @@
         ".github/test_gut_shards.py",
         ".github/workflows/tests.yml"
       ],
-      "note": "d4953e0a, GUT 2804/2804 на том же коде, CI 3/3 для распределения тех же 330 файлов. Повтор Actions после превышения времени группы 2.",
-      "updated": "2027-01-01T16:48:02+00:00",
+      "note": "52151ce9, GUT 2804/2804, 5 финалов, 330 файлов в 3 группах. Жду CI.",
+      "updated": "2027-01-01T16:49:18+00:00",
       "slot": true,
       "pr": 753
     }
