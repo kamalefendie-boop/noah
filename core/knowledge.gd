@@ -182,10 +182,20 @@ func _count_life(id: String) -> void:
 	var n: int = int(e[0]) + 1
 	Head.fact_lives[id] = [n, Head.total_lives]
 	Head.dirty = true
-	if n == 2 or n == 3:
+	if n > 1 and n <= Head.FIRM_LIVES:
 		Head.note_new()
-	if n >= 3:
+	if Head.is_firm(id):
 		Head.corrupted.erase(id)
+
+
+## Срыв позади. Твёрдые факты остались (#696) — значит, остались и догадки, которые целиком из них
+## следуют: правило «все факты в голове — догадка в журнале» держится и здесь. Новым это не считается.
+func after_breakdown() -> void:
+	_deduce()
+	_check_guesses()
+	update_leads()
+	Head.facts_at_life_start = Head.facts.size()
+	Head.news_at_life_start = Head.news
 
 
 ## Ной догадывается сам (раздел 8, «Догадки»): все факты правила в голове — догадка ложится

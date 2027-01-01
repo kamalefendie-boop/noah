@@ -73,7 +73,8 @@ var deeds: Array[String] = []
 ## Поручения, которые Ной уже делал в этой арке (вид поручения, errands.json → kind):
 ## их можно выполнить на автомате (раздел 10, «Автопоручение»).
 var errands_done: Array[String] = []
-## Очки навыков (копилка, каркас, раздел 7; #120): копятся в жизни, тратятся на смерти — по карте на очко.
+## Очки навыков (копилка, каркас, раздел 7; #120): копятся в жизни, тратятся на смерти и на пробуждении,
+## которое закрепило точку возврата (#695), — по карте на очко.
 var skill_points: int = 0
 ## Сколько очков дала эта арка (потолок — stress.json → points_per_arc; решение автора 17.12, #284).
 var arc_points: int = 0
@@ -83,6 +84,8 @@ var fought: Array[String] = []
 var survived: Array[String] = []
 ## Способы смерти, которые Ной пережил в этой жизни (#120): карты после смерти — и по ним.
 var survived_life: Array[String] = []
+## Чем грозили новые противники этой жизни — способы смерти (#695): карты на пробуждении — и по ним.
+var faced_life: Array[String] = []
 ## Угрозы, которые уже убивали: какая сейчас рядом и когда Ной был у её места (CloseCalls.IDLE, #562):
 ## «способ|исполнитель» -> {at, wounds, off, seen, away, was}. С новой жизни — пусто.
 var close_calls: Dictionary = {}
@@ -109,6 +112,8 @@ var seen_skills: Array[String] = []
 ## Раздача трёх карт после смерти (раздел 16, «Три карты»): [{skill, closed, blot}].
 ## Не пусто — выбор ещё не сделан; загрузка посреди выбора показывает те же карты.
 var skill_deal: Array[Dictionary] = []
+## Карты на столе — от пробуждения, а не от смерти (#695): в шапке нет слов о смерти.
+var wake_deal: bool = false
 ## Шрамы смерти (коды из stress.json): получены, когда Ной впервые дошёл до стадии.
 var scars: Array[String] = []
 ## Порядок открытия зацепок (для «свежие сверху»): код -> номер.
@@ -120,7 +125,7 @@ var fragment_lives: Dictionary = {}
 ## Записи журнала, которые память исказила при высоком стрессе: код факта -> true.
 var corrupted: Dictionary = {}
 ## В скольких разных жизнях Ной узнал факт: код -> [сколько жизней, номер последней (total_lives)].
-## Узнанное в третьей жизни не портится (раздел 8, «Порча памяти»); вторая и третья — новое для цены
+## Узнанное в третьей жизни не портится и переживает срыв (FIRM_LIVES); вторая и третья — новое для цены
 ## застоя («стало твёрже», раздел 5, «Смерть», п. 5).
 var fact_lives: Dictionary = {}
 ## Проверенные догадки: код догадки -> «confirmed» (обвёл) или «refuted» (зачеркнул).
@@ -221,7 +226,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	arc_points = 0
 	fought.clear()
 	survived.clear()
-	survived_life.clear()
+	forget_life()
 	close_calls = {}
 	life = 1
 	current_point = first_point
@@ -230,6 +235,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	recordings = {}
 	skills = {}
 	seen_skills.clear()
+	wake_deal = false
 	skill_deal.clear()
 	scars.clear()
 	lead_order = {}
@@ -306,7 +312,7 @@ func archive_arc(relief: int) -> void:
 	arc_points = 0
 	fought.clear()
 	survived.clear()
-	survived_life.clear()
+	forget_life()
 	close_calls = {}
 	life = 1
 	relieved.clear()
@@ -315,6 +321,12 @@ func archive_arc(relief: int) -> void:
 	current_point = ""
 	prologue_seen.clear()
 	dirty = true
+
+
+## Новая жизнь: что Ной пережил и кого встретил — с нуля.
+func forget_life() -> void:
+	survived_life.clear()
+	faced_life.clear()
 
 
 ## Ной увидел новое (не факт): план или реакцию бойца (первый, второй или третий раз), новый ход боя,
@@ -365,6 +377,14 @@ static func _starts_with(list: Array, head: Array) -> bool:
 ## В скольких разных жизнях Ной узнал этот факт.
 func fact_life_count(id: String) -> int:
 	return int((fact_lives.get(id, [0, -1]) as Array)[0])
+
+
+## Узнанное в стольких разных жизнях — твёрдое: не портится на стадии «на грани» и переживает срыв (#696).
+const FIRM_LIVES: int = 3
+
+
+func is_firm(id: String) -> bool:
+	return fact_life_count(id) >= FIRM_LIVES
 
 
 ## Оставить у точки одну запись — последнюю, которую есть что повторить (Replay.keep_all_lives —
@@ -425,7 +445,7 @@ static func as_saved(d: Dictionary) -> Dictionary:
 	return JSON.parse_string(JSON.stringify(d))
 
 
-## Ключи памяти Ноя (#118): при срыве откатываются к точке; навыки, очки, стресс, шрамы, трещина,
+## Ключи памяти Ноя (#118): при срыве откатываются к точке, кроме твёрдых фактов (#696); навыки, очки, стресс, шрамы, трещина,
 ## смерти, обиды, поступки и жестокость остаются.
 const MEMORY_KEYS: Array[String] = ["ink", "previous_ink", "facts", "lead_order", "fragments", "fragment_lives", "corrupted",
 		"fact_lives", "guess_marks", "chains", "how_answers", "heard", "combat_memory", "reactions_seen",
@@ -433,10 +453,12 @@ const MEMORY_KEYS: Array[String] = ["ink", "previous_ink", "facts", "lead_order"
 
 
 ## Откатить память к снимку головы точки (snapshot_for_wake или zero_head). Забытые факты — в forgotten.
+## Твёрдое (is_firm) остаётся: факт, счёт жизней и пометка в журнале (#696).
 func restore_memory(snapshot: Dictionary) -> void:
 	var kept: Array = snapshot.get("facts", [])
+	var firm: Array[String] = facts.filter(is_firm)
 	for f: String in facts:
-		if not kept.has(f) and not forgotten.has(f):
+		if not kept.has(f) and not firm.has(f) and not forgotten.has(f):
 			forgotten.append(f)
 	var d: Dictionary = to_dict()
 	for key: String in MEMORY_KEYS:
@@ -446,6 +468,15 @@ func restore_memory(snapshot: Dictionary) -> void:
 			d[key] = []  # в той точке этого ещё не было
 		else:
 			d[key] = {}
+	for key: String in ["facts", "fact_lives", "corrupted", "guess_marks"]:
+		d[key] = d[key].duplicate(true)  # снимок пробуждения не трогаем: к нему ещё вернутся
+	for f: String in firm:
+		if not (d["facts"] as Array).has(f):
+			(d["facts"] as Array).append(f)
+		d["fact_lives"][f] = fact_lives[f]
+		(d["corrupted"] as Dictionary).erase(f)
+		if guess_marks.has(f):
+			d["guess_marks"][f] = guess_marks[f]
 	from_dict(d)
 	for f: String in facts:
 		forgotten.erase(f)
@@ -566,6 +597,7 @@ func to_dict() -> Dictionary:
 		"fought": _plain(fought),
 		"survived": _plain(survived),
 		"survived_life": _plain(survived_life),
+		"faced_life": _plain(faced_life),
 		"close_calls": close_calls.duplicate(true),
 		"life": life,
 		"current_point": current_point,
@@ -575,6 +607,7 @@ func to_dict() -> Dictionary:
 		"skills": skills.duplicate(true),
 		"seen_skills": _plain(seen_skills),
 		"skill_deal": deal_out,
+		"wake_deal": wake_deal,
 		"scars": _plain(scars),
 		"lead_order": lead_order.duplicate(true),
 		"fragments": fragments.duplicate(true),
@@ -716,6 +749,9 @@ func from_dict(d: Dictionary) -> void:
 	survived_life.clear()
 	for e: Variant in d.get("survived_life", []):
 		survived_life.append(str(e))
+	faced_life.clear()
+	for e: Variant in d.get("faced_life", []):
+		faced_life.append(str(e))
 	close_calls = {}
 	for k: Variant in d.get("close_calls", {}):
 		var cc: Dictionary = d["close_calls"][k]
@@ -748,6 +784,7 @@ func from_dict(d: Dictionary) -> void:
 	seen_skills.clear()
 	for skill: Variant in d.get("seen_skills", []):
 		note_skill(str(skill))
+	wake_deal = bool(d.get("wake_deal", false))
 	skill_deal.clear()
 	for c: Variant in d.get("skill_deal", []):
 		var card: Dictionary = c

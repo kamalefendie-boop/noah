@@ -242,11 +242,11 @@ const HALF: String = "~½"
 ## Бой кончился, Ной жив (#284): если среди противников есть тот, из боя с кем он ещё не выходил живым
 ## в этой арке, — очко, одно на бой, сколько бы новых ни было. foes — код именного или «kind:вид».
 ## fled — просто сбежал: ни раны врагу, ни уворота, — половина очка (#694). Вернулся и победил того, от
-## кого сбежал, — вторая половина.
-static func fought(foes: Array[String], fled: bool = false) -> void:
+## кого сбежал, — вторая половина. ways — чем противник грозил: код -> способ смерти (#695).
+static func fought(foes: Array[String], fled: bool = false, ways: Dictionary = {}) -> void:
 	if not counts():
 		return
-	match _credit(foes, fled):
+	match _credit(foes, fled, ways):
 		1:
 			_gain_half("fled" if fled else "fight")
 		2:
@@ -254,8 +254,8 @@ static func fought(foes: Array[String], fled: bool = false) -> void:
 
 
 ## Засчитать противников. Сколько половин очка за это: 2 — есть совсем новый, 1 — сбежал от нового или
-## добрал своё с тем, от кого сбегал, 0 — все уже засчитаны.
-static func _credit(foes: Array[String], fled: bool) -> int:
+## добрал своё с тем, от кого сбегал, 0 — все уже засчитаны. Чем грозили новые — в Head.faced_life.
+static func _credit(foes: Array[String], fled: bool, ways: Dictionary = {}) -> int:
 	var best: int = 0
 	for f: String in foes:
 		if f == "" or Head.fought.has(f) or (fled and Head.fought.has(FLED + f)):
@@ -263,6 +263,9 @@ static func _credit(foes: Array[String], fled: bool) -> int:
 		best = maxi(best, 1 if fled or Head.fought.has(FLED + f) else 2)
 		Head.fought.erase(FLED + f)
 		Head.fought.append(FLED + f if fled else f)
+		var way: String = str(ways.get(f, ""))
+		if way != "" and not Head.faced_life.has(way):
+			Head.faced_life.append(way)
 		Head.dirty = true
 	return best
 
@@ -291,7 +294,8 @@ static func _gain_half(source: String) -> void:
 static func parted(by: String, averted: Array = []) -> void:
 	if not counts() or by == "":
 		return
-	match _credit([by] as Array[String], false):
+	var cause: String = str((ArcData.npcs().get(by, {}) as Dictionary).get("cause", ""))
+	match _credit([by] as Array[String], false, {by: ArcData.death_way(cause)}):
 		1:
 			_gain_half("parted")
 		2:

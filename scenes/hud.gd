@@ -357,7 +357,7 @@ func _ready() -> void:
 	_skill_cards.setup(_dialogue_font, CardArt.make)
 	_skill_cards.picked.connect(take_card)
 	skill_box.add_child(_skill_cards)
-	# Карту можно не брать (#120): очко остаётся в копилке до следующей смерти.
+	# Карту можно не брать (#120): очко остаётся в копилке до следующей раздачи.
 	var skip: Button = Button.new()
 	skip.text = "Не брать — оставить на потом"
 	skip.focus_mode = Control.FOCUS_NONE
@@ -371,7 +371,7 @@ func _ready() -> void:
 	break_button.text = "Сорваться"
 	break_button.focus_mode = Control.FOCUS_NONE
 	## Цена словами Ноя, без чисел (#219): куда проснётся, что забудет, что станет тяжелее.
-	break_button.tooltip_text = "Хватит. Проснусь раньше, а что было после — забуду. Руки и шрамы останутся. Только тяжелее станет."
+	break_button.tooltip_text = "Хватит. Проснусь раньше, а что было после — забуду. Кроме того, что узнал в трёх жизнях. Руки и шрамы останутся. Только тяжелее станет."
 	# Над портретом Ноя: посередине внизу стоят действия и строки о возврате (#604).
 	break_button.anchor_top = 1.0
 	break_button.anchor_bottom = 1.0
@@ -1204,11 +1204,18 @@ func _refresh_breakdown() -> void:
 	breakdown_panel.show_choice(choice)
 
 
-## Три карты после смерти: ложатся рубашкой вверх и переворачиваются по одной.
+## Карты, выпавшие на пробуждении (#695), ждут спокойной минуты: не поверх боя, разговора, поимки
+## и повтора пути. После смерти мир уже на точке возврата — там ждать нечего.
+func _cards_wait() -> bool:
+	return Head.wake_deal and (not WorldState.combat.is_empty() or Dialogues.is_open() \
+			or Catches.offer_open() or Replay.active)
+
+
+## Три карты после смерти или на пробуждении: ложатся рубашкой вверх и переворачиваются по одной.
 ## Закрытые стадией остаются рубашкой (берутся вслепую), под кляксой — не берутся.
 func _refresh_skills() -> void:
 	var visible_now: bool = not Head.skill_deal.is_empty() and Head.skill_points > 0 \
-			and not arc_end_panel.visible
+			and not arc_end_panel.visible and not _cards_wait()
 	skill_panel.visible = visible_now
 	_skill_shade.visible = visible_now
 	buttons_box.visible = not visible_now and not pause_page.is_visible_in_tree()
@@ -1229,7 +1236,7 @@ func _refresh_skills() -> void:
 		_skill_cards.start_deal(Head.skill_deal.size())
 		_flip_next(_deal_turn)
 	_skill_cards.reveal(Head.skill_deal, _cards_shown)
-	var key: String = "%s|%s|%d" % [return_line, card_changes, Head.skill_points]
+	var key: String = "%s|%s|%d|%s" % [return_line, card_changes, Head.skill_points, Head.wake_deal]
 	if key == _deal_key:
 		return
 	_deal_key = key
@@ -1237,9 +1244,9 @@ func _refresh_skills() -> void:
 		if child != _skill_cards:
 			skill_box.remove_child(child)
 			child.queue_free()
-	if return_line != "":
+	if return_line != "" and not Head.wake_deal:
 		skill_box.add_child(_card_note(return_line, Lettering.ITALIC, Color("d8c9a8")))
-	if card_changes != "":
+	if card_changes != "" and not Head.wake_deal:
 		skill_box.add_child(_card_note(card_changes, Lettering.TEXT, Color("ebc780")))
 	# Заголовок и счёт — одной строкой: место по высоте нужно описаниям.
 	var head: HBoxContainer = HBoxContainer.new()
