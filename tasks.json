@@ -239,6 +239,13 @@
       "updated": "2026-12-31T17:55:08+00:00",
       "merging": false,
       "merged": true
+    },
+    "NO-752": {
+      "title": "Плейтест — время кадра, значок вожака, пять исходов Срока и диагностика Godot",
+      "issue": 752,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
