@@ -205,15 +205,18 @@
       "areas": [
         "core/development.gd",
         "core/loop_manager.gd",
+        "core/growth.gd",
+        "core/combat.gd",
         "scenes/hud.gd",
         "scenes/main.gd",
+        "scenes/noah_page.gd",
         "tests/test_wake_cards.gd",
         "tests/test_wake_cards.gd.uid",
         "docs/world-system.md",
         "docs/code-notes.md"
       ],
       "note": "",
-      "updated": "2027-01-01T15:50:34+00:00"
+      "updated": "2027-01-01T15:53:07+00:00"
     },
     "NO-696": {
       "title": "Срыв не стирает узнанное в трёх жизнях",
