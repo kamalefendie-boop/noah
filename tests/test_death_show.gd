@@ -304,6 +304,37 @@ func test_recording_uses_actual_times_even_when_frames_are_missing() -> void:
 	assert_true(DeathShow.replay_times(["0.png", "1.png"] as Array[String]).is_empty())
 
 
+func test_delayed_eye_frames_keep_capture_order_and_do_not_cross_lives() -> void:
+	var memory := DeathShow.Memory.new(DeathShow.conf().memory)
+	var img := Image.create(2, 2, false, Image.FORMAT_RGB8)
+	var first := {"at": 0.1, "done": false, "image": null}
+	var second := {"at": 0.2, "done": false, "image": null}
+	memory._pending.assign([first, second])
+	DeathShow.Memory._complete(second, img)
+	memory.tick(0.3)
+	assert_true(memory.frames.is_empty())
+	DeathShow.Memory._complete(first, img)
+	memory.tick(0.1)
+	assert_eq(memory.frames.size(), 2)
+	assert_eq(memory.frames[0].at, 0.1)
+	assert_eq(memory.frames[1].at, 0.2)
+	var late := {"at": 0.4, "done": false, "image": null}
+	memory._pending.append(late)
+	memory.reset()
+	DeathShow.Memory._complete(late, img)
+	memory.tick(0.1)
+	assert_true(memory.frames.is_empty())
+
+
+func test_eye_frame_without_gpu_response_falls_back_and_releases_queue() -> void:
+	var memory := DeathShow.Memory.new(DeathShow.conf().memory)
+	memory._pending.append({"at": 0.0, "done": false, "image": null})
+	memory.tick(float(DeathShow.conf().memory.history) + 0.1)
+	assert_true(memory._sync_only)
+	assert_true(memory._pending.is_empty())
+	assert_true(memory.frames.is_empty())
+
+
 func test_memory_keeps_only_recent_gameplay_and_plays_at_real_speed() -> void:
 	var memory: DeathShow.Memory = DeathShow.Memory.new(DeathShow.conf().memory)
 	var img: Image = Image.create(4, 4, false, Image.FORMAT_RGB8)

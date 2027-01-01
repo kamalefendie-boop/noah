@@ -1,0 +1,31 @@
+{
+	"_note": "Во вторник забрать серп на опушке, в пятницу рассказать Щуке о двойном узле. Отряд спасает Веронику.",
+	"outcome": "alive",
+	"from": "rp1",
+	"keys": [
+		"action:take_sickle",
+		"flag:ulrich_free",
+		"say:s_shchuka_rag",
+		"flag:captive_free",
+		"flag:living_word"
+	],
+	"head": {
+		"seed": 681
+	},
+	"commands": [
+		[14640, 0, "move:61,73,run"],
+		[14693, 0, "action:take_sickle"],
+		[14702, 0, "move:65,98"],
+		[21800, 0, "action:sleep_bedding"],
+		[41360, 0, "action:sleep_bedding"],
+		[44145, 0, "action:b:trouble:tip"],
+		[44800, 0, "action:sleep_bedding"],
+		[50120, 0, "move:47,46"],
+		[50337, 0, "action:look_rag"],
+		[50568, 0, "talk:shchuka"],
+		[50568, 1, "say:s_shchuka_rag"],
+		[50568, 2, "say:shchuka.rag.next"],
+		[50569, 0, "move:65,98"],
+		[51088, 0, "action:eat_bread"]
+	]
+}

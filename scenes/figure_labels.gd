@@ -235,9 +235,12 @@ func _place_glyphs(actor: Dictionary, bounds: Rect2) -> void:
 	var size: float = float(UiArt.px("world"))
 	if not intent.is_empty():
 		size *= .83
-		# Высота области щелчка у сутулого вожака не включает корону.
 		var fig := actor.get("figure") as PersonFigure
-		var lift: float = .32 if fig != null and fig._key == "goblin_chief" else .10
+		var lift: float = .10
+		if fig != null and fig._key == "goblin_chief":
+			# Корона выше капсулы. Для удара заранее оставляем место и под дугу
+			# тесака, чтобы знак не подпрыгивал при проходе клинка над головой.
+			lift = .78 if intent.get("code") == UiArt.glyph_for("intents", "strike") else .32
 		bounds = bounds.grow_individual(0., _pixels * lift, 0., 0.)
 		if fig != null and is_instance_valid(fig.skeleton) and fig.skeleton.is_inside_tree():
 			var sk := fig.skeleton

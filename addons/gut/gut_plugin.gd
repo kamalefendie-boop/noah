@@ -72,8 +72,14 @@ func _enter_tree():
 	# UPDATE:
 	# I added it back in when doing the window stuff.  Starting in a window
 	# made it angry (don't remember how) until I added it back in.
-	await get_tree().create_timer(1).timeout
+	# При первом импорте перезагрузка скрипта прерывает await таймера.
+	get_tree().create_timer(1).timeout.connect(_finish_loading_gut, CONNECT_ONE_SHOT)
 	# ---
+
+
+func _finish_loading_gut() -> void:
+	if not is_inside_tree() or not is_instance_valid(_bottom_panel):
+		return
 
 	# Kick off a download of the remote versions file if it's been more than
 	# some number of days since we've downloaded it.

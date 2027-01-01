@@ -55,6 +55,40 @@ func test_head_is_cut_only_for_the_eyes_and_comes_back() -> void:
 	assert_eq(body.layers, layers)
 
 
+## Второе падение может начаться до конца кадра, пока движок ещё хранит первую копию.
+func test_restarting_in_one_frame_only_copies_original_body_and_gear() -> void:
+	var node := Node3D.new()
+	add_child_autofree(node)
+	var f := NoahFigure.new()
+	f.build(node, StandardMaterial3D.new(), StandardMaterial3D.new())
+	var sk: Skeleton3D = f._noah_skeleton
+	assert_not_null(sk)
+	if sk == null:
+		return
+	var own: OwnBody = f._own_body
+	var body: MeshInstance3D = _body(sk)
+	var original_layers: int = body.layers
+	f.play_noah_death(true)
+	var retired: Array[MeshInstance3D] = own._copies.duplicate()
+	var hand: LastSightHand = own._hand
+	assert_gt(retired.size(), 0)
+	f.restart_memory()
+	assert_false(hand.active)
+	assert_eq(body.layers, original_layers)
+	for copy: MeshInstance3D in retired:
+		assert_true(copy.is_queued_for_deletion())
+		assert_false(copy.is_visible_in_tree())
+		for i: int in copy.get_surface_override_material_count():
+			assert_null(copy.get_surface_override_material(i))
+	f.play_noah_death(false)
+	assert_eq(own._copies.size(), retired.size())
+	for copy: MeshInstance3D in own._copies:
+		assert_false(copy.is_queued_for_deletion())
+		assert_false(copy.get_parent().is_queued_for_deletion())
+		assert_eq(copy.layers, 1 << (LastSight.EYE_LAYER - 1))
+		assert_true(copy.get_surface_override_material(0) is ShaderMaterial)
+
+
 ## Точка кости после всех поправок позы: поза скелета вне обработки их не знает.
 func _track(sk: Skeleton3D, bone: String) -> BoneAttachment3D:
 	var place: BoneAttachment3D = BoneAttachment3D.new()

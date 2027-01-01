@@ -95,6 +95,9 @@ func _leave() -> void:
 func _rebuild_view() -> void:
 	if not _preparing_fight:
 		super()
+		# На арене вместо воспоминания открывается итог боя. Не снимаем
+		# второй камерой и не читаем кадры с видеокарты во время тренировки.
+		_show.watch(null)
 
 
 func _on_ticked() -> void:

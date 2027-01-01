@@ -63,6 +63,18 @@ var _seen_t: float = -1.0
 var spot: Vector3 = Vector3.ZERO
 
 
+## При удалении всего показа последний кадр может не отрисоваться.
+## Отцепляем местные материалы, пока их ещё видит сервер отрисовки.
+class EyeCopy extends MeshInstance3D:
+	static func release_surfaces(part: MeshInstance3D) -> void:
+		for i: int in part.get_surface_override_material_count():
+			part.set_surface_override_material(i, null)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE:
+			release_surfaces(self)
+
+
 ## Показать тело без головы. Второй вызов ничего не меняет.
 func show(sk: Skeleton3D) -> void:
 	if sk == null or not _limbs.is_empty():
@@ -81,7 +93,7 @@ func show(sk: Skeleton3D) -> void:
 		var bare: ArrayMesh = _headless(body, sk)
 		if bare == null:
 			continue
-		var copy: MeshInstance3D = MeshInstance3D.new()
+		var copy := EyeCopy.new()
 		copy.name = "OwnBody"
 		copy.mesh = bare
 		copy.skin = body.skin
@@ -98,7 +110,7 @@ func show(sk: Skeleton3D) -> void:
 		_hidden[body] = body.layers
 		LastSight.switch_layer(body, 1 << (WorldView.DARK_LAYER - 1))
 	for thing: MeshInstance3D in _things(sk):
-		var copy: MeshInstance3D = MeshInstance3D.new()
+		var copy := EyeCopy.new()
 		copy.name = "OwnThing"
 		copy.mesh = thing.mesh
 		copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -143,6 +155,11 @@ static func _bodies(sk: Skeleton3D) -> Array[MeshInstance3D]:
 func clear() -> void:
 	for copy: MeshInstance3D in _copies:
 		if is_instance_valid(copy):
+			# До конца кадра копия ещё в скелете. Новый показ не должен
+			# повторно копировать её или брать уже освобождённый материал.
+			copy.hide()
+			copy.layers = 0
+			EyeCopy.release_surfaces(copy)
 			copy.queue_free()
 	for bone: String in _limbs:
 		if is_instance_valid(_limbs[bone]):
@@ -150,6 +167,7 @@ func clear() -> void:
 	_limbs.clear()
 	_seen_t = -1.0
 	if is_instance_valid(_hand):
+		_hand.active = false
 		_hand.queue_free()
 	_hand = null
 	for body: Variant in _hidden:

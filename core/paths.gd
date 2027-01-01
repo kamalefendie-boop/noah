@@ -8,7 +8,7 @@ extends RefCounted
 ##              снимок для тестов систем (return_points.json);
 ##   keys     — на чём путь держится: action:<действие>, say:<ответ>, fact:<факт>,
 ##              flag:<флаг>, item:<вещь>, out:<кто>=<причина>; проверяется, что всё это случилось;
-##   head     — голова пути: facts, skills; по умолчанию без навыков (глаголы все открыты сразу);
+##   head     — голова пути: seed, facts, skills; по умолчанию зерно 0 и без навыков;
 ##   variants — варианты мира (по умолчанию — сочетание по умолчанию);
 ##   commands — [[шаг, порядковый номер, команда], ...] как в записи жизни;
 ##   plan     — (необязательно) тот же путь шагами высокого уровня; из него команды
@@ -185,7 +185,10 @@ static func _key_happened(k: String, hit: Dictionary) -> bool:
 
 static func _prepare_head(path: Dictionary) -> void:
 	var h: Dictionary = path["head"]
-	Head.new_game(int(h.get("seed", 0)), str(path["from"]))
+	var seed_value: int = int(h.get("seed", 0))
+	Head.new_game(seed_value, str(path["from"]))
+	# Как при LoopManager.new_game: беды зависят от зерна прохождения, а не от потока головы.
+	Head.playthrough_seed = seed_value
 	Head.variants = Variants.defaults()
 	var chosen: Dictionary = path["variants"]
 	for v: Variant in chosen:
@@ -271,7 +274,7 @@ static func save_life_as_path(record: Dictionary) -> String:
 		"outcome": record["outcome"],
 		"from": Head.current_point,
 		"keys": keys,
-		"head": {"facts": facts, "skills": Head.skills.duplicate()},
+		"head": {"seed": str(Head.playthrough_seed), "facts": facts, "skills": Head.skills.duplicate()},
 		"variants": Head.variants.duplicate(),
 		"commands": Recorder.commands.duplicate(true),
 	}

@@ -1,0 +1,38 @@
+{
+	"_note": "После свиста предупредить Щуку. На развилке распознать ложный след. Ночью не пропал никто.",
+	"outcome": "whole",
+	"from": "rp0",
+	"keys": [
+		"say:s_shchuka_whistle",
+		"flag:shchuka_watches",
+		"say:s_shchuka_rag",
+		"flag:nobody_taken",
+		"flag:lair_alarmed"
+	],
+	"head": {
+		"seed": 681
+	},
+	"commands": [
+		[10160, 0, "action:sleep_bedding"],
+		[21800, 0, "action:sleep_bedding"],
+		[28720, 0, "action:sleep_bedding"],
+		[33040, 0, "action:sleep_bedding"],
+		[41360, 0, "action:sleep_bedding"],
+		[43800, 0, "move:65,98"],
+		[44113, 0, "action:b:trouble:tip"],
+		[45376, 0, "move:66,86"],
+		[45429, 0, "talk:shchuka"],
+		[45429, 1, "say:s_shchuka_whistle"],
+		[45429, 2, "say:shchuka.whistle.next"],
+		[45430, 0, "move:65,98"],
+		[45483, 0, "action:sleep_bedding"],
+		[50120, 0, "move:47,46"],
+		[50337, 0, "action:look_rag"],
+		[50568, 0, "talk:shchuka"],
+		[50568, 1, "say:s_shchuka_rag"],
+		[50568, 2, "say:shchuka.rag.next"],
+		[50569, 0, "move:65,98"],
+		[51088, 0, "action:eat_bread"],
+		[56440, 0, "action:sleep_bedding"]
+	]
+}

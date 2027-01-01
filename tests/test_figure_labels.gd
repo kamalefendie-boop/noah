@@ -364,3 +364,25 @@ func test_raised_head_pushes_the_sign_up_and_lowering_is_gradual() -> void:
 		assert_gt(down,0.)
 		assert_lt(down,up)
 		assert_eq(WorldView.FigureLabels.head_margin(300., 350., px, down, 1.), 0.)
+
+
+func test_chief_intent_clears_the_raised_falchion_at_both_zooms() -> void:
+	var figure := PersonFigure.new()
+	figure._key = "goblin_chief"
+	var actor := {"figure": figure, "intent_glyph": {"code": "intent_strike"}}
+	var labels := WorldView.FigureLabels.new()
+	labels._screen = screen.get_visible_rect().grow(-8.)
+	var bounds := Rect2(540., 270., 72., 144.)
+	for zoom: float in [7., 13.]:
+		labels._pixels = screen.size.y / zoom
+		labels._occupied.clear()
+		labels._occupied.append(bounds)
+		labels._glyph_rows.clear()
+		labels._place_glyphs(actor, bounds)
+		assert_eq(labels._glyph_rows.size(), 1)
+		var badge: Rect2 = labels.occupied_rects().back()
+		# Верх клинка в проекции игрового замаха относительно капсулы вожака.
+		var blade_y := bounds.position.y - .75 * labels._pixels
+		# Даже на 1152×648 за внешней кромкой обводки остаются два пикселя.
+		assert_gte(blade_y - (badge.end.y + .75), 2.)
+		assert_almost_eq(badge.get_center().x, bounds.get_center().x, .01)

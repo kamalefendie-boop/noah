@@ -421,7 +421,7 @@ func _record(delta: float) -> void:
 
 func _read_live() -> void:
 	if phase == Phase.IDLE and _was_recording and is_instance_valid(_live) and _live.is_inside_tree():
-		_memory.push(_vp.get_texture().get_image())
+		_memory.capture(_vp.get_texture())
 
 
 func _exit_tree() -> void:

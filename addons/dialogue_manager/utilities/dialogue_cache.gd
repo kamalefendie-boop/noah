@@ -78,9 +78,12 @@ static func reimport_files(and_files: PackedStringArray = []) -> void:
 
 # Wait for the file system to finish whatever it is doing and then reimport.
 static func _reimport_when_file_system_is_free() -> void:
-	_is_reimport_scheduled = true
-	while _is_file_system_busy():
-		await Engine.get_main_loop().create_timer(0.1).timeout
+	if _is_file_system_busy():
+		# При первом импорте редактор может перезагрузить скрипт между проверками и прервать await.
+		_is_reimport_scheduled = true
+		var timer: SceneTreeTimer = Engine.get_main_loop().create_timer(0.1)
+		timer.timeout.connect(_reimport_when_file_system_is_free, CONNECT_ONE_SHOT)
+		return
 	_is_reimport_scheduled = false
 
 	_reimport_marked_files()

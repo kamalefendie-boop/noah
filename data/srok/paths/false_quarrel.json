@@ -1,0 +1,34 @@
+{
+	"_note": "Попросить у Хильды ночлег для Вероники и не спорить с выбором пути на развилке.",
+	"outcome": "false",
+	"from": "rp0",
+	"keys": [
+		"say:s_hilda_dark",
+		"flag:taken_diter",
+		"flag:false_trail",
+		"flag:false_proof"
+	],
+	"head": {
+		"seed": 681
+	},
+	"commands": [
+		[10160, 0, "action:sleep_bedding"],
+		[21800, 0, "action:sleep_bedding"],
+		[28720, 0, "action:sleep_bedding"],
+		[33040, 0, "action:sleep_bedding"],
+		[41360, 0, "action:sleep_bedding"],
+		[43800, 0, "move:65,98"],
+		[44113, 0, "action:b:trouble:tip"],
+		[44520, 0, "move:71,90"],
+		[44585, 0, "move:71,89"],
+		[44650, 0, "move:73,88"],
+		[44673, 0, "talk:hilda"],
+		[44673, 1, "say:s_hilda_veronika"],
+		[44673, 2, "say:s_hilda_dark"],
+		[44673, 3, "say:hilda.dark.next"],
+		[44800, 0, "move:65,98"],
+		[44905, 0, "action:sleep_bedding"],
+		[50736, 0, "action:eat_bread"],
+		[56360, 0, "action:sleep_bedding"]
+	]
+}
