@@ -225,39 +225,6 @@
       "updated": "2026-12-31T17:55:08+00:00",
       "merging": false,
       "merged": true
-    },
-    "NO-752": {
-      "title": "Плейтест — время кадра, значок вожака, пять исходов Срока и диагностика Godot",
-      "issue": 752,
-      "after": [],
-      "manual": false,
-      "state": "active",
-      "owner": "codex-b8aeec422a390123",
-      "areas": [
-        "data/srok/paths",
-        "tests/test_srok_paths.gd",
-        "tests/test_srok_paths.gd.uid",
-        "scenes/figure_labels.gd",
-        "tests/test_figure_labels.gd",
-        "scenes/own_body.gd",
-        "tests/test_own_body.gd",
-        "scenes/arena/arena.gd",
-        "scenes/death_show.gd",
-        "scenes/death_memory.gd",
-        "tests/test_arena.gd",
-        "tests/test_death_show.gd",
-        "core/paths.gd",
-        "scenes/combat_motion.gd",
-        "addons/gut/gut_plugin.gd",
-        "addons/dialogue_manager/utilities/dialogue_cache.gd",
-        ".github/gut_shards.py",
-        ".github/test_gut_shards.py",
-        ".github/workflows/tests.yml"
-      ],
-      "note": "PR #753 слит b5693437. В main также #754. Проверяю общий GUT и выпуск Windows.",
-      "updated": "2027-01-01T17:12:30+00:00",
-      "merging": false,
-      "merged": true
     }
   }
 }
