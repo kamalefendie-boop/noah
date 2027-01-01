@@ -1,0 +1,25 @@
+{
+	"_note": "Не вступаться за Веронику и не останавливать отряд на развилке.",
+	"outcome": "false",
+	"from": "rp0",
+	"keys": [
+		"flag:taken_veronika",
+		"flag:false_trail",
+		"flag:false_proof"
+	],
+	"head": {
+		"seed": 681
+	},
+	"commands": [
+		[10160, 0, "action:sleep_bedding"],
+		[21800, 0, "action:sleep_bedding"],
+		[28720, 0, "action:sleep_bedding"],
+		[33040, 0, "action:sleep_bedding"],
+		[41360, 0, "action:sleep_bedding"],
+		[43800, 0, "move:65,98"],
+		[44113, 0, "action:b:trouble:tip"],
+		[44800, 0, "action:sleep_bedding"],
+		[50736, 0, "action:eat_bread"],
+		[56360, 0, "action:sleep_bedding"]
+	]
+}

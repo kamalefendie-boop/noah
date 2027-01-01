@@ -1,0 +1,40 @@
+{
+	"_note": "Сохранить дозор, предупредить о свисте и отправить отряд по верному следу.",
+	"outcome": "thing",
+	"from": "rp0",
+	"keys": [
+		"action:water_wine",
+		"flag:watch_saved",
+		"say:s_shchuka_whistle",
+		"say:s_shchuka_rag",
+		"flag:lair_beaten"
+	],
+	"head": {
+		"seed": 681
+	},
+	"commands": [
+		[9968, 0, "action:water_wine"],
+		[10160, 0, "action:sleep_bedding"],
+		[21800, 0, "action:sleep_bedding"],
+		[28720, 0, "action:sleep_bedding"],
+		[33040, 0, "action:sleep_bedding"],
+		[41360, 0, "action:sleep_bedding"],
+		[43800, 0, "move:65,98"],
+		[44145, 0, "action:b:trouble:tip"],
+		[45376, 0, "move:66,86"],
+		[45441, 0, "move:66,86"],
+		[45457, 0, "talk:shchuka"],
+		[45457, 1, "say:s_shchuka_whistle"],
+		[45457, 2, "say:shchuka.whistle.next"],
+		[45458, 0, "move:65,98"],
+		[45517, 0, "action:sleep_bedding"],
+		[50120, 0, "move:47,46"],
+		[50337, 0, "action:look_rag"],
+		[50568, 0, "talk:shchuka"],
+		[50568, 1, "say:s_shchuka_rag"],
+		[50568, 2, "say:shchuka.rag.next"],
+		[50569, 0, "move:65,98"],
+		[51088, 0, "action:eat_bread"],
+		[56440, 0, "action:sleep_bedding"]
+	]
+}

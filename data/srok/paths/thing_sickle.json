@@ -1,0 +1,41 @@
+{
+	"_note": "Забрать серп, предупредить Щуку о чужом свисте и рассказать ему о двойном узле на лоскуте.",
+	"outcome": "thing",
+	"from": "rp1",
+	"keys": [
+		"action:take_sickle",
+		"flag:ulrich_free",
+		"say:s_shchuka_whistle",
+		"say:s_shchuka_rag",
+		"flag:lair_beaten"
+	],
+	"head": {
+		"seed": 681
+	},
+	"commands": [
+		[14640, 0, "move:61,73,run"],
+		[14693, 0, "action:take_sickle"],
+		[14702, 0, "move:65,98"],
+		[21800, 0, "action:sleep_bedding"],
+		[41360, 0, "action:sleep_bedding"],
+		[44145, 0, "action:b:trouble:tip"],
+		[45376, 0, "move:66,86"],
+		[45441, 0, "move:66,86"],
+		[45457, 0, "talk:shchuka"],
+		[45457, 1, "say:s_shchuka_whistle"],
+		[45457, 2, "say:shchuka.whistle.next"],
+		[45458, 0, "move:65,98"],
+		[45517, 0, "action:sleep_bedding"],
+		[50120, 0, "move:47,46"],
+		[50337, 0, "action:look_rag"],
+		[50568, 0, "talk:shchuka"],
+		[50568, 1, "say:s_shchuka_rag"],
+		[50568, 2, "say:shchuka.rag.next"],
+		[50569, 0, "move:65,98"],
+		[51088, 0, "action:eat_bread"],
+		[51129, 0, "move:53,87"],
+		[51194, 0, "move:53,87"],
+		[51206, 0, "action:hilda_treat_wound"],
+		[51287, 0, "move:65,98"]
+	]
+}

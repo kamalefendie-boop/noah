@@ -1,0 +1,45 @@
+{
+	"_note": "Договориться с Хильдой, опрокинуть кружку и взять кувшин. Не оставить никого в одиночестве. Указать на узел.",
+	"outcome": "whole",
+	"from": "rp0",
+	"keys": [
+		"say:s_hilda_dark",
+		"action:spill_mug",
+		"action:take_pia_jug",
+		"say:s_shchuka_rag",
+		"flag:nobody_taken"
+	],
+	"head": {
+		"seed": 681
+	},
+	"commands": [
+		[10160, 0, "action:sleep_bedding"],
+		[21800, 0, "action:sleep_bedding"],
+		[28720, 0, "action:sleep_bedding"],
+		[33040, 0, "action:sleep_bedding"],
+		[41360, 0, "action:sleep_bedding"],
+		[43800, 0, "move:65,98"],
+		[44113, 0, "action:b:trouble:tip"],
+		[44520, 0, "move:71,90"],
+		[44585, 0, "move:71,89"],
+		[44650, 0, "move:73,88"],
+		[44673, 0, "talk:hilda"],
+		[44673, 1, "say:s_hilda_veronika"],
+		[44673, 2, "say:s_hilda_dark"],
+		[44673, 3, "say:hilda.dark.next"],
+		[44674, 0, "move:67,88"],
+		[44739, 0, "action:spill_mug"],
+		[44748, 0, "move:68,89"],
+		[44761, 0, "action:take_pia_jug"],
+		[44800, 0, "move:65,98"],
+		[44869, 0, "action:sleep_bedding"],
+		[50120, 0, "move:47,46"],
+		[50337, 0, "action:look_rag"],
+		[50568, 0, "talk:shchuka"],
+		[50568, 1, "say:s_shchuka_rag"],
+		[50568, 2, "say:shchuka.rag.next"],
+		[50569, 0, "move:65,98"],
+		[51088, 0, "action:eat_bread"],
+		[56440, 0, "action:sleep_bedding"]
+	]
+}
