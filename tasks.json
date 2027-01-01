@@ -200,7 +200,7 @@
       "issue": 695,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/development.gd",
@@ -215,9 +215,10 @@
         "docs/world-system.md",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2027-01-01T16:26:23+00:00",
-      "slot": true
+      "note": "Карты на закрепившем пробуждении. Тесты 12, соседние зелёные, снимки и пути без изменений",
+      "updated": "2027-01-01T16:26:33+00:00",
+      "slot": true,
+      "pr": 754
     },
     "NO-696": {
       "title": "Срыв не стирает узнанное в трёх жизнях",
