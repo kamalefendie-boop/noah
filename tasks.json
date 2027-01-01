@@ -200,17 +200,9 @@
       "issue": 696,
       "after": [],
       "manual": false,
-      "state": "active",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/head.gd",
-        "core/knowledge.gd",
-        "scenes/breakdown_choice.gd",
-        "tests/test_firm_memory.gd",
-        "tests/test_firm_memory.gd.uid"
-      ],
-      "note": "",
-      "updated": "2027-01-01T16:27:01+00:00"
+      "state": "free",
+      "note": "Влито вместе с NO-695, PR #754",
+      "updated": "2027-01-01T16:49:28+00:00"
     },
     "NO-713": {
       "title": "Голоса: своя манера речи у каждого именного персонажа",
