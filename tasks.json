@@ -293,10 +293,11 @@
         "addons/gut/gut_plugin.gd",
         "addons/dialogue_manager/utilities/dialogue_cache.gd",
         ".github/gut_shards.py",
-        ".github/test_gut_shards.py"
+        ".github/test_gut_shards.py",
+        ".github/workflows/tests.yml"
       ],
       "note": "d4953e0a, GUT 2804/2804 на том же коде, CI 3/3 для распределения тех же 330 файлов. Повтор Actions после превышения времени группы 2.",
-      "updated": "2027-01-01T16:47:49+00:00",
+      "updated": "2027-01-01T16:48:02+00:00",
       "slot": true,
       "pr": 753
     }
