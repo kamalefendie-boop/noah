@@ -263,10 +263,13 @@
         "scenes/death_memory.gd",
         "tests/test_arena.gd",
         "tests/test_death_show.gd",
-        "core/paths.gd"
+        "core/paths.gd",
+        "scenes/combat_motion.gd",
+        "tests/test_motion_import.gd",
+        "tests/test_motion_import.gd.uid"
       ],
       "note": "",
-      "updated": "2027-01-01T14:38:04+00:00"
+      "updated": "2027-01-01T14:42:25+00:00"
     }
   }
 }
