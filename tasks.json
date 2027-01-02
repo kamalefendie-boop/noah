@@ -254,7 +254,7 @@
       "issue": 756,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/orders.gd",
@@ -290,9 +290,10 @@
         "docs/code-notes.md",
         "docs/index.md"
       ],
-      "note": "",
-      "updated": "2027-01-02T13:48:04+00:00",
-      "slot": true
+      "note": "Тесты рядом зелёные, снимки пересобраны; ждёт четырёх проверок",
+      "updated": "2027-01-02T13:48:11+00:00",
+      "slot": true,
+      "pr": 758
     },
     "NO-757": {
       "title": "Понятно, что сейчас делать: плашка дела, честная похвала, подписи",
