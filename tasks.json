@@ -254,7 +254,37 @@
       "issue": 757,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/clock.gd",
+        "core/errands.gd",
+        "data/errands.json",
+        "scenes/day_tasks.gd",
+        "scenes/edge_marks.gd",
+        "scenes/exploration/bar.gd",
+        "scenes/fight_panel.gd",
+        "scenes/hunt_mark.gd",
+        "scenes/interactions/targets.gd",
+        "scenes/main.gd",
+        "scenes/sign_tips.gd",
+        "scenes/tutorial_focus.gd",
+        "scenes/tutorial_focus.gdshader",
+        "scenes/murmur.gd",
+        "scenes/murmur.gd.uid",
+        "scenes/talk_mark.gd",
+        "scenes/talk_mark.gd.uid",
+        "tests/test_camp_signs.gd",
+        "tests/test_day_tasks.gd",
+        "tests/test_murmur.gd",
+        "tests/test_murmur.gd.uid",
+        "tests/test_sign_tips.gd",
+        "docs/world-system.md",
+        "docs/code-notes.md",
+        "docs/index.md"
+      ],
+      "note": "",
+      "updated": "2027-01-02T15:04:36+00:00"
     }
   }
 }
