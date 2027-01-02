@@ -111,6 +111,7 @@ static func on_minute() -> Array[Callable]:
 			Searches.on_minute,  # обыск без поимки: кто идёт требовать карманы (#297)
 			_hunt_minute,  # донос дошёл: за Ноем послали (#620)
 			_trouble_minute,  # беда сама идёт к Ною (#680)
+			Orders.on_minute,  # приказ ищет Ноя (#756)
 			CloseCalls.on_minute,  # угроза, которая уже убивала, рядом — и мимо (#562), только голова
 			Embers.on_minute,  # угли в карманах и на земле гаснут, дым расходится (#637)
 		]

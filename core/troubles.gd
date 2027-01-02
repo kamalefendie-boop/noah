@@ -50,10 +50,7 @@ const ANSWER_KEYS: Array[String] = ["id", "label", "near", "near_place", "nodes"
 const ABOUT_NOAH: Array[String] = ["guarded", "has_wine"]
 const REACH: int = 2
 const GUARD_METERS: int = 4
-## На сколько метров дальше слышно того, кто зовёт на весь лагерь (after).
-const SHOUT_METERS: int = 25
 const WARN_KEYS: Array[String] = ["hours", "meters", "says"]
-const ASKED: int = 4
 ## Сколько минут ждут, пока найдётся кому начать.
 const TRY_MINUTES: int = 60
 ## Именной без Ноя не погибает — слёг на столько минут.
@@ -401,7 +398,7 @@ static func _enter(st: TroublesState, name: String, s: int) -> void:
 		"wait":
 			if str(n["wait"]) != "":
 				st.until = _next(str(n["wait"]), s + 1)
-	_say(st, n, name, SHOUT_METERS if n.has("after") or n.has("loud") else 0)
+	_say(st, n, name, Perception.SHOUT if n.has("after") or n.has("loud") else 0)
 	if n.has("task") and not RunState.building and not RunState.simulating:
 		Head.noah_thought.emit("warned", task() + ".")
 	if kind == "do":
@@ -469,12 +466,10 @@ static func _follow(st: TroublesState, n: Dictionary, s: int) -> void:
 
 static func _seek(st: TroublesState, n: Dictionary, s: int) -> void:
 	var who: String = str(st.cast[n["seek"]])
-	var at: Vector2i = WorldState.person_cell(who)
 	var noah: Vector2i = WorldState.noah_cell()
-	var near: int = Grid.metres(at, noah)
 	if not bool(n.get("quiet", false)) and (st.heard or Perception.can_see("noah", who)):
 		_notice(st)
-	if Perception.can_see(who, "noah") or not bool(n.get("bed", false)) and _pointed(who):
+	if Seeker.knows_where(who, bool(n.get("bed", false))):
 		st.last = [noah.x, noah.y]
 	var party: Array = ([n["seek"]] + (n.get("with", []) as Array)).map(func(role: String) -> String: return str(st.cast[role]))
 	party = party.filter(_up)
@@ -482,23 +477,16 @@ static func _seek(st: TroublesState, n: Dictionary, s: int) -> void:
 		for code: String in party:
 			_stand(code, s)
 		return
-	if near <= int(n.get("reach", REACH)) and (Perception.can_see(who, "noah") or near <= 1 and not WorldState.hidden):
+	if Seeker.found(who, int(n.get("reach", REACH))):
 		_resolve(st, n.get("found", []), "found", s)
 		return
 	if s >= st.until:
 		_resolve(st, n.get("lost", []), "lost", s)
 		return
-	var goal: Vector2i = Vector2i(-1, -1)
-	if st.last != TroublesState.NOWHERE:
-		goal = Vector2i(st.last[0], st.last[1])
-		if Grid.metres(at, goal) <= 1:
-			st.last = TroublesState.NOWHERE.duplicate()
-	elif not st.bed or bool(n.get("bed", false)):
-		goal = Hunts._bed_spot(who)
-		st.bed = Grid.metres(at, goal) <= 1
-	else:
-		goal = _corner(who, s)  # там нет — обходит лагерь
-		st.last = [goal.x, goal.y]
+	var step: Dictionary = Seeker.next_step(who, st.last, st.bed, str(_arc["zone"]), s, bool(n.get("bed", false)))
+	st.last = step["last"]
+	st.bed = step["bed"]
+	var goal: Vector2i = step["cell"]
 	if goal.x >= 0:
 		for code: String in party:
 			Witnesses.walk_to(code, goal, s)
@@ -509,28 +497,6 @@ static func _seek(st: TroublesState, n: Dictionary, s: int) -> void:
 ## Стоит, где стоит: распорядок не уводит и не укладывает спать.
 static func _stand(code: String, s: int) -> void:
 	Witnesses.walk_to(code, WorldState.person_cell(code), s)
-
-
-## Куда заглянуть дальше: люди помнят, в какой стороне видели Ноя, — одно из ASKED мест ближе всего к нему. Ной
-## спрятался — никто не знает: любое место лагеря.
-static func _corner(who: String, s: int) -> Vector2i:
-	var places: Array = []
-	for z: String in Schedules.spots:
-		var spots: Array = Schedules.spots[z]
-		if not spots.is_empty() and Rules.in_zone(spots[0], str(_arc["zone"])):
-			places.append([0 if WorldState.hidden else Grid.metres(spots[0], WorldState.noah_cell()), z])
-	places.sort()
-	var count: int = places.size() if WorldState.hidden else mini(ASKED, places.size())
-	return Schedules.spots[places[Rng.world_roll(who, s, "trouble_look", count)][1]][0]
-
-
-## Кто-то видит Ноя и покажет, где он: не друг и не тот, кто его боится.
-static func _pointed(who: String) -> bool:
-	for code: String in ArcData.npc_codes():
-		if code != who and Perception.present(code) and not Relations.friend(code) and not Relations.avoids(code) \
-				and Perception.can_see(code, "noah"):
-			return true
-	return false
 
 
 ## Ной понял, что идут к нему.

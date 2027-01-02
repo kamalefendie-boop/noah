@@ -114,10 +114,6 @@
 			"",
 			false
 		],
-		"e:boots_order@19760": [
-			"",
-			false
-		],
 		"e:breakfast_portion@15722": [
 			"",
 			false
@@ -175,10 +171,6 @@
 			false
 		],
 		"e:hanged_seen@14969": [
-			"",
-			false
-		],
-		"e:jug_order@10680": [
 			"",
 			false
 		],
@@ -485,6 +477,16 @@
 		{
 			"participants": {
 				"fact": "hanged_man",
+				"who": "noah"
+			},
+			"response": "default_revealed",
+			"speaker": "",
+			"step": 14969,
+			"type": "revealed"
+		},
+		{
+			"participants": {
+				"fact": "greta_missing",
 				"who": "noah"
 			},
 			"response": "default_revealed",
@@ -804,7 +806,7 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "dd436cb8547d9e96284bbf9b5dab02c49f755054f37f835ceeb48d3bacb42fb6",
+	"fingerprint": "303f4dddedcf981738bc03a08b35b8591b924af748f22122e7d7210f154b0d48",
 	"fired_once": [
 		"pro_watch_comes",
 		"smudge_order",
@@ -833,6 +835,7 @@
 	"learned": [
 		"pot_stolen",
 		"hanged_man",
+		"greta_missing",
 		"torches"
 	],
 	"lies": [],

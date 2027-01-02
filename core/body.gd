@@ -88,7 +88,8 @@ static func wake(reason: String = "command") -> void:
 	# посреди боя и каждая смерть возвращала бы в его начало (аудит 17.12; решение автора; #264).
 	# Только сон, начатый вечером или ночью (return_points.json → wake_from), и один раз за ночь
 	# (решение автора 22.12, #476; раньше — ещё и проснуться утром, #276).
-	if reason != "combat" and WorldState.step - WorldState.noah_sleep_from >= wake_sleep_steps() \
+	# Растолкали с приказом (#756) — тоже нет: Ной ещё ляжет, а точка посреди ночи ни к чему.
+	if reason != "combat" and reason != "order" and WorldState.step - WorldState.noah_sleep_from >= wake_sleep_steps() \
 			and night_sleep(WorldState.noah_sleep_from) and not woke_this_night(WorldState.noah_sleep_from):
 		note_wake()
 		# Безопасность — опора одиночки (#120): проспал до конца в укрытии (zones.json → hideout),

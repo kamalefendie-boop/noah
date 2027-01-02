@@ -26,6 +26,8 @@ static func load_arc(errors: Array[String]) -> void:
 	Perception.HEAR_FULL = _i(d, "hear_full", errors)
 	Perception.HEAR_FRAGMENT = _i(d, "hear_fragment", errors)
 	Perception.HEAR_BONUS_EAVESDROP = _i(d, "hear_bonus_eavesdrop", errors)
+	Perception.SHOUT = _i(d, "shout", errors)
+	Orders.CALL_MINUTES = _i(d, "order_call_minutes", errors)
 	Perception.LOUD = _i(d, "loud", errors)
 	Perception.JUMPY_NEAR = _i(d, "jumpy_near", errors)
 	Perception.ALERT_MINUTES = _i(d, "alert_minutes", errors)

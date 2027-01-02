@@ -92,8 +92,9 @@ static func stop_words(reason: String, step: int) -> String:
 
 func update_errand(label: Label) -> void:
 	var e: Dictionary = Errands.current()
-	if e.is_empty() or Troubles.task() != "":
-		label.text = "\n".join(Orders.open_texts())  # приказ из события (#561)
+	var orders: String = "\n".join(Orders.open_texts())  # приказ из события (#561)
+	if e.is_empty() or Troubles.task() != "" or orders != "" and str(WorldState.errand["status"]) != "active":
+		label.text = orders
 		label.tooltip_text = ""
 		warned = ""
 		return

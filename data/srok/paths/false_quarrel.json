@@ -13,6 +13,7 @@
 	},
 	"commands": [
 		[10160, 0, "action:sleep_bedding"],
+		[10720, 0, "action:sleep_bedding"],
 		[21800, 0, "action:sleep_bedding"],
 		[28720, 0, "action:sleep_bedding"],
 		[33040, 0, "action:sleep_bedding"],

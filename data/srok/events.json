@@ -477,12 +477,14 @@
 				{
 					"id": "s_stone_ford_1",
 					"who": "villager_1",
+					"loud": true,
 					"text": "Где Грета?!|Где девка, спрашиваю!",
 					"fact": "greta_missing"
 				},
 				{
 					"id": "s_stone_ford_2",
 					"who": "lia",
+					"loud": true,
 					"text": "Ай! Камнями кидаются! Сдурели?"
 				}
 			]
@@ -542,11 +544,16 @@
 			"id": "boots_order",
 			"label": "Йон велит снять сапоги с висельника",
 			"at": "d2 17:10",
-			"if": [
-				"near:yon,noah"
-			],
 			"thought": "Днём дерево видно из деревни.",
 			"task": {
+				"by": "yon",
+				"seek": 60,
+				"call": [
+					"Малой! Сюда!",
+					"Малой! Где ты там?"
+				],
+				"zone": "camp",
+				"place": "ford",
 				"text": "Снять сапоги с висельника у брода",
 				"until": "d3 02:00",
 				"done": [
@@ -581,6 +588,7 @@
 				{
 					"id": "s_boots_seen_1",
 					"who": "villager_1",
+					"loud": true,
 					"text": "Глядите! С мёртвого тащит!"
 				}
 			]
@@ -738,11 +746,16 @@
 			"id": "jug_order",
 			"label": "Йон гонит Ноя за кувшином",
 			"at": "d1 22:15",
-			"if": [
-				"near:yon,noah"
-			],
 			"thought": "За кувшином на опушку. Темно уже.",
 			"task": {
+				"by": "yon",
+				"seek": 45,
+				"call": [
+					"Малой! Сюда!",
+					"Малой! Где ты там?"
+				],
+				"zone": "camp",
+				"place": "forest_edge",
 				"text": "Забрать пустой кувшин у дозора на опушке",
 				"until": "d2 00:00",
 				"done": [
@@ -842,6 +855,7 @@
 				{
 					"id": "s_edge_fight_1",
 					"who": "patrol_2",
+					"loud": true,
 					"text": "К оружию!|Гоблины! На опушке!"
 				}
 			]
@@ -981,6 +995,7 @@
 				{
 					"id": "s_found_1",
 					"who": "patrol_1",
+					"loud": true,
 					"text": "Наших порезали!|На опушке! Обоих!"
 				},
 				{
@@ -1096,6 +1111,7 @@
 				{
 					"id": "s_parley_call_1",
 					"who": "lia",
+					"loud": true,
 					"text": "Идут! С того берега идут!|С вилами!"
 				}
 			]
@@ -2231,6 +2247,7 @@
 				{
 					"id": "s_missing_veronika_1",
 					"who": "lia",
+					"loud": true,
 					"text": "Вероники нет! И одеяло лежит!|А трава вся примята!",
 					"fact": "feast_taken"
 				},
@@ -2252,6 +2269,7 @@
 				{
 					"id": "s_missing_pia_1",
 					"who": "lia",
+					"loud": true,
 					"text": "Пия где? Пия!|Кувшин на опушке валяется, а её нет!",
 					"fact": "feast_taken"
 				},
@@ -2273,6 +2291,7 @@
 				{
 					"id": "s_missing_diter_1",
 					"who": "patrol_1",
+					"loud": true,
 					"text": "Дитер! В камышах!|Холодный уже.",
 					"fact": "feast_taken"
 				},
@@ -3196,6 +3215,7 @@
 				"time:d1 20:12-d1 20:55"
 			],
 			"task": {
+				"place": "sivy_tent",
 				"text": "Отнести дымокур от костра к палатке Сивого",
 				"until": "d1 22:00",
 				"done": [
