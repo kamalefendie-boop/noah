@@ -248,7 +248,9 @@ static func errand_area(state: Dictionary, errand: Dictionary, zone_rects: Dicti
 	if Troubles.place_zone() != "":
 		return zone_rects.get(Troubles.place_zone(), Rect2i())  # велено прийти туда (#681)
 	if state.get("status") != "active" or errand.is_empty() or state.get("id") != errand.get("id"):
-		return Rect2i()
+		if Orders.caller() != "":
+			return Rect2i(WorldState.person_cell(Orders.caller()), Vector2i.ONE)  # зовут — к тому, кто зовёт (#756)
+		return zone_rects.get(Orders.place_zone(), Rect2i())  # велено — туда
 	return zone_rects.get(errand.get("target", ""), Rect2i())
 
 

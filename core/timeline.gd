@@ -82,7 +82,7 @@ func load_arc(errors: Array[String]) -> void:
 			var line_id: String = str(ld.get("id", id + "_" + str(lines.size())))
 			line_text[line_id] = str(ld.get("text", ""))
 			lines.append({"id": line_id, "who": str(ld["who"]), "text": line_text[line_id], "fact": str(ld.get("fact", "")),
-					"trait": about})
+					"trait": about, "loud": bool(ld.get("loud", false))})
 		var task: Dictionary = Orders.compile(e["task"], where, errors) if e.has("task") else {}
 		var when: Array[Dictionary] = []
 		if e.has("when"):
@@ -193,8 +193,10 @@ func fire(id: String, parent: String = CURRENT_CAUSE) -> void:
 	if _depth >= MAX_CHAIN:
 		push_error("Timeline: слишком длинная цепочка событий на «%s»" % id)
 		return
-	_depth += 1
 	var e: Dictionary = events[id]
+	if Orders.postpone(e):
+		return  # приказ ещё не отдан: тот, кто велит, идёт искать Ноя (#756)
+	_depth += 1
 	var branch: Array[Dictionary] = []
 	var keys: Array[String] = Rules.condition_keys(e["when"])
 	Rules.condition_keys(e["if"], keys)

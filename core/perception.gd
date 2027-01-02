@@ -26,6 +26,8 @@ const VIEW_COS: float = 0.5
 static var HEAR_FULL: int = 3
 static var HEAR_FRAGMENT: int = 7
 static var HEAR_BONUS_EAVESDROP: int = 3
+## На сколько метров дальше слышно того, кто кричит на весь лагерь (реплика loud, зов; #756).
+static var SHOUT: int
 ## Шум шагов в мире и в бою — senses.json (Senses.step_noise, В4).
 ## «Пуганый»: громкий шум (радиус не меньше LOUD) не дальше JUMPY_NEAR клеток от Ноя —
 ## Ной вздрагивает и роняет то, что держит в руках. Свой шум его не пугает.
@@ -635,7 +637,7 @@ func zone_base_access(zone: String) -> String:
 ## места; места, куда поручение — пропуск, — allowed. cells — пол постройки, если доступ только на нём
 ## (пусто — всё место). Мир не меняет.
 func zones_now() -> Array[Dictionary]:
-	var granted: Array = Errands.pass_zones() + Troubles.pass_zones()
+	var granted: Array = Errands.pass_zones() + Troubles.pass_zones() + Orders.pass_zones()
 	var rects: Dictionary = Rules.ctx()["zone_rects"]
 	var codes: Array = zone_access_data.keys()
 	codes.sort()
@@ -664,7 +666,7 @@ func noah_access() -> Dictionary:
 ## Убежище (zones.json → refuge: место, где Ной спит) — если в нём сейчас можно, оно перекрывает
 ## подозрительное вокруг (ночной лагерь), но не запретное.
 func access_info_at(cell: Vector2i) -> Dictionary:
-	var granted: Array = Errands.pass_zones() + Troubles.pass_zones()
+	var granted: Array = Errands.pass_zones() + Troubles.pass_zones() + Orders.pass_zones()
 	var worst: Dictionary = {"zone": "", "access": "allowed"}
 	var refuge: bool = false
 	for z: Variant in zone_access_data:
@@ -1152,13 +1154,14 @@ func overhear(lines: Array, louder: int = 0) -> void:
 		if who != "noah" and (str(WorldState.npcs[who]["out"]) != "" or WorldState.npc_state(who, "awake") == 0):
 			continue  # выбыл или спит — не говорит (#487)
 		var d: int = Grid.metres(WorldState.person_cell(who), WorldState.noah_cell())
-		if d > HEAR_FRAGMENT + bonus:
+		var far: int = bonus + (SHOUT if bool(line.get("loud", false)) else 0)
+		if d > HEAR_FRAGMENT + far:
 			continue
-		var heard: String = Knowledge.hear_line(line, d, HEAR_FULL + bonus)
+		var heard: String = Knowledge.hear_line(line, d, HEAR_FULL + far)
 		# Повтор должен встать на том же шаге, даже если в голове фраза уже сложилась.
 		if not RunState.building and not RunState.simulating:
 			var id: String = str(line["id"])
-			var full: bool = d <= HEAR_FULL + bonus or not str(line["text"]).contains("|")
+			var full: bool = d <= HEAR_FULL + far or not str(line["text"]).contains("|")
 			# Оба голоса одной беседы, без скачка через пропущенную реплику.
 			if lines.size()>1 and who!="noah" and not heard.strip_edges().is_empty() and can_see("noah",who):
 				last_voice = who

@@ -110,10 +110,6 @@
 			"e:edge_danger_on@10840",
 			false
 		],
-		"e:jug_order@10680": [
-			"",
-			false
-		],
 		"e:pot_gone@7880": [
 			"",
 			false
@@ -470,7 +466,7 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "884865bbc43597e2f0bb8262a5e475f2168beaef8eab7e50e78c5be09cf84062",
+	"fingerprint": "bc2a91142bb8455fa2db3eb80c278ac5f6f828c9c1d73a59e104c2ab007f130f",
 	"fired_once": [
 		"pro_watch_comes",
 		"smudge_order"
